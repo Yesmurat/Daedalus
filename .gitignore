@@ -1,0 +1,20 @@
+# Verilator build output
+sim/obj_dir/
+
+# Generated test artifacts (assembled/linked/hex-converted from tests/asm)
+tests/build/
+
+# Waveforms
+*.vcd
+*.fst
+
+# Questa/ModelSim
+work/
+transcript
+vsim.wlf
+*.wlf
+
+# Editor/OS cruft
+.vscode/
+*.swp
+.DS_Store
