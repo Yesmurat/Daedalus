@@ -1,17 +1,16 @@
 # rv32i
 
-A 5-stage pipelined RV32I core written in SystemVerilog, with an automated,
-self-checking Verilator regression suite covering every RV32I instruction
-type.
+A 5-stage pipelined RV32I core written in SystemVerilog, verified against the
+official [riscv-tests](https://github.com/riscv-software-src/riscv-tests)
+`rv32ui` suite under an automated Verilator regression flow.
 
 This started as a Summer 2025 project verified interactively in Questa. The
 Questa-era test programs are gone, so the RTL has since been re-verified from
-scratch with a new Verilator-based flow: fresh assembly test programs
-(one file per instruction type), a small C++ testbench, and a pass/fail
-signature convention borrowed from [riscv-tests](https://github.com/riscv-software-src/riscv-tests).
-That re-verification pass also turned up and fixed a handful of real pipeline
-bugs the original hand-written tests never happened to exercise (see
-[Verification notes](#verification-notes)).
+scratch: the real `rv32ui` test sources (not hand-written substitutes) run
+under a small Verilator C++ testbench, self-checking via a pass/fail
+signature convention. That re-verification pass also turned up and fixed a
+handful of real pipeline bugs the original hand-written tests never happened
+to exercise (see [Verification notes](#verification-notes)).
 
 ## Architecture
 
@@ -35,22 +34,19 @@ flowchart LR
 
 The hazard unit resolves data hazards by forwarding from the MEM and WB
 stages into EX (`ForwardAE`/`ForwardBE`), stalls one cycle on a load-use
-hazard, and flushes IF/ID on a taken branch or jump.
+hazard, and flushes IF/ID on a taken branch or jump. No privileged ISA (CSRs,
+traps, interrupts) or misaligned-access support is implemented.
 
 ## Repository layout
 
 ```
-rtl/     synthesizable SystemVerilog (core + memories)
-sim/     Verilator C++ testbench and build
-tests/   self-checking RV32I assembly tests, linker script, macros
-scripts/ elf2hex.py: ELF -> $readmemh hex conversion
+rtl/               synthesizable SystemVerilog (core + memories)
+sim/               Verilator C++ testbench and build
+tests/riscv-tests/ vendored official riscv-tests rv32ui sources (BSD-3-Clause)
+tests/env/         this repo's own minimal test environment (replaces
+                   upstream's CSR/trap-dependent one — see below)
+scripts/           elf2hex.py: ELF -> $readmemh hex conversion
 ```
-
-`sim/questa_tb.sv` is the original clock/reset-only testbench used for
-waveform-based verification in Questa/ModelSim; it's kept for anyone who
-wants to drive the core from a real HDL simulator instead of Verilator. Point
-it at one of the generated test programs the same way the Verilator harness
-does, e.g. `vsim top_tb +IMEM=tests/build/rtype.imem.hex +DMEM=tests/build/rtype.dmem.hex`.
 
 ## Running the tests
 
@@ -63,38 +59,45 @@ Python 3.
 make test
 ```
 
-This builds the Verilator simulation once, assembles/links every program
-under `tests/asm/`, converts each to instruction/data memory hex images, and
-runs them all against the core:
+This builds the Verilator simulation once, assembles/links every vendored
+`rv32ui` test, converts each to instruction/data memory hex images, and runs
+them all against the core:
 
 ```
-rtype        PASS (124 cycles)
-itype_alu    PASS (103 cycles)
-itype_load   PASS (78 cycles)
-stype        PASS (69 cycles)
-btype        PASS (147 cycles)
-utype        PASS (36 cycles)
-jtype        PASS (42 cycles)
-hazards      PASS (82 cycles)
+add          PASS (485 cycles)
+addi         PASS (239 cycles)
+and          PASS (585 cycles)
+...
+xor          PASS (588 cycles)
+xori         PASS (219 cycles)
 ```
 
-`make test` exits non-zero if any test fails, so it's CI-friendly (see
-`.github/workflows/ci.yml`).
+All 40 currently pass. `make test` exits non-zero if any test fails, so it's
+CI-friendly (see `.github/workflows/ci.yml`).
 
 ### Test methodology
 
-Each program in `tests/asm/` targets one instruction category (R-type,
-I-type ALU, I-type loads, S-type, B-type, U-type, J-type) or pipeline hazards,
-using the `TEST_CASE`/`TEST_CASE_RR` macros in `tests/common/test_macros.h`.
-On completion, a program writes a signature word to a fixed data address
-(`SIGNATURE_ADDR`, `0x1ffc`): `1` means every check passed, and
-`(testnum << 1) | 1` reports which check failed. `sim/sim_main.cpp` watches
-the data-memory write bus for that store and reports PASS/FAIL/TIMEOUT
-accordingly.
+`tests/riscv-tests/isa/` holds unmodified files copied from upstream
+riscv-tests: the `rv32ui`/`rv64ui` test bodies (`add.S`, `lb.S`, `beq.S`, ...)
+and `isa/macros/scalar/test_macros.h` (the target-agnostic `TEST_RR_OP`,
+`TEST_LD_OP`, `TEST_BR2_OP_TAKEN`, bypass/hazard variants, etc. that generate
+each test's actual check sequences). See
+[tests/riscv-tests/README.md](tests/riscv-tests/README.md) for exactly what
+was vendored, what was left out and why, and license details.
 
-To add a test case, add a `TEST_CASE`/`TEST_CASE_RR` invocation to an existing
-file, or add a new `tests/asm/*.S` file and list it in `TESTS` in both
-`tests/Makefile` and the root `Makefile`.
+What's *not* upstream is the environment those test bodies run in. Upstream's
+`env/p/riscv_test.h` signals pass/fail via `ecall` caught by an M-mode trap
+handler, which needs CSR and trap support this core doesn't implement.
+`tests/env/riscv_test.h` provides the same macro API
+(`RVTEST_CODE_BEGIN`/`END`, `RVTEST_PASS`/`FAIL`, ...) but signals completion
+by storing to a fixed address (`SIGNATURE_ADDR`, `0x1ffc`) instead: `1` means
+every check passed, and `(testnum << 1) | 1` reports which check failed.
+`sim/sim_main.cpp` watches the data-memory write bus for that store and
+reports PASS/FAIL/TIMEOUT accordingly.
+
+The test list itself (`TESTS` in both Makefiles) is derived from whatever's
+under `tests/riscv-tests/isa/rv32ui/`, so vendoring another upstream test
+file is enough to add it to the suite — no list to hand-maintain.
 
 ### Inspecting a failure
 
@@ -102,8 +105,8 @@ Set `SIM_VCD=<path>` when invoking the simulation binary directly to dump a
 waveform:
 
 ```
-SIM_VCD=/tmp/rtype.vcd sim/obj_dir/Vtop +TESTNAME=rtype \
-    +IMEM=tests/build/rtype.imem.hex +DMEM=tests/build/rtype.dmem.hex
+SIM_VCD=/tmp/add.vcd sim/obj_dir/Vtop +TESTNAME=add \
+    +IMEM=tests/build/add.imem.hex +DMEM=tests/build/add.dmem.hex
 ```
 
 ## Verification notes
@@ -127,4 +130,7 @@ Questa testbench's hand-written tests hadn't triggered:
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+This repository's own code is MIT — see [LICENSE](LICENSE). The vendored
+test sources under `tests/riscv-tests/` are BSD-3-Clause (The Regents of the
+University of California) — see
+[tests/riscv-tests/LICENSE](tests/riscv-tests/LICENSE).

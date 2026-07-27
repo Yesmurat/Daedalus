@@ -1,4 +1,8 @@
-TESTS := rtype itype_alu itype_load stype btype utype jtype hazards
+# The test list is derived from whatever's vendored under
+# tests/riscv-tests/isa/rv32ui/ (see tests/Makefile for the vendoring/build
+# rules), so there's a single source of truth instead of a hand-maintained
+# list that can drift out of sync.
+TESTS := $(basename $(notdir $(wildcard tests/riscv-tests/isa/rv32ui/*.S)))
 
 .PHONY: all sim tests clean
 
