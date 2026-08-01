@@ -15,8 +15,8 @@ to exercise (see [Verification notes](#verification-notes)).
 ## Architecture
 
 The core follows the classic 5-stage in-order pipeline from *Digital Design
-and Computer Architecture: RISC-V Edition* (Harris & Harris) — IF, ID, EX,
-MEM, WB — extended with custom logic for byte/halfword loads and stores
+and Computer Architecture: RISC-V Edition* (Harris & Harris) - IF, ID, EX,
+MEM, WB - extended with custom logic for byte/halfword loads and stores
 (`loadext`, per-byte `dmem` write enables) that the textbook's word-only base
 design doesn't cover.
 
@@ -44,16 +44,18 @@ rtl/               synthesizable SystemVerilog (core + memories)
 sim/               Verilator C++ testbench and build
 tests/riscv-tests/ vendored official riscv-tests rv32ui sources (BSD-3-Clause)
 tests/env/         this repo's own minimal test environment (replaces
-                   upstream's CSR/trap-dependent one — see below)
+                   upstream's CSR/trap-dependent one - see below)
 scripts/           elf2hex.py: ELF -> $readmemh hex conversion
 ```
 
 ## Running the tests
 
-Prerequisites: [Verilator](https://verilator.org/), a `riscv64-unknown-elf-gcc`
-toolchain (targets `-march=rv32i -mabi=ilp32` — Debian/Ubuntu:
-`apt install gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf`), and
-Python 3.
+Prerequisites:
+
+- [Verilator](https://verilator.org/)
+- A `riscv64-unknown-elf-gcc` toolchain targeting `-march=rv32i -mabi=ilp32`
+  (Debian/Ubuntu: `apt install gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf`)
+- Python 3
 
 ```
 make test
@@ -97,7 +99,7 @@ reports PASS/FAIL/TIMEOUT accordingly.
 
 The test list itself (`TESTS` in both Makefiles) is derived from whatever's
 under `tests/riscv-tests/isa/rv32ui/`, so vendoring another upstream test
-file is enough to add it to the suite — no list to hand-maintain.
+file is enough to add it to the suite - no list to hand-maintain.
 
 ### Inspecting a failure
 
@@ -116,7 +118,7 @@ Questa testbench's hand-written tests hadn't triggered:
 
 - `IFIDregister`/`IDEXregister` cleared on `posedge` of a *combinational*
   flush signal that itself depended on those same registers' outputs
-  (`FlushD`/`FlushE`, derived from `PCSrcE`) — an async-reset-through-feedback
+  (`FlushD`/`FlushE`, derived from `PCSrcE`) - an async-reset-through-feedback
   pattern that silently dropped branch/jump control signals. Fixed by
   clearing them synchronously instead.
 - `jumpRegD` (selects PC-relative vs. register-relative jump targets) was
@@ -130,7 +132,7 @@ Questa testbench's hand-written tests hadn't triggered:
 
 ## License
 
-This repository's own code is MIT — see [LICENSE](LICENSE). The vendored
+This repository's own code is MIT - see [LICENSE](LICENSE). The vendored
 test sources under `tests/riscv-tests/` are BSD-3-Clause (The Regents of the
-University of California) — see
+University of California) - see
 [tests/riscv-tests/LICENSE](tests/riscv-tests/LICENSE).
