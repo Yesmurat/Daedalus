@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Split a linked RV32I test ELF into $readmemh hex files for imem/dmem.
 
-Usage: elf2hex.py <elf> <imem.hex> <dmem.hex>
+Usage: elf2hex.py <elf> <imem.hex> <dmem.hex> [dmem_origin_hex]
 
 .text goes to imem.hex starting at word 0. .data/.sdata go to dmem.hex
-prefixed with an `@<word-addr>` directive matching DMEM's origin in
-tests/env/link.ld, so $readmemh drops them at the right offset in the
-dmem RAM array.
+prefixed with an `@<word-addr>` directive matching DMEM's origin - default
+0x80002000, tests/env/link.ld's - so $readmemh drops them at the right
+offset in the dmem RAM array. Pass dmem_origin_hex (e.g. 80008000) to
+override for a different linker script, such as
+tests/env/arch_test_link.ld's, which moves DMEM out from under IMEM's
+larger budget.
 """
 import struct
 import subprocess
@@ -15,15 +18,17 @@ import tempfile
 import os
 
 OBJCOPY = "riscv64-unknown-elf-objcopy"
-DMEM_ORIGIN = 0x80002000  # must match tests/env/link.ld
-DMEM_DEPTH_WORDS = 4096   # must match rtl/dmem.sv's DEPTH default
+DEFAULT_DMEM_ORIGIN = 0x80002000  # must match tests/env/link.ld
+DMEM_DEPTH_WORDS = 4096           # must match rtl/memory/data_mem.sv's DEPTH default
 
-# rtl/dmem.sv only decodes the low bits of whatever address it's given (see
-# tests/env/link.ld) - a word index into its RAM array is DMEM_ORIGIN modulo
-# the memory's own byte size, not DMEM_ORIGIN itself. With DMEM_ORIGIN far
-# above the array's size (0x80002000 vs. a 16KB array here), skipping the
-# modulo would silently place the hex file's data at the wrong RAM index.
-DMEM_WORD_BASE = (DMEM_ORIGIN % (DMEM_DEPTH_WORDS * 4)) // 4
+
+def dmem_word_base(dmem_origin):
+    # rtl/memory/data_mem.sv only decodes the low bits of whatever address
+    # it's given - a word index into its RAM array is dmem_origin modulo the
+    # memory's own byte size, not dmem_origin itself. With dmem_origin far
+    # above the array's size, skipping the modulo would silently place the
+    # hex file's data at the wrong RAM index.
+    return (dmem_origin % (DMEM_DEPTH_WORDS * 4)) // 4
 
 
 def extract_section(elf, *sections):
@@ -49,11 +54,12 @@ def to_hex_lines(data):
 
 
 def main():
-    if len(sys.argv) != 4:
-        print(f"usage: {sys.argv[0]} <elf> <imem.hex> <dmem.hex>", file=sys.stderr)
+    if len(sys.argv) not in (4, 5):
+        print(f"usage: {sys.argv[0]} <elf> <imem.hex> <dmem.hex> [dmem_origin_hex]", file=sys.stderr)
         return 1
 
     elf, imem_hex, dmem_hex = sys.argv[1:4]
+    dmem_origin = int(sys.argv[4], 16) if len(sys.argv) == 5 else DEFAULT_DMEM_ORIGIN
 
     text = extract_section(elf, ".text")
     data = extract_section(elf, ".data", ".sdata")
@@ -63,7 +69,7 @@ def main():
         f.write("\n".join(lines) + ("\n" if lines else ""))
 
     with open(dmem_hex, "w") as f:
-        f.write(f"@{DMEM_WORD_BASE:x}\n")
+        f.write(f"@{dmem_word_base(dmem_origin):x}\n")
         lines = to_hex_lines(data)
         f.write("\n".join(lines) + ("\n" if lines else ""))
 

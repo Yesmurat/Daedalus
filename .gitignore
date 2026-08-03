@@ -3,6 +3,7 @@ sim/obj_dir/
 
 # Generated test artifacts (assembled/linked/hex-converted from tests/asm)
 tests/build/
+tests/build-arch/
 
 # Waveforms
 *.vcd

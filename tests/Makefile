@@ -13,17 +13,47 @@ BUILD_DIR := build
 # provenance note for which upstream tests were left out and why.
 TESTS := $(basename $(notdir $(wildcard $(RVTEST_DIR)/rv32ui/*.S)))
 
-.PHONY: all clean
+# riscv-arch-test (old-framework-3.x, rv32i_m/I only - see
+# tests/riscv-arch-test/README.md) builds into its own directory with its own
+# env/flags, kept out of the default `all` since spike-check-style targets
+# don't need it; see the arch-test-check target in the root Makefile.
+ARCH_TEST_SRC_DIR := riscv-arch-test/riscv-test-suite/rv32i_m/I/src
+ARCH_TEST_ENV_DIR := riscv-arch-test/riscv-test-suite/env
+ARCH_BUILD_DIR    := build-arch
+ARCH_LDSCRIPT     := $(ENV_DIR)/arch_test_link.ld
+ARCH_DMEM_ORIGIN  := 80008000 # must match arch_test_link.ld's DMEM origin
+
+ARCH_TESTS := $(basename $(notdir $(wildcard $(ARCH_TEST_SRC_DIR)/*.S)))
+
+.PHONY: all clean arch-tests
 .SECONDARY: # keep intermediate .elf files around for objdump inspection
 
 all: $(foreach t,$(TESTS),$(BUILD_DIR)/$(t).imem.hex $(BUILD_DIR)/$(t).dmem.hex)
 
+arch-tests: $(foreach t,$(ARCH_TESTS),$(ARCH_BUILD_DIR)/$(t).imem.hex $(ARCH_BUILD_DIR)/$(t).dmem.hex)
+
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
+
+$(ARCH_BUILD_DIR):
+	mkdir -p $(ARCH_BUILD_DIR)
 
 $(BUILD_DIR)/%.elf: $(RVTEST_DIR)/rv32ui/%.S $(ENV_DIR)/riscv_test.h $(LDSCRIPT) | $(BUILD_DIR)
 	$(CC) $(ARCH) -nostdlib -nostartfiles -I$(ENV_DIR) -I$(MACROS_DIR) \
 		-T$(LDSCRIPT) -o $@ $<
+
+
+# -DTEST_CASE_1: normally supplied per-test by RISCOF, which parses the
+# check/def clauses in each test's RVTEST_CASE(...) comment string against a
+# DUT capability YAML and passes back whichever TEST_CASE_N macros apply -
+# RVTEST_CASE itself is a no-op assembler macro, so skipping this silently
+# compiles the guarded #ifdef TEST_CASE_1 test body out entirely. All 31
+# vendored rv32i_m/I tests use only TEST_CASE_1 (no per-test variability to
+# resolve), so it's safe to just always define it here instead of pulling in
+# RISCOF for what would otherwise be a single always-true condition.
+$(ARCH_BUILD_DIR)/%.elf: $(ARCH_TEST_SRC_DIR)/%.S $(ENV_DIR)/model_test.h $(ARCH_LDSCRIPT) | $(ARCH_BUILD_DIR)
+	$(CC) $(ARCH) -DXLEN=32 -DTEST_CASE_1 -nostdlib -nostartfiles -I$(ENV_DIR) -I$(ARCH_TEST_ENV_DIR) \
+		-T$(ARCH_LDSCRIPT) -o $@ $<
 
 # elf2hex.py produces both hex files from one .elf in a single invocation;
 # the dmem rule just piggybacks on the imem rule's recipe.
@@ -33,5 +63,11 @@ $(BUILD_DIR)/%.imem.hex: $(BUILD_DIR)/%.elf
 $(BUILD_DIR)/%.dmem.hex: $(BUILD_DIR)/%.imem.hex
 	@:
 
+$(ARCH_BUILD_DIR)/%.imem.hex: $(ARCH_BUILD_DIR)/%.elf
+	python3 ../scripts/elf2hex.py $< $(ARCH_BUILD_DIR)/$*.imem.hex $(ARCH_BUILD_DIR)/$*.dmem.hex $(ARCH_DMEM_ORIGIN)
+
+$(ARCH_BUILD_DIR)/%.dmem.hex: $(ARCH_BUILD_DIR)/%.imem.hex
+	@:
+
 clean:
-	rm -rf $(BUILD_DIR)
+	rm -rf $(BUILD_DIR) $(ARCH_BUILD_DIR)

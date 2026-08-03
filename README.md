@@ -47,6 +47,7 @@ sim/                        Verilator C++ testbench and build
 
 tests/
     - riscv-tests/          official riscv-tests rv32ui sources (BSD-3-Clause)
+    - riscv-arch-test/      riscv-arch-test rv32i_m/I sources (BSD-3-Clause/Apache-2.0, see below)
     - env/                  test environment (replaces upstream's CSR/trap-dependent one - see below)
 
 scripts/
@@ -174,8 +175,42 @@ It's still not part of `make test`/CI - building Spike from source takes a
 couple of minutes and its own toolchain, more than seems worth it for CI on
 every push.
 
+## Checking against riscv-arch-test
+
+`make arch-test-check` runs the same idea against
+[riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test)'s base
+integer suite instead of riscv-tests - broader, more exhaustively generated
+per-instruction coverage, checked against Spike the same way:
+
+```
+add-01       MATCH (590 words)
+addi-01      MATCH (563 words)
+...
+xor-01       MATCH (590 words)
+xori-01      MATCH (568 words)
+```
+
+Where `spike-check` diffs a retirement trace, riscv-arch-test uses its own
+convention: each test writes its results into a `[begin_signature,
+end_signature)` memory region as it runs, and correctness means that region
+matches a reference dump byte for byte - `sim/sim_main.cpp` shadows every
+data-memory write into that range and dumps it once
+`tests/env/model_test.h`'s `RVMODEL_HALT` signals the test is done, and
+`scripts/arch_test_diff.py` diffs it against Spike's own `+signature=`
+output for the identical binary. Same deliberate-bug check as spike-check:
+breaking `xor` in the ALU gets flagged at the exact word it should corrupt.
+
+Only vendors `rv32i_m/I` (see [tests/riscv-arch-test/README.md](tests/riscv-arch-test/README.md)
+for scope, what's left out and why, and why it's pinned to an older,
+lighter-weight version of the framework), and reuses the same vendored Spike
+build as `spike-check` - no extra setup beyond what that needs.
+
 ## License
 
 My own code here is MIT - see [LICENSE](LICENSE). The vendored test sources
 under `tests/riscv-tests/` are BSD-3-Clause (The Regents of the University of
-California) - see [tests/riscv-tests/LICENSE](tests/riscv-tests/LICENSE).
+California) - see [tests/riscv-tests/LICENSE](tests/riscv-tests/LICENSE). The
+vendored sources under `tests/riscv-arch-test/` are BSD-3-Clause/Apache-2.0
+(RISC-V International) - see
+[tests/riscv-arch-test/COPYING.BSD](tests/riscv-arch-test/COPYING.BSD) and
+[tests/riscv-arch-test/COPYING.APACHE](tests/riscv-arch-test/COPYING.APACHE).

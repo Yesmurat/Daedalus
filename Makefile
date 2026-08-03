@@ -4,11 +4,16 @@
 # list that can drift out of sync.
 TESTS := $(basename $(notdir $(wildcard tests/riscv-tests/isa/rv32ui/*.S)))
 
+# Base rv32i_m/I integer suite vendored under
+# tests/riscv-arch-test/riscv-test-suite/rv32i_m/I/src/ (see
+# tests/riscv-arch-test/README.md for scope/provenance).
+ARCH_TESTS := $(basename $(notdir $(wildcard tests/riscv-arch-test/riscv-test-suite/rv32i_m/I/src/*.S)))
+
 SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all sim tests clean spike spike-check
+.PHONY: all sim tests clean spike spike-check arch-tests arch-test-check
 
 all: test
 
@@ -17,6 +22,9 @@ sim:
 
 tests:
 	$(MAKE) -C tests
+
+arch-tests:
+	$(MAKE) -C tests arch-tests
 
 # Builds Spike straight from the vendored submodule (see README's "Checking
 # against Spike" section) so spike-check works right after a clone, with no
@@ -44,6 +52,27 @@ spike-check: sim tests spike
 	  SIM_TRACE=tests/build/$$t.trace.log \
 	    sim/obj_dir/Vtop +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex >/dev/null; \
 	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/spike_diff.py tests/build/$$t.elf tests/build/$$t.trace.log 2>&1) || fail=1; \
+	  printf "%-12s %s\n" $$t "$$result"; \
+	done; \
+	exit $$fail
+
+# Golden-model comparison against Spike using riscv-arch-test's own
+# signature-region convention instead of a retirement trace (not part of
+# `make test`/CI for the same reason as spike-check). Each test's
+# [begin_signature, end_signature) ELF symbols mark the region
+# tests/env/model_test.h's RVMODEL_HALT triggers sim/sim_main.cpp to dump;
+# scripts/arch_test_diff.py compares it word for word against Spike's own
+# `+signature=` dump for the identical binary.
+arch-test-check: sim arch-tests spike
+	@fail=0; \
+	for t in $(ARCH_TESTS); do \
+	  elf=tests/build-arch/$$t.elf; \
+	  sig_start=$$(riscv64-unknown-elf-nm $$elf | awk '$$3=="begin_signature"{print $$1}'); \
+	  sig_end=$$(riscv64-unknown-elf-nm $$elf | awk '$$3=="end_signature"{print $$1}'); \
+	  SIM_SIG=tests/build-arch/$$t.sig.log \
+	    sim/obj_dir/Vtop +TESTNAME=$$t +IMEM=tests/build-arch/$$t.imem.hex +DMEM=tests/build-arch/$$t.dmem.hex \
+	    +SIG_START=$$sig_start +SIG_END=$$sig_end >/dev/null; \
+	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/arch_test_diff.py $$elf tests/build-arch/$$t.sig.log 2>&1) || fail=1; \
 	  printf "%-12s %s\n" $$t "$$result"; \
 	done; \
 	exit $$fail

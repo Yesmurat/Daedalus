@@ -7,6 +7,7 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic [31:0] WriteDataM,
     output logic [31:0] ALUResultM,
     output logic        MemWriteM,
+    output logic [3:0]  byteEnable,
     output logic [31:0] PCF,
 
     // Outputs for external retirement/commit tracing (e.g. a golden-model
@@ -20,7 +21,6 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     logic [31:0] RD_instr;
     logic [31:0] RD_data;
-    logic [3:0]  byteEnable;
 
     riscv #(.RESET_VECTOR(RESET_VECTOR)) riscv (
 
