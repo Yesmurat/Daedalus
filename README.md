@@ -37,13 +37,17 @@ interrupts - and misaligned accesses aren't supported either.
 ## Repository layout
 
 ```
-rtl/               synthesizable SystemVerilog (core + memories)
-sim/               Verilator C++ testbench and build
-tests/riscv-tests/ vendored official riscv-tests rv32ui sources (BSD-3-Clause)
-tests/env/         my own minimal test environment (replaces
-                   upstream's CSR/trap-dependent one - see below)
-scripts/           elf2hex.py (ELF -> $readmemh hex) and spike_diff.py
-                   (golden-model comparison, see below)
+rtl/                     synthesizable SystemVerilog (core + memories)
+rtl/control/             controller, main/ALU decoders, hazard unit
+rtl/pipeline_registers/  the five IF/ID/EX/MEM/WB pipeline registers
+rtl/memory/              instruction/data memory, load extension
+rtl/common/              small reusable blocks (ALU, muxes, adder, regfile, ...)
+sim/                     Verilator C++ testbench and build
+tests/riscv-tests/       vendored official riscv-tests rv32ui sources (BSD-3-Clause)
+tests/env/               my own minimal test environment (replaces
+                         upstream's CSR/trap-dependent one - see below)
+scripts/                 elf2hex.py (ELF -> $readmemh hex) and spike_diff.py
+                         (golden-model comparison, see below)
 ```
 
 ## Running the tests
