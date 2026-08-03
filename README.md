@@ -1,20 +1,28 @@
 # rv32i
 
-A 5-stage pipelined RV32I core I wrote in SystemVerilog, now checked against
-the official [riscv-tests](https://github.com/riscv-software-src/riscv-tests)
-`rv32ui` suite through an automated Verilator flow.
+[![CI](https://github.com/Yesmurat/rv32i/actions/workflows/ci.yml/badge.svg)](https://github.com/Yesmurat/rv32i/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-I originally built and verified this back in Summer 2025 using Questa, but I
-lost the test programs I wrote back then. So I rebuilt verification from
-scratch: instead of hand-rolling new tests, I wired up the actual upstream
-`rv32ui` test sources to run under a small Verilator C++ testbench.
+A 5-stage in-order RV32I core in SystemVerilog, cross-checked against three
+independent references: [riscv-tests](https://github.com/riscv-software-src/riscv-tests),
+[Spike](https://github.com/riscv-software-src/riscv-isa-sim), and
+[riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test).
+
+| | |
+|---|---|
+| **ISA** | RV32I - base integer only |
+| **Pipeline** | 5-stage in-order (IF / ID / EX / MEM / WB), forwarding + load-use hazard stalling |
+| **Privileged modes** | None - no CSRs, traps, or interrupts |
+| **Misaligned accesses** | Not supported |
+| **Verification** | `make test` (riscv-tests), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature) |
+| **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench - no proprietary tools |
 
 ## Architecture
 
 It's the classic 5-stage in-order pipeline from *Digital Design and Computer
 Architecture: RISC-V Edition* (Harris & Harris) - IF, ID, EX, MEM, WB - plus
-some extra logic for byte/halfword loads and stores (`loadext`, per-byte
-`dmem` write enables) since the textbook version only really covers
+some extra logic for byte/halfword loads and stores (`load_extend`, per-byte
+`data_mem` write enables) since the textbook version only really covers
 word-sized accesses.
 
 ```mermaid
@@ -31,8 +39,7 @@ flowchart LR
 
 The hazard unit forwards from MEM and WB into EX (`ForwardAE`/`ForwardBE`),
 stalls a cycle on load-use hazards, and flushes IF/ID when a branch or jump
-is taken. There's no privileged ISA here - no CSRs, no traps, no
-interrupts - and misaligned accesses aren't supported either.
+is taken.
 
 ## Repository layout
 
@@ -204,6 +211,14 @@ Only vendors `rv32i_m/I` (see [tests/riscv-arch-test/README.md](tests/riscv-arch
 for scope, what's left out and why, and why it's pinned to an older,
 lighter-weight version of the framework), and reuses the same vendored Spike
 build as `spike-check` - no extra setup beyond what that needs.
+
+## Background
+
+I originally built and verified this back in Summer 2025 using Questa, but I
+lost the test programs I wrote back then. So I rebuilt verification from
+scratch: instead of hand-rolling new tests, I wired up the actual upstream
+`rv32ui` test sources to run under a small Verilator C++ testbench, then
+layered Spike and riscv-arch-test comparisons on top once that was solid.
 
 ## License
 
