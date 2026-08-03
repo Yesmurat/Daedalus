@@ -42,7 +42,8 @@ sim/               Verilator C++ testbench and build
 tests/riscv-tests/ vendored official riscv-tests rv32ui sources (BSD-3-Clause)
 tests/env/         my own minimal test environment (replaces
                    upstream's CSR/trap-dependent one - see below)
-scripts/           elf2hex.py: ELF -> $readmemh hex conversion
+scripts/           elf2hex.py (ELF -> $readmemh hex) and spike_diff.py
+                   (golden-model comparison, see below)
 ```
 
 ## Running the tests
@@ -99,14 +100,24 @@ Upstream's `env/p/riscv_test.h` reports pass/fail through `ecall`, caught by
 an M-mode trap handler - which needs CSR and trap support this core doesn't
 have. So `tests/env/riscv_test.h` implements the same macro API
 (`RVTEST_CODE_BEGIN`/`END`, `RVTEST_PASS`/`FAIL`, ...) but signals completion
-by writing to a fixed address instead (`SIGNATURE_ADDR`, `0x1ffc`): `1` means
-everything passed, `(testnum << 1) | 1` says which check failed.
+by writing to a fixed address instead (`SIGNATURE_ADDR`, `0x80002ffc`): `1`
+means everything passed, `(testnum << 1) | 1` says which check failed.
 `sim/sim_main.cpp` just watches the data-memory write bus for that store and
 reports PASS/FAIL/TIMEOUT.
 
 The test list (`TESTS` in both Makefiles) is derived straight from whatever's
 sitting in `tests/riscv-tests/isa/rv32ui/`, so adding another upstream test
 is just a matter of vendoring the file - nothing to hand-maintain.
+
+Everything links starting at `0x80000000` (see `tests/env/link.ld`), the
+usual RAM base for bare-metal RISC-V. The core's own reset vector matches
+that by default (a `RESET_VECTOR` parameter threaded from `top` down to the
+PC register, overridable if you want to boot it somewhere else). It didn't
+use to work this way - I originally had everything linked near address 0,
+which is fine for this core on its own since it doesn't care about absolute
+addresses, but it isn't what a real RISC-V memory map looks like. I moved it
+once I wanted to run the same binaries through Spike (below) and it
+wouldn't load them.
 
 ### Debugging a failure
 
@@ -117,6 +128,34 @@ waveform:
 SIM_VCD=/tmp/add.vcd sim/obj_dir/Vtop +TESTNAME=add \
     +IMEM=tests/build/add.imem.hex +DMEM=tests/build/add.dmem.hex
 ```
+
+## Checking against Spike
+
+Passing riscv-tests only tells you the specific values each test bothered to
+check came out right. For something closer to real verification, `make
+spike-check` runs every test through [Spike](https://github.com/riscv-software-src/riscv-isa-sim)
+(the RISC-V reference simulator) too, and diffs its retirement trace against
+the core's own, instruction by instruction:
+
+```
+add          MATCH (321 instructions)
+addi         MATCH (155 instructions)
+...
+xor          MATCH (354 instructions)
+xori         MATCH (131 instructions)
+```
+
+`sim/sim_main.cpp` can dump its own trace via `SIM_TRACE=<path>` - one line
+per register writeback, as `<pc> <rd> <value>`. `scripts/spike_diff.py` runs
+`spike --isa=rv32i --log-commits` on the same ELF, filters its log down to
+the same shape (dropping Spike's own boot stub and any instruction that
+doesn't write a register), and walks both traces in lockstep, reporting the
+first instruction where they disagree. I checked this actually catches
+something by deliberately breaking `add` in the ALU and confirming it flags
+the exact first divergent instruction rather than just going along with it.
+
+This needs Spike installed separately, which is why it's not part of `make
+test`/CI.
 
 ## License
 

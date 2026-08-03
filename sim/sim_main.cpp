@@ -10,6 +10,10 @@
 // have taken).
 //
 // Set SIM_VCD=<path> to additionally dump a waveform for the run.
+//
+// Set SIM_TRACE=<path> to additionally dump a per-instruction commit trace
+// (one line per register writeback: "<pc> <rd> <value>", all hex, no
+// prefixes) for comparison against a golden model - see scripts/spike_diff.py.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -18,7 +22,7 @@
 #include <verilated_vcd_c.h>
 #include "Vtop.h"
 
-static constexpr uint32_t SIGNATURE_ADDR = 0x1ffc;
+static constexpr uint32_t SIGNATURE_ADDR = 0x80002ffc;
 static constexpr vluint64_t MAX_CYCLES = 200000;
 
 int main(int argc, char** argv) {
@@ -41,6 +45,11 @@ int main(int argc, char** argv) {
         tfp = new VerilatedVcdC;
         top.trace(tfp, 99);
         tfp->open(vcd_path);
+    }
+
+    FILE* trace_fp = nullptr;
+    if (const char* trace_path = getenv("SIM_TRACE")) {
+        trace_fp = std::fopen(trace_path, "w");
     }
 
     top.clk = 0;
@@ -69,10 +78,19 @@ int main(int argc, char** argv) {
             signature_value = top.WriteDataM;
             signature_seen = true;
         }
+
+        // x0 writes are architecturally invisible (this core's regfile fix
+        // means they never change the read value of x0), so they're left
+        // out here to match what a golden model's own commit log will show.
+        if (trace_fp && top.RegWriteW && top.RdW != 0) {
+            uint32_t retired_pc = top.PCPlus4W - 4;
+            std::fprintf(trace_fp, "%08x %02x %08x\n", retired_pc, top.RdW, top.ResultW);
+        }
     }
 
     top.final();
     if (tfp) tfp->close();
+    if (trace_fp) std::fclose(trace_fp);
 
     if (!signature_seen) {
         std::fprintf(stderr, "%-12s TIMEOUT after %llu cycles (no signature write to 0x%04x)\n",

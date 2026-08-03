@@ -17,7 +17,7 @@
 #ifndef _ENV_RISCV_TEST_H
 #define _ENV_RISCV_TEST_H
 
-#define SIGNATURE_ADDR 0x1ffc
+#define SIGNATURE_ADDR 0x80002ffc
 
 #define RVTEST_RV32U \
   .macro init;       \

@@ -5,7 +5,7 @@ Usage: elf2hex.py <elf> <imem.hex> <dmem.hex>
 
 .text goes to imem.hex starting at word 0. .data/.sdata go to dmem.hex
 prefixed with an `@<word-addr>` directive matching DMEM's origin in
-tests/common/link.ld, so $readmemh drops them at the right offset in the
+tests/env/link.ld, so $readmemh drops them at the right offset in the
 dmem RAM array.
 """
 import struct
@@ -15,7 +15,15 @@ import tempfile
 import os
 
 OBJCOPY = "riscv64-unknown-elf-objcopy"
-DMEM_ORIGIN = 0x1000  # must match tests/common/link.ld
+DMEM_ORIGIN = 0x80002000  # must match tests/env/link.ld
+DMEM_DEPTH_WORDS = 4096   # must match rtl/dmem.sv's DEPTH default
+
+# rtl/dmem.sv only decodes the low bits of whatever address it's given (see
+# tests/env/link.ld) - a word index into its RAM array is DMEM_ORIGIN modulo
+# the memory's own byte size, not DMEM_ORIGIN itself. With DMEM_ORIGIN far
+# above the array's size (0x80002000 vs. a 16KB array here), skipping the
+# modulo would silently place the hex file's data at the wrong RAM index.
+DMEM_WORD_BASE = (DMEM_ORIGIN % (DMEM_DEPTH_WORDS * 4)) // 4
 
 
 def extract_section(elf, *sections):
@@ -55,7 +63,7 @@ def main():
         f.write("\n".join(lines) + ("\n" if lines else ""))
 
     with open(dmem_hex, "w") as f:
-        f.write(f"@{DMEM_ORIGIN // 4:x}\n")
+        f.write(f"@{DMEM_WORD_BASE:x}\n")
         lines = to_hex_lines(data)
         f.write("\n".join(lines) + ("\n" if lines else ""))
 
