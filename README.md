@@ -37,29 +37,36 @@ interrupts - and misaligned accesses aren't supported either.
 ## Repository layout
 
 ```
-rtl/                     synthesizable SystemVerilog (core + memories)
-rtl/control/             controller, main/ALU decoders, hazard unit
-rtl/pipeline_registers/  the five IF/ID/EX/MEM/WB pipeline registers
-rtl/memory/              instruction/data memory, load extension
-rtl/common/              small reusable blocks (ALU, muxes, adder, regfile, ...)
-sim/                     Verilator C++ testbench and build
-tests/riscv-tests/       vendored official riscv-tests rv32ui sources (BSD-3-Clause)
-tests/env/               my own minimal test environment (replaces
-                         upstream's CSR/trap-dependent one - see below)
-scripts/                 elf2hex.py (ELF -> $readmemh hex) and spike_diff.py
-                         (golden-model comparison, see below)
+rtl/                        synthesizable SystemVerilog (core + memories)
+    - control/              controller, main/ALU decoders, hazard unit
+    - pipeline_registers/   the five IF/ID/EX/MEM/WB pipeline registers
+    - memory/               instruction/data memory, load extension
+    - common/               small reusable blocks (ALU, muxes, adder regfile, ...)
+
+sim/                        Verilator C++ testbench and build
+
+tests/
+    - riscv-tests/          official riscv-tests rv32ui sources (BSD-3-Clause)
+    - env/                  test environment (replaces upstream's CSR/trap-dependent one - see below)
+
+scripts/
+    elf2hex.py              (ELF -> $readmemh hex) and spike_diff.py (golden-model comparison, see below)
+
+vendor/
+    - spike/                Spike submodule (BSD-3-Clause, see below)
 ```
 
 ## Running the tests
 
-Grab the repo:
+Clone the repo (`--recurse-submodules` pulls in vendored Spike - see below;
+skip it if you don't care about `spike-check`):
 
 ```
-git clone https://github.com/Yesmurat/rv32i.git
+git clone --recurse-submodules https://github.com/Yesmurat/rv32i.git
 cd rv32i
 ```
 
-You'll need [Verilator](https://verilator.org/), a `riscv64-unknown-elf-gcc`
+Install [Verilator](https://verilator.org/), a `riscv64-unknown-elf-gcc`
 toolchain targeting `-march=rv32i -mabi=ilp32`, and Python 3.
 On Debian/Ubuntu:
 
@@ -92,8 +99,7 @@ plugs straight into CI (see `.github/workflows/ci.yml`).
 ### How the tests actually work
 
 `tests/riscv-tests/isa/` is an unmodified copy of files from upstream
-riscv-tests: the `rv32ui`/`rv64ui` test bodies (`add.S`, `lb.S`, `beq.S`,
-...) plus `isa/macros/scalar/test_macros.h`, which defines the
+riscv-tests: the `rv32ui`/`rv64ui` test bodies plus `isa/macros/scalar/test_macros.h`, which defines the
 target-agnostic macros (`TEST_RR_OP`, `TEST_LD_OP`, `TEST_BR2_OP_TAKEN`, the
 bypass/hazard variants, etc.) that actually generate each test's checks. See
 [tests/riscv-tests/README.md](tests/riscv-tests/README.md) for what got
@@ -115,9 +121,7 @@ is just a matter of vendoring the file - nothing to hand-maintain.
 
 Everything links starting at `0x80000000` (see `tests/env/link.ld`), the
 usual RAM base for bare-metal RISC-V. The core's own reset vector matches
-that by default (a `RESET_VECTOR` parameter threaded from `top` down to the
-PC register, overridable if you want to boot it somewhere else). It didn't
-use to work this way - I originally had everything linked near address 0,
+that by default. It didn't use to work this way - I originally had everything linked near address 0,
 which is fine for this core on its own since it doesn't care about absolute
 addresses, but it isn't what a real RISC-V memory map looks like. I moved it
 once I wanted to run the same binaries through Spike (below) and it
@@ -149,6 +153,14 @@ xor          MATCH (354 instructions)
 xori         MATCH (131 instructions)
 ```
 
+Spike itself is vendored as a submodule under `vendor/spike` rather
+than assumed to be installed - `spike-check` builds it the first time it's
+needed (`make spike` builds just Spike, if you want to do that ahead of
+time). That build needs a C++ toolchain, `device-tree-compiler`, and
+`autoconf`/`automake` (`sudo apt install device-tree-compiler autoconf
+automake` on Debian/Ubuntu); if you skipped `--recurse-submodules` when
+cloning, run `git submodule update --init` first.
+
 `sim/sim_main.cpp` can dump its own trace via `SIM_TRACE=<path>` - one line
 per register writeback, as `<pc> <rd> <value>`. `scripts/spike_diff.py` runs
 `spike --isa=rv32i --log-commits` on the same ELF, filters its log down to
@@ -158,8 +170,9 @@ first instruction where they disagree. I checked this actually catches
 something by deliberately breaking `add` in the ALU and confirming it flags
 the exact first divergent instruction rather than just going along with it.
 
-This needs Spike installed separately, which is why it's not part of `make
-test`/CI.
+It's still not part of `make test`/CI - building Spike from source takes a
+couple of minutes and its own toolchain, more than seems worth it for CI on
+every push.
 
 ## License
 

@@ -1,0 +1,4 @@
+[submodule "vendor/spike"]
+	path = vendor/spike
+	url = https://github.com/riscv-software-src/riscv-isa-sim.git
+	shallow = true

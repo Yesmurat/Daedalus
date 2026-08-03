@@ -15,11 +15,12 @@ Exits 0 and prints "MATCH (n instructions)" if the two traces agree exactly
 over the RTL trace's length, or 1 with the first mismatching instruction
 otherwise.
 """
+import os
 import re
 import subprocess
 import sys
 
-SPIKE = "spike"
+SPIKE = os.environ.get("SPIKE_BIN", "spike")
 SPIKE_ISA = "rv32i"
 SPIKE_MEM = "0x80000000:0x4000"  # must cover tests/env/link.ld's IMEM+DMEM span
 PROGRAM_BASE = 0x80000000        # spike's own boot stub lives below this
