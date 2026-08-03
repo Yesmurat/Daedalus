@@ -1,6 +1,6 @@
-# Verity
+# Daedalus
 
-[![CI](https://github.com/Yesmurat/Verity/actions/workflows/ci.yml/badge.svg)](https://github.com/Yesmurat/Verity/actions/workflows/ci.yml)
+[![CI](https://github.com/Yesmurat/Daedalus/actions/workflows/ci.yml/badge.svg)](https://github.com/Yesmurat/Daedalus/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A 5-stage in-order RV32I core in SystemVerilog, cross-checked against three
@@ -70,8 +70,8 @@ Clone the repo (`--recurse-submodules` pulls in vendored Spike - see below;
 skip it if you don't care about `spike-check`):
 
 ```
-git clone --recurse-submodules https://github.com/Yesmurat/Verity.git
-cd Verity
+git clone --recurse-submodules https://github.com/Yesmurat/Daedalus.git
+cd Daedalus
 ```
 
 Install [Verilator](https://verilator.org/), a `riscv64-unknown-elf-gcc`
