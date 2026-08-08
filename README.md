@@ -20,7 +20,7 @@ independent references: [riscv-tests](https://github.com/riscv-software-src/risc
 ## Architecture
 
 It's the classic 5-stage in-order pipeline from *Digital Design and Computer
-Architecture: RISC-V Edition* (Harris & Harris) - IF, ID, EX, MEM, WB - plus
+Architecture: RISC-V Edition* (Harris & Harris): IF, ID, EX, MEM, WB, plus
 some extra logic for byte/halfword loads and stores (`load_extend`, per-byte
 `data_mem` write enables) since the textbook version only really covers
 word-sized accesses.
@@ -66,8 +66,8 @@ vendor/
 
 ## Running the tests
 
-Clone the repo (`--recurse-submodules` pulls in vendored Spike - see below;
-skip it if you don't care about `spike-check`):
+Clone the repo (`--recurse-submodules` pulls in vendored Spike, more on that
+below; skip it if you don't care about `spike-check`):
 
 ```
 git clone --recurse-submodules https://github.com/Yesmurat/Daedalus.git
@@ -115,7 +115,7 @@ vendored, what I left out and why, and license details.
 
 The one thing that isn't upstream is the environment those tests run in.
 Upstream's `env/p/riscv_test.h` reports pass/fail through `ecall`, caught by
-an M-mode trap handler - which needs CSR and trap support this core doesn't
+an M-mode trap handler, which needs CSR and trap support this core doesn't
 have. So `tests/env/riscv_test.h` implements the same macro API
 (`RVTEST_CODE_BEGIN`/`END`, `RVTEST_PASS`/`FAIL`, ...) but signals completion
 by writing to a fixed address instead (`SIGNATURE_ADDR`, `0x80002ffc`): `1`
@@ -125,15 +125,15 @@ reports PASS/FAIL/TIMEOUT.
 
 The test list (`TESTS` in both Makefiles) is derived straight from whatever's
 sitting in `tests/riscv-tests/isa/rv32ui/`, so adding another upstream test
-is just a matter of vendoring the file - nothing to hand-maintain.
+is just a matter of vendoring the file; nothing to hand-maintain.
 
 Everything links starting at `0x80000000` (see `tests/env/link.ld`), the
 usual RAM base for bare-metal RISC-V. The core's own reset vector matches
-that by default. It didn't use to work this way - I originally had everything linked near address 0,
-which is fine for this core on its own since it doesn't care about absolute
-addresses, but it isn't what a real RISC-V memory map looks like. I moved it
-once I wanted to run the same binaries through Spike (below) and it
-wouldn't load them.
+that by default. That's not how it always worked: I originally had
+everything linked near address 0, which is fine for this core on its own
+since it doesn't care about absolute addresses, but it isn't what a real
+RISC-V memory map looks like. I moved it once I wanted to run the same
+binaries through Spike (below) and it wouldn't load them.
 
 ### Debugging a failure
 
@@ -162,14 +162,14 @@ xori         MATCH (131 instructions)
 ```
 
 Spike itself is vendored as a submodule under `vendor/spike` rather
-than assumed to be installed - `spike-check` builds it the first time it's
+than assumed to be installed; `spike-check` builds it the first time it's
 needed (`make spike` builds just Spike, if you want to do that ahead of
 time). That build needs a C++ toolchain, `device-tree-compiler`, and
 `autoconf`/`automake` (`sudo apt install device-tree-compiler autoconf
 automake` on Debian/Ubuntu); if you skipped `--recurse-submodules` when
 cloning, run `git submodule update --init` first.
 
-`sim/sim_main.cpp` can dump its own trace via `SIM_TRACE=<path>` - one line
+`sim/sim_main.cpp` can dump its own trace via `SIM_TRACE=<path>`: one line
 per register writeback, as `<pc> <rd> <value>`. `scripts/spike_diff.py` runs
 `spike --isa=rv32i --log-commits` on the same ELF, filters its log down to
 the same shape (dropping Spike's own boot stub and any instruction that
@@ -178,16 +178,25 @@ first instruction where they disagree. I checked this actually catches
 something by deliberately breaking `add` in the ALU and confirming it flags
 the exact first divergent instruction rather than just going along with it.
 
-It's still not part of `make test`/CI - building Spike from source takes a
+It's still not part of `make test`/CI: building Spike from source takes a
 couple of minutes and its own toolchain, more than seems worth it for CI on
 every push.
 
 ## Checking against riscv-arch-test
 
-`make arch-test-check` runs the same idea against
-[riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test)'s base
-integer suite instead of riscv-tests - broader, more exhaustively generated
-per-instruction coverage, checked against Spike the same way:
+`spike-check` diffs a retirement trace; [riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test)
+checks correctness a different way. Each test writes its results into a
+`[begin_signature, end_signature)` memory region as it runs, and passing
+means that region matches a reference dump byte for byte. `sim/sim_main.cpp`
+shadows every data-memory write into that range and dumps it once
+`tests/env/model_test.h`'s `RVMODEL_HALT` signals the test is done, and
+`scripts/arch_test_diff.py` diffs it against Spike's own `+signature=`
+output for the identical binary - the same vendored Spike build
+`spike-check` already needs, so there's nothing extra to install.
+
+`make arch-test-check` runs this over riscv-arch-test's base integer suite,
+which is broader and more exhaustively generated per instruction than
+riscv-tests:
 
 ```
 add-01       MATCH (590 words)
@@ -197,20 +206,12 @@ xor-01       MATCH (590 words)
 xori-01      MATCH (568 words)
 ```
 
-Where `spike-check` diffs a retirement trace, riscv-arch-test uses its own
-convention: each test writes its results into a `[begin_signature,
-end_signature)` memory region as it runs, and correctness means that region
-matches a reference dump byte for byte - `sim/sim_main.cpp` shadows every
-data-memory write into that range and dumps it once
-`tests/env/model_test.h`'s `RVMODEL_HALT` signals the test is done, and
-`scripts/arch_test_diff.py` diffs it against Spike's own `+signature=`
-output for the identical binary. Same deliberate-bug check as spike-check:
-breaking `xor` in the ALU gets flagged at the exact word it should corrupt.
-
-Only vendors `rv32i_m/I` (see [tests/riscv-arch-test/README.md](tests/riscv-arch-test/README.md)
-for scope, what's left out and why, and why it's pinned to an older,
-lighter-weight version of the framework), and reuses the same vendored Spike
-build as `spike-check` - no extra setup beyond what that needs.
+Same deliberate-bug check as spike-check confirms it's actually catching
+things: breaking `xor` in the ALU gets flagged at the exact word it should
+corrupt. Only `rv32i_m/I` is vendored - see
+[tests/riscv-arch-test/README.md](tests/riscv-arch-test/README.md) for
+scope, what's left out and why, and why it's pinned to an older,
+lighter-weight version of the framework.
 
 ## Background
 
@@ -222,10 +223,10 @@ layered Spike and riscv-arch-test comparisons on top once that was solid.
 
 ## License
 
-My own code here is MIT - see [LICENSE](LICENSE). The vendored test sources
+My own code here is MIT (see [LICENSE](LICENSE)). The vendored test sources
 under `tests/riscv-tests/` are BSD-3-Clause (The Regents of the University of
-California) - see [tests/riscv-tests/LICENSE](tests/riscv-tests/LICENSE). The
+California); see [tests/riscv-tests/LICENSE](tests/riscv-tests/LICENSE). The
 vendored sources under `tests/riscv-arch-test/` are BSD-3-Clause/Apache-2.0
-(RISC-V International) - see
+(RISC-V International); see
 [tests/riscv-arch-test/COPYING.BSD](tests/riscv-arch-test/COPYING.BSD) and
 [tests/riscv-arch-test/COPYING.APACHE](tests/riscv-arch-test/COPYING.APACHE).
