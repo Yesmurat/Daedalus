@@ -3,15 +3,13 @@
 [![CI](https://github.com/Yesmurat/Daedalus/actions/workflows/ci.yml/badge.svg)](https://github.com/Yesmurat/Daedalus/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A 5-stage in-order RV32I core in SystemVerilog, cross-checked against three
-independent references: [riscv-tests](https://github.com/riscv-software-src/riscv-tests),
-[Spike](https://github.com/riscv-software-src/riscv-isa-sim), and
-[riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test).
+A 5-stage in-order RV32I core written in SystemVerilog, checked against three
+independent references: [riscv-tests](https://github.com/riscv-software-src/riscv-tests), [riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test) and [Spike](https://github.com/riscv-software-src/riscv-isa-sim).
 
 | | |
 |---|---|
-| **ISA** | RV32I - base integer only |
-| **Pipeline** | 5-stage in-order (IF / ID / EX / MEM / WB), forwarding + load-use hazard stalling |
+| **ISA** | RV32I |
+| **Pipeline** | 5-stage pipeline (IF / ID / EX / MEM / WB), forwarding + load-use hazard stalling |
 | **Privileged modes** | None - no CSRs, traps, or interrupts |
 | **Misaligned accesses** | Not supported |
 | **Verification** | `make test` (riscv-tests), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature) |
@@ -19,9 +17,8 @@ independent references: [riscv-tests](https://github.com/riscv-software-src/risc
 
 ## Architecture
 
-It's the classic 5-stage in-order pipeline from *Digital Design and Computer
-Architecture: RISC-V Edition* (Harris & Harris): IF, ID, EX, MEM, WB, plus
-some extra logic for byte/halfword loads and stores (`load_extend`, per-byte
+It's a classic 5-stage in-order pipeline from *Digital Design and Computer
+Architecture: RISC-V Edition* (Harris & Harris) plus some extra logic for byte/halfword loads and stores (`load_extend`, per-byte
 `data_mem` write enables) since the textbook version only really covers
 word-sized accesses.
 
@@ -48,26 +45,25 @@ rtl/                        synthesizable SystemVerilog (core + memories)
     - control/              controller, main/ALU decoders, hazard unit
     - pipeline_registers/   the five IF/ID/EX/MEM/WB pipeline registers
     - memory/               instruction/data memory, load extension
-    - common/               small reusable blocks (ALU, muxes, adder regfile, ...)
+    - common/               reusable blocks (ALU, muxes, adder regfile, ...)
 
 sim/                        Verilator C++ testbench and build
 
 tests/
     - riscv-tests/          official riscv-tests rv32ui sources (BSD-3-Clause)
-    - riscv-arch-test/      riscv-arch-test rv32i_m/I sources (BSD-3-Clause/Apache-2.0, see below)
-    - env/                  test environment (replaces upstream's CSR/trap-dependent one - see below)
+    - riscv-arch-test/      riscv-arch-test rv32i_m/I sources (BSD-3-Clause/Apache-2.0)
+    - env/                  test environment (replaces upstream's CSR/trap-dependent version)
 
 scripts/
-    elf2hex.py              (ELF -> $readmemh hex) and spike_diff.py (golden-model comparison, see below)
+    elf2hex.py              (ELF -> $readmemh hex) and spike_diff.py (golden-model comparison)
 
 vendor/
-    - spike/                Spike submodule (BSD-3-Clause, see below)
+    - spike/                Spike submodule (BSD-3-Clause)
 ```
 
 ## Running the tests
 
-Clone the repo (`--recurse-submodules` pulls in vendored Spike, more on that
-below; skip it if you don't care about `spike-check`):
+Clone the repo (`--recurse-submodules` installs Spike; skip it if you don't care about `spike-check`):
 
 ```
 git clone --recurse-submodules https://github.com/Yesmurat/Daedalus.git
@@ -148,9 +144,9 @@ SIM_VCD=/tmp/add.vcd sim/obj_dir/Vtop +TESTNAME=add \
 ## Checking against Spike
 
 Passing riscv-tests only tells you the specific values each test bothered to
-check came out right. For something closer to real verification, `make
-spike-check` runs every test through [Spike](https://github.com/riscv-software-src/riscv-isa-sim)
-(the RISC-V reference simulator) too, and diffs its retirement trace against
+check came out right. For more thorough verification, `make
+spike-check` runs every test through the RISC-V reference simulator ([Spike](https://github.com/riscv-software-src/riscv-isa-sim))
+too, and diffs its retirement trace against
 the core's own, instruction by instruction:
 
 ```
