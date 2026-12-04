@@ -13,7 +13,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr
+.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test
 
 all: test
 
@@ -47,6 +47,30 @@ endef
 
 test: sim tests
 	$(call run_riscv_tests,sim/obj_dir/Vtop)
+
+# riscv-tests again, from randomized initial state: every flip-flop and
+# memory word starts random (a different pattern per seed) rather than zero,
+# so a dependence on anything the reset doesn't actually set - the register
+# file isn't reset at all - fails here even if `make test` passes. Prints a
+# summary per seed, plus the result line of any test that fails.
+RAND_SEEDS ?= 1 2 3
+
+rand-test: tests
+	$(MAKE) -C sim rand
+	@fail=0; \
+	for s in $(RAND_SEEDS); do \
+	  pass=0; \
+	  for t in $(TESTS); do \
+	    if out=$$(sim/obj_dir_rand/Vtop +verilator+rand+reset+2 +verilator+seed+$$s \
+	              +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex 2>&1); then \
+	      pass=$$((pass + 1)); \
+	    else \
+	      fail=1; echo "seed $$s: $$out"; \
+	    fi; \
+	  done; \
+	  echo "seed $$s: $$pass/$(words $(TESTS)) PASS"; \
+	done; \
+	exit $$fail
 
 # Yosys synthesis of the core: generic and iCE40 area reports in
 # synth/build/*.stat, plus the gate-level netlist synth-test runs.

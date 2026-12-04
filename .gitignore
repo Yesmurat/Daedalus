@@ -1,6 +1,7 @@
 # Verilator build output
 sim/obj_dir/
 sim/obj_dir_synth/
+sim/obj_dir_rand/
 
 # Yosys synthesis output
 synth/build/

@@ -18,17 +18,36 @@ NETLIST         := ../synth/build/riscv_netlist.v
 NETLIST_SOURCES := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/imem.sv $(RTL_DIR)/memory/dmem.sv \
                    netlist_wrapper.sv $(NETLIST)
 
-.PHONY: all synth clean
+# Randomized-initial-state variant (`make rand-test`): every flip-flop and
+# memory word starts as a value chosen at random per run (+verilator+seed)
+# instead of Verilator's default of zero, so the core must reach a known
+# state through its reset alone. That matters since the register file and
+# most pipeline datapath fields deliberately aren't reset.
+RAND_BUILD_DIR := obj_dir_rand
+
+.PHONY: all synth rand clean
 
 all: $(BUILD_DIR)/Vtop
 
 synth: $(SYNTH_BUILD_DIR)/Vtop
+
+rand: $(RAND_BUILD_DIR)/Vtop
 
 $(BUILD_DIR)/Vtop: $(RTL_SOURCES) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wall \
 		-Wno-UNUSEDSIGNAL \
 		--top-module $(TOP) \
 		-Mdir $(BUILD_DIR) \
+		$(addprefix -I,$(RTL_INCDIRS)) $(RTL_SOURCES) \
+		--exe sim_main.cpp \
+		-o Vtop
+
+$(RAND_BUILD_DIR)/Vtop: $(RTL_SOURCES) sim_main.cpp
+	$(VERILATOR) --cc --exe --build --trace -Wall \
+		-Wno-UNUSEDSIGNAL \
+		--x-assign unique --x-initial unique \
+		--top-module $(TOP) \
+		-Mdir $(RAND_BUILD_DIR) \
 		$(addprefix -I,$(RTL_INCDIRS)) $(RTL_SOURCES) \
 		--exe sim_main.cpp \
 		-o Vtop
@@ -42,4 +61,4 @@ $(SYNTH_BUILD_DIR)/Vtop: $(NETLIST_SOURCES) sim_main.cpp
 		-o Vtop
 
 clean:
-	rm -rf $(BUILD_DIR) $(SYNTH_BUILD_DIR)
+	rm -rf $(BUILD_DIR) $(SYNTH_BUILD_DIR) $(RAND_BUILD_DIR)

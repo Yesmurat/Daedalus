@@ -12,7 +12,7 @@ independent references: [riscv-tests](https://github.com/riscv-software-src/risc
 | **Pipeline** | 5-stage pipeline (IF / ID / EX / MEM / WB), forwarding + load-use hazard stalling, branches resolved in EX and redirected from MEM, register file in block RAM |
 | **Privileged modes** | None - no CSRs, traps, or interrupts |
 | **Misaligned accesses** | Not supported |
-| **Verification** | `make test` (riscv-tests), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature) |
+| **Verification** | `make test` (riscv-tests), `make rand-test` (riscv-tests from randomized initial state), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature) |
 | **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~1.5K LUT4s + 4 block RAMs), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 21.0 MHz on iCE40 UP5K, 57.2 MHz on HX8K) |
 | **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench, Yosys - no proprietary tools |
 
@@ -160,6 +160,27 @@ waveform:
 SIM_VCD=/tmp/add.vcd sim/obj_dir/Vtop +TESTNAME=add \
     +IMEM=tests/build/add.imem.hex +DMEM=tests/build/add.dmem.hex
 ```
+
+### Randomized initial state
+
+Verilator starts every flip-flop and memory at zero by default, which can
+hide a design quietly depending on that - and this core leaves a lot
+unreset on purpose: the register file (it's block RAM) and most pipeline
+datapath fields. `make rand-test` builds a second simulator
+(`--x-initial unique`) where all of it starts random instead, a different
+pattern per seed, and runs every riscv-test under seeds 1-3 (`RAND_SEEDS`
+to change them):
+
+```
+seed 1: 40/40 PASS
+seed 2: 40/40 PASS
+seed 3: 40/40 PASS
+```
+
+It catches what `make test` can't: a register file that skipped writing x0
+and relied on its RAM starting at zero to read x0 back as zero passes all
+40 riscv-tests, and fails all 40 here on every seed. It runs in CI after
+`make test`.
 
 ## Checking against Spike
 

@@ -18,6 +18,9 @@ jobs:
       - name: Run RV32I test suite
         run: make test
 
+      - name: Run RV32I test suite from randomized initial state
+        run: make rand-test
+
       - name: Synthesize with Yosys and run the test suite on the netlist
         run: make synth-test
 
