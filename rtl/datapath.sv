@@ -27,12 +27,26 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic [31:0] RD_instr,
     input  logic [31:0] RD_data,
 
-    // Outputs to instruction/data memory
+    // Memory ports, addressed a cycle ahead so both memories can be
+    // synchronous-read (FPGA block RAM): the instruction memory gets the PC
+    // IF will hold next cycle, and the data memory is read and written from
+    // EX, so load data is ready in MEM. A store writes from EX safely: the
+    // only thing that can still cancel it there is a redirect from MEM
+    // (PCSrcM), which is already a flop.
+    output logic [31:0] IMemAddr,
+    output logic [31:0] DMemAddrE,
+    output logic        DMemWriteE,
+    output logic [31:0] DMemWDataE, // store data in its low bits (see dmem)
+    output logic [3:0]  DMemBEE,
+
     output logic [31:0] PCF,
+    output logic [31:0] InstrD,  // input to the control unit
+
+    // The same stores, a cycle later, as they retire through MEM - for
+    // external observation (the testbench watches these), not memory
     output logic [31:0] ALUResultM,
     output logic [31:0] WriteDataM,
     output logic        MemWriteM,
-    output logic [31:0] InstrD,  // input to the control unit
     output logic [3:0]  byteEnable,
 
     // Outputs to the hazard unit
@@ -54,6 +68,19 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
 );
 
+    // Which byte lanes a store writes: funct3 gives the width (sb/sh/sw),
+    // the address's low bits the lane. Zero for anything that isn't a store
+    // width (the write enable is what actually gates the write).
+    function automatic logic [3:0] store_byte_enable(input logic [2:0] funct3,
+                                                     input logic [1:0] byte_addr);
+        case (funct3)
+            3'b000:  store_byte_enable = 4'b0001 << byte_addr;             // sb
+            3'b001:  store_byte_enable = byte_addr[1] ? 4'b1100 : 4'b0011; // sh
+            3'b010:  store_byte_enable = 4'b1111;                          // sw
+            default: store_byte_enable = 4'b0000;
+        endcase
+    endfunction
+
     // PC mux
     logic [31:0] PCPlus4F, PCTargetE, PCTargetM, PCF_new;
 
@@ -65,6 +92,11 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .y  ( PCF_new   )
 
     );
+
+    // Instruction memory address: what the PC register below will hold
+    // after this edge, so a synchronous-read memory has the instruction at
+    // PCF ready on RD_instr throughout the cycle PCF holds it.
+    assign IMemAddr = clr ? RESET_VECTOR : (StallF ? PCF : PCF_new);
 
     // Instruction Fetch (IF) stage
     IFregister #(.RESET_VECTOR(RESET_VECTOR)) ifreg (
@@ -284,6 +316,14 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
+    // Data memory access from EX (see the port list). A store in EX is
+    // squashed while a redirect is under way, exactly as EXMEMregister
+    // squashes it on entry to MEM, and nothing writes during reset.
+    assign DMemAddrE  = ALUResultE;
+    assign DMemWriteE = MemWriteE & ~PCSrcM & ~clr;
+    assign DMemWDataE = WriteDataE;
+    assign DMemBEE    = store_byte_enable(funct3E, ALUResultE[1:0]);
+
     // ----------------------------------------------------------------
     // Memory (MEM) stage
     logic [31:0] PCPlus4M;
@@ -333,32 +373,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    always_comb begin
-
-        byteEnable = 4'b0000;
-
-        case (funct3M) // funct3 determines store type
-
-            3'b000: case (byteAddrM)
-
-                2'b00: byteEnable = 4'b0001; // enable byte 0
-                2'b01: byteEnable = 4'b0010; // enable byte 1
-                2'b10: byteEnable = 4'b0100; // enable byte 2
-                2'b11: byteEnable = 4'b1000; // enable byte 3
-
-                default: byteEnable = 4'b0000;
-
-            endcase
-
-            3'b001: byteEnable = (byteAddrM[1] == 0) ? 4'b0011  // sh, low half
-                                                      : 4'b1100; // sh, high half
-            3'b010: byteEnable = 4'b1111;
-
-            default: byteEnable = 4'b0000;
-
-        endcase
-
-    end
+    assign byteEnable = store_byte_enable(funct3M, byteAddrM);
 
     loadext loadext (
 

@@ -63,7 +63,7 @@ $(BUILD_DIR)/ice40.stat: $(RTL_SOURCES) | $(BUILD_DIR)
 		$(CHECKS); \
 		tee -q -o $@ stat"
 
-# The core wrapped in pnr_harness.sv, which cuts its 237 I/O bits down to
+# The core wrapped in pnr_harness.sv, which cuts its 338 I/O bits down to
 # four pins so it fits a real package (see that file for what this does and
 # doesn't measure).
 #

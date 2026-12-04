@@ -22,12 +22,21 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [31:0] RD_instr;
     logic [31:0] RD_data;
 
+    logic [31:0] IMemAddr, DMemAddrE, DMemWDataE;
+    logic        DMemWriteE;
+    logic [3:0]  DMemBEE;
+
     riscv #(.RESET_VECTOR(RESET_VECTOR)) riscv (
 
         .clk        ( clk        ),
         .clr        ( clr        ),
         .RD_instr   ( RD_instr   ),
         .RD_data    ( RD_data    ),
+        .IMemAddr   ( IMemAddr   ),
+        .DMemAddrE  ( DMemAddrE  ),
+        .DMemWriteE ( DMemWriteE ),
+        .DMemWDataE ( DMemWDataE ),
+        .DMemBEE    ( DMemBEE    ),
         .PCF        ( PCF        ),
         .ALUResultM ( ALUResultM ),
         .WriteDataM ( WriteDataM ),
@@ -42,18 +51,19 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     imem im (
 
-        .a  ( PCF      ),
-        .rd ( RD_instr )
+        .clk ( clk      ),
+        .a   ( IMemAddr ),
+        .rd  ( RD_instr )
 
     );
 
     dmem dm (
 
         .clk        ( clk        ),
-        .we         ( MemWriteM  ),
-        .byteEnable ( byteEnable ),
-        .a          ( ALUResultM ),
-        .wd         ( WriteDataM ),
+        .we         ( DMemWriteE ),
+        .byteEnable ( DMemBEE    ),
+        .a          ( DMemAddrE  ),
+        .wd         ( DMemWDataE ),
         .rd         ( RD_data    )
 
     );

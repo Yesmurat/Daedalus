@@ -7,7 +7,18 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic [31:0] RD_instr,
     input  logic [31:0] RD_data,
 
-    // Outputs to instruction/data memory
+    // Memory ports, addressed a cycle ahead for synchronous-read (block)
+    // RAMs - see datapath.sv. RD_instr must be the instruction at PCF (the
+    // word at the previous cycle's IMemAddr); RD_data the word at the
+    // previous cycle's DMemAddrE.
+    output logic [31:0] IMemAddr,
+    output logic [31:0] DMemAddrE,
+    output logic        DMemWriteE,
+    output logic [31:0] DMemWDataE,
+    output logic [3:0]  DMemBEE,
+
+    // Stores as they retire through MEM, and the current fetch PC - for
+    // external observation, not needed to drive memory
     output logic [31:0] PCF,
     output logic [31:0] ALUResultM,
     output logic [31:0] WriteDataM,
@@ -102,6 +113,11 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RD_data         ( RD_data         ),
 
         // Outputs to instruction/data memory
+        .IMemAddr        ( IMemAddr        ),
+        .DMemAddrE       ( DMemAddrE       ),
+        .DMemWriteE      ( DMemWriteE      ),
+        .DMemWDataE      ( DMemWDataE      ),
+        .DMemBEE         ( DMemBEE         ),
         .PCF             ( PCF             ),
         .ALUResultM      ( ALUResultM      ),
         .WriteDataM      ( WriteDataM      ),
