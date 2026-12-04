@@ -35,7 +35,7 @@ package_of   = $(lastword $(subst :, ,$(filter $(1):%,$(PNR_DEVICES))))
 all: $(BUILD_DIR)/generic.stat $(BUILD_DIR)/ice40.stat
 
 $(BUILD_DIR):
-	mkdir -p $(BUILD_DIR)
+	@mkdir -p $(BUILD_DIR)
 
 # Technology-independent synthesis: generic gate/flip-flop counts, plus a
 # flattened gate-level netlist that `make synth-test` re-runs riscv-tests
@@ -66,23 +66,30 @@ $(BUILD_DIR)/ice40.stat: $(RTL_SOURCES) | $(BUILD_DIR)
 # The core wrapped in pnr_harness.sv, which cuts its 237 I/O bits down to
 # four pins so it fits a real package (see that file for what this does and
 # doesn't measure).
+#
+# The P&R recipes are silent: `make pnr` prints only the summary. Full tool
+# output is in build/pnr_harness.log and build/pnr_<device>.log, and a
+# failed nextpnr run prints the end of its log.
 $(BUILD_DIR)/pnr_harness.json: pnr_harness.sv $(RTL_SOURCES) | $(BUILD_DIR)
-	$(YOSYS) -q -l $(BUILD_DIR)/pnr_harness.log -p "\
+	@$(YOSYS) -q -l $(BUILD_DIR)/pnr_harness.log -p "\
 		read_verilog -sv pnr_harness.sv $(RTL_SOURCES); \
 		hierarchy -check -top pnr_harness; \
 		synth_ice40 -top pnr_harness -json $@; \
 		$(CHECKS)"
 
 $(BUILD_DIR)/pnr_%.report.json: $(BUILD_DIR)/pnr_harness.json
-	$(NEXTPNR) --$* --package $(call package_of,$*) --json $< \
+	@$(NEXTPNR) --$* --package $(call package_of,$*) --json $< \
 		--pcf-allow-unconstrained --freq $(PNR_FREQ) --timing-allow-fail \
-		--seed $(PNR_SEED) --report $@ -q -l $(BUILD_DIR)/pnr_$*.log
+		--seed $(PNR_SEED) --report $@ -q -l $(BUILD_DIR)/pnr_$*.log >/dev/null 2>&1 \
+		|| { tail -n 20 $(BUILD_DIR)/pnr_$*.log; rm -f $@; exit 1; }
 
+# Prints the summary every time, rebuilt or not.
 pnr: $(BUILD_DIR)/pnr.stat
+	@cat $<
 
 $(BUILD_DIR)/pnr.stat: $(PNR_REPORTS) ../scripts/pnr_report.py
-	python3 ../scripts/pnr_report.py $(foreach n,$(PNR_NAMES),$(n)=$(BUILD_DIR)/pnr_$(n).report.json) > $@
-	@cat $@
+	@python3 ../scripts/pnr_report.py \
+		$(foreach d,$(PNR_DEVICES),$(d)=$(BUILD_DIR)/pnr_$(firstword $(subst :, ,$(d))).report.json) > $@
 
 clean:
 	rm -rf $(BUILD_DIR)

@@ -56,7 +56,7 @@ synth:
 # Place-and-route on iCE40 UP5K and HX8K with nextpnr: Fmax, utilization
 # and critical path per device in synth/build/pnr.stat.
 pnr:
-	$(MAKE) -C synth pnr
+	@$(MAKE) --no-print-directory -C synth pnr
 
 # Same riscv-tests run as `make test`, but on the synthesized gate-level
 # netlist instead of the RTL - catches anything synthesis interprets
