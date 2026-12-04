@@ -1,5 +1,9 @@
 # Verilator build output
 sim/obj_dir/
+sim/obj_dir_synth/
+
+# Yosys synthesis output
+synth/build/
 
 # Generated test artifacts (assembled/linked/hex-converted from tests/)
 tests/build/

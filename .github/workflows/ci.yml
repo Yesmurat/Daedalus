@@ -13,7 +13,24 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3
+          sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3 yosys
 
       - name: Run RV32I test suite
         run: make test
+
+      - name: Synthesize with Yosys and run the test suite on the netlist
+        run: make synth-test
+
+      - name: Report synthesis area
+        run: |
+          {
+            echo '## Synthesis area (`riscv` core)'
+            echo '### iCE40'
+            echo '```'
+            sed -n '/=== riscv ===/,$p' synth/build/ice40.stat
+            echo '```'
+            echo '### Generic'
+            echo '```'
+            sed -n '/=== riscv ===/,$p' synth/build/generic.stat
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

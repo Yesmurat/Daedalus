@@ -13,7 +13,8 @@ independent references: [riscv-tests](https://github.com/riscv-software-src/risc
 | **Privileged modes** | None - no CSRs, traps, or interrupts |
 | **Misaligned accesses** | Not supported |
 | **Verification** | `make test` (riscv-tests), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature) |
-| **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench - no proprietary tools |
+| **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~3K LUT4s), `make synth-test` (riscv-tests on the gate-level netlist) |
+| **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench, Yosys - no proprietary tools |
 
 ## Architecture
 
@@ -47,7 +48,9 @@ rtl/                        SystemVerilog: synthesizable core + simulation-only 
     - memory/               instruction/data memory, load extension
     - common/               reusable blocks (ALU, muxes, adder, regfile, ...)
 
-sim/                        Verilator C++ testbench and build
+sim/                        Verilator C++ testbench and build (RTL and gate-level netlist)
+
+synth/                      Yosys synthesis flow (generic + iCE40) and its reports
 
 tests/
     - riscv-tests/          official riscv-tests rv32ui sources (BSD-3-Clause)
@@ -73,11 +76,12 @@ cd Daedalus
 ```
 
 Install [Verilator](https://verilator.org/), a `riscv64-unknown-elf-gcc`
-toolchain targeting `-march=rv32i -mabi=ilp32`, and Python 3.
+toolchain targeting `-march=rv32i -mabi=ilp32`, and Python 3 (plus
+[Yosys](https://github.com/YosysHQ/yosys) if you want to run synthesis).
 On Debian/Ubuntu:
 
 ```
-sudo apt install verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3
+sudo apt install verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3 yosys
 ```
 
 Then just:
@@ -210,6 +214,40 @@ corrupt. Only `rv32i_m/I` is vendored - see
 [tests/riscv-arch-test/README.md](tests/riscv-arch-test/README.md) for
 scope, what's left out and why, and why it's pinned to an older,
 lighter-weight version of the framework.
+
+## Synthesis
+
+`make synth` runs the core through [Yosys](https://github.com/YosysHQ/yosys)
+twice: a technology-independent `synth` for generic gate/flip-flop counts,
+and `synth_ice40` for real numbers on a Lattice iCE40 FPGA. Only `riscv`
+(the core) is synthesized - `rtl/top.sv` and the two memories are
+simulation models (`$readmemh`, plusargs, combinational reads), and on real
+hardware they'd be block RAM or a bus instead. Reports land in
+`synth/build/{generic,ice40}.stat`, full logs next to them.
+
+With Yosys 0.33 (what Ubuntu 24.04 and CI ship):
+
+| | iCE40 | Generic |
+|---|---|---|
+| Logic | 2992 `SB_LUT4` + 185 `SB_CARRY` | 5215 gates (2767 of them `$_MUX_`) |
+| Flip-flops | 1621 | 1621 |
+
+1024 of those flip-flops are the register file. It resets all 32 registers,
+which RISC-V doesn't require, so synthesis can't map it to RAM - that's the
+obvious lever if area ever matters. This is area only: no place-and-route
+yet, so no Fmax number.
+
+The flow fails outright, rather than just logging, on combinational loops,
+multiple or missing drivers, or an inferred latch.
+
+`make synth-test` then checks synthesis didn't change behaviour: it builds
+the same Verilator testbench around Yosys's flattened gate-level netlist
+(behind `sim/netlist_wrapper.sv`, which puts back the `RESET_VECTOR`
+parameter that flattening removes) and runs every riscv-test on it. All 40
+pass with cycle counts identical to `make test`. I checked it's actually
+running the netlist by breaking a single XOR gate in the hazard unit's
+register compare by hand: every test failed. Both `synth` and `synth-test`
+run in CI, and the area numbers go to the job summary.
 
 ## Background
 

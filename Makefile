@@ -13,7 +13,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all sim tests clean spike spike-check arch-tests arch-test-check
+.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test
 
 all: test
 
@@ -35,12 +35,31 @@ $(SPIKE_BIN):
 	mkdir -p $(SPIKE_BUILD)
 	cd $(SPIKE_BUILD) && ../configure && $(MAKE)
 
-test: sim tests
+# Runs every riscv-tests program on the simulator binary given as $(1),
+# exiting non-zero if any of them fails.
+define run_riscv_tests
 	@fail=0; \
 	for t in $(TESTS); do \
-	  sim/obj_dir/Vtop +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex || fail=1; \
+	  $(1) +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex || fail=1; \
 	done; \
 	exit $$fail
+endef
+
+test: sim tests
+	$(call run_riscv_tests,sim/obj_dir/Vtop)
+
+# Yosys synthesis of the core: generic and iCE40 area reports in
+# synth/build/*.stat, plus the gate-level netlist synth-test runs.
+synth:
+	$(MAKE) -C synth
+
+# Same riscv-tests run as `make test`, but on the synthesized gate-level
+# netlist instead of the RTL - catches anything synthesis interprets
+# differently from simulation. Cycle counts should match `make test`'s
+# exactly.
+synth-test: synth tests
+	$(MAKE) -C sim synth
+	$(call run_riscv_tests,sim/obj_dir_synth/Vtop)
 
 # Golden-model comparison against Spike (not part of `make test` since it's
 # an optional extra dependency - see README's Spike section). Diffs each
@@ -80,3 +99,4 @@ arch-test-check: sim arch-tests spike
 clean:
 	$(MAKE) -C sim clean
 	$(MAKE) -C tests clean
+	$(MAKE) -C synth clean
