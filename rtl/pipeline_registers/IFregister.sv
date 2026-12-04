@@ -8,7 +8,7 @@ module IFregister #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
 );
 
-    always_ff @(posedge clk or posedge clr) begin
+    always_ff @(posedge clk) begin
 
         if (clr)     q <= RESET_VECTOR;
         else if (en) q <= d;

@@ -27,7 +27,7 @@ module MEMWBregister (
 
 );
 
-    always_ff @(posedge clk or posedge clr) begin
+    always_ff @(posedge clk) begin
 
         if (clr) begin
 

@@ -14,7 +14,7 @@ module regfile (
 
     logic [31:0] rf[31:0];
 
-    always_ff @(posedge clk or posedge clr) begin
+    always_ff @(posedge clk) begin
 
         if (clr) begin
 

@@ -12,10 +12,11 @@ module IFIDregister (
 
 );
 
-    // clr is FlushD | (global reset), and FlushD is derived combinationally
-    // from PCSrcE - which in turn depends on this pipeline's own EX-stage
-    // outputs. Triggering an async clear off that feedback path causes
-    // spurious/missed clears, so this stage clears synchronously instead.
+    // clr is FlushD | (global reset). Like every register in the core it
+    // clears synchronously - and here that's required, not just style:
+    // FlushD is derived combinationally from PCSrcE, which depends on this
+    // pipeline's own EX-stage outputs, so an async clear off that feedback
+    // path would cause spurious/missed clears.
     always_ff @(posedge clk) begin
 
         if (clr) begin
