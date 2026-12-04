@@ -32,9 +32,14 @@ SW_DEPS     := $(SW_SOURCES) $(SW_DIR)/soc.h $(SW_DIR)/link.ld
 DMEM_ORIGIN := 80010010
 MEM_IMAGES  := $(BUILD)/imem.hex $(BUILD)/dmem.hex
 
-# Place-and-route must meet the board clock, or the build fails.
-FREQ_MHZ := 12
 PNR_SEED ?= 1
+
+# Simulation: the core clock rate, which the testbench keeps time and
+# decodes the UART by. Must match the PLL settings in icebreaker_top.sv -
+# the sims fail otherwise. (The bitstream build takes the rate from those
+# settings alone.) The PLL itself is simulated by pll_model.sv.
+CLK_HZ := 17250000
+SIM_MODEL := pll_model.sv
 
 .PHONY: all sim netlist-sim clean
 
@@ -63,14 +68,13 @@ $(BUILD)/dmem.hex: $(BUILD)/imem.hex
 $(BUILD)/icebreaker.json: $(SOURCES) $(MEM_IMAGES) | $(BUILD)
 	@$(YOSYS) -q -l $(BUILD)/yosys.log -p "\
 		read_verilog -sv $(SOURCES); \
-		hierarchy -check -top icebreaker_top; \
 		synth_ice40 -top icebreaker_top -json $@; \
 		check -assert; select -assert-none t:\$$_DLATCH*" >/dev/null 2>&1 \
 		|| { tail -n 20 $(BUILD)/yosys.log; rm -f $@; exit 1; }
 
 $(BUILD)/icebreaker.asc: $(BUILD)/icebreaker.json icebreaker.pcf
 	@$(NEXTPNR) --up5k --package sg48 --json $< --pcf icebreaker.pcf \
-		--freq $(FREQ_MHZ) --seed $(PNR_SEED) --asc $@ \
+		--seed $(PNR_SEED) --asc $@ \
 		--report $(BUILD)/icebreaker.report.json -q -l $(BUILD)/nextpnr.log >/dev/null 2>&1 \
 		|| { tail -n 20 $(BUILD)/nextpnr.log; rm -f $@; exit 1; }
 
@@ -80,10 +84,10 @@ $(BUILD)/icebreaker.bin: $(BUILD)/icebreaker.asc $(ROOT)/scripts/pnr_report.py
 		> $(BUILD)/icebreaker.stat
 
 # --- Simulation ---------------------------------------------------------
-$(BUILD)/sim/Vicebreaker_top: $(SOURCES) sim_main.cpp | $(BUILD)
+$(BUILD)/sim/Vicebreaker_top: $(SOURCES) $(SIM_MODEL) sim_main.cpp Makefile | $(BUILD)
 	@$(VERILATOR) --cc --exe --build --trace -Wall -Wno-UNUSEDSIGNAL \
-		--top-module icebreaker_top -Mdir $(BUILD)/sim \
-		$(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vicebreaker_top > $(BUILD)/sim.log 2>&1 \
+		--top-module icebreaker_top -Mdir $(BUILD)/sim -CFLAGS -DCLK_HZ=$(CLK_HZ) \
+		$(SIM_MODEL) $(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vicebreaker_top > $(BUILD)/sim.log 2>&1 \
 		|| { tail -n 20 $(BUILD)/sim.log; exit 1; }
 
 sim: $(BUILD)/sim/Vicebreaker_top $(MEM_IMAGES)
@@ -95,6 +99,11 @@ sim: $(BUILD)/sim/Vicebreaker_top $(MEM_IMAGES)
 # cell models. Slow (a few minutes), but it checks what the bitstream is
 # built from rather than the RTL.
 #
+# The PLL is the model again (pll_model.sv): the netlist instantiates the
+# real cell, which Yosys's library only has as an empty black box. The model
+# is listed first, so Verilator takes it and ignores the library's
+# declaration (MODDUP).
+#
 # Two workarounds: internal names get short generated ones, since Verilator
 # hits an internal error on the longest flattened ones; and the cell models'
 # default input values are turned off (NO_ICE40_DEFAULT_ASSIGNMENTS), since
@@ -104,10 +113,11 @@ $(BUILD)/icebreaker_netlist.v: $(BUILD)/icebreaker.json
 	@$(YOSYS) -q -p "read_json $<; rename -hide w:* x:* %d; rename -hide c:*; \
 		rename -enumerate; write_verilog -noattr $@"
 
-$(BUILD)/netsim/Vicebreaker_top: $(BUILD)/icebreaker_netlist.v sim_main.cpp
+$(BUILD)/netsim/Vicebreaker_top: $(BUILD)/icebreaker_netlist.v $(SIM_MODEL) sim_main.cpp Makefile
 	@$(VERILATOR) --cc --exe --build --trace --no-timing -Wno-lint -Wno-style -Wno-TIMESCALEMOD \
-		+define+NO_ICE40_DEFAULT_ASSIGNMENTS --top-module icebreaker_top -Mdir $(BUILD)/netsim \
-		$< $(YOSYS_DATDIR)/ice40/cells_sim.v --exe $(CURDIR)/sim_main.cpp -o Vicebreaker_top \
+		-Wno-MODDUP +define+NO_ICE40_DEFAULT_ASSIGNMENTS --top-module icebreaker_top \
+		-Mdir $(BUILD)/netsim -CFLAGS -DCLK_HZ=$(CLK_HZ) \
+		$(SIM_MODEL) $< $(YOSYS_DATDIR)/ice40/cells_sim.v --exe $(CURDIR)/sim_main.cpp -o Vicebreaker_top \
 		> $(BUILD)/netsim.log 2>&1 || { tail -n 20 $(BUILD)/netsim.log; exit 1; }
 
 netlist-sim: $(BUILD)/netsim/Vicebreaker_top

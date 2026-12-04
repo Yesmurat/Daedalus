@@ -2,8 +2,10 @@
 # constraints file, icebreaker/icebreaker.pcf in icebreaker-fpga's
 # icebreaker-verilog-examples (now hosted on Codeberg).
 
-# 12 MHz clock
+# 12 MHz oscillator, into the PLL. Its frequency lets nextpnr derive the
+# PLL output's, which the design must meet.
 set_io CLK     35
+set_frequency CLK 12
 
 # UART to the host (FTDI channel B): FPGA transmit
 set_io TX      9

@@ -1,6 +1,8 @@
 // Verilator testbench for the whole iCEBreaker build (board/icebreaker/
 // icebreaker_top.sv): the SoC running the demo firmware from the same memory images the
-// bitstream is built with, clocked as on the board.
+// bitstream is built with. CLK is toggled once per core clock cycle (the
+// PLL model, pll_model.sv, passes it through), and time is kept in those
+// cycles at the PLL's output rate, CLK_HZ.
 //
 // Plays the part of the host and the LEDs: decodes the UART TX line (8N1)
 // and prints what arrives, and prints the LEDs whenever they change. Runs
@@ -17,8 +19,11 @@
 #include <verilated_vcd_c.h>
 #include "Vicebreaker_top.h"
 
-// Must match icebreaker_top.sv's soc parameters.
-static constexpr uint64_t CLK_HZ = 12000000;
+// The core clock rate, from the Makefile (-DCLK_HZ): it must match the PLL
+// settings in icebreaker_top.sv, and BAUD its soc parameter.
+#ifndef CLK_HZ
+#error "build with -DCLK_HZ=<core clock in Hz> (see the Makefile)"
+#endif
 static constexpr uint64_t BAUD = 115200;
 static constexpr uint64_t CLKS_PER_BIT = (CLK_HZ + BAUD / 2) / BAUD;
 

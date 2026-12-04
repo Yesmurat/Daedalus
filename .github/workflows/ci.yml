@@ -45,7 +45,7 @@ jobs:
       - name: Report synthesis area and Fmax
         run: |
           {
-            echo '## iCEBreaker build (SoC + demo firmware, 12 MHz)'
+            echo '## iCEBreaker build (SoC + demo firmware, 17.25 MHz via the PLL)'
             echo '```'
             cat board/icebreaker/build/icebreaker.stat
             echo '```'

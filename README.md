@@ -14,7 +14,7 @@ independent references: [riscv-tests](https://github.com/riscv-software-src/risc
 | **Misaligned accesses** | Not supported |
 | **Verification** | `make test` (riscv-tests), `make rand-test` (riscv-tests from randomized initial state), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature) |
 | **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~1.6K LUT4s + 4 block RAMs), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 18.9 MHz on iCE40 UP5K, 48.8 MHz on HX8K) |
-| **FPGA build** | [iCEBreaker](#running-on-an-fpga-icebreaker) (iCE40 UP5K): a small SoC (block RAM, UART, LEDs, timer) running demo C firmware at 12 MHz - `make board` (bitstream), `make board-sim`, `make board-netlist-sim` |
+| **FPGA build** | [iCEBreaker](#running-on-an-fpga-icebreaker) (iCE40 UP5K): a small SoC (block RAM, UART, LEDs, timer) running demo C firmware at 17.25 MHz (PLL) - `make board` (bitstream), `make board-sim`, `make board-netlist-sim` |
 | **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench, Yosys, nextpnr, IceStorm - no proprietary tools |
 
 ## Architecture
@@ -350,7 +350,8 @@ it's worth about +4% (UP5K) and +8% (HX8K) in throughput on its own, and
 the first four together +29% (UP5K) and +28% (HX8K). The memory interface
 change costs about 10%: the ALU result on the critical path now also
 addresses data memory. That's the price of memories that are real block
-RAM, and it still leaves margin over a 12 MHz board clock.
+RAM. (The board build clocks it at 17.25 MHz - see
+[below](#running-on-an-fpga-icebreaker).)
 
 Fmax moves by roughly ±5% with the placer's seed, so the flow pins one
 (`PNR_SEED`, default 1) - the same sources give the same numbers every run,
@@ -361,13 +362,13 @@ and a change in Fmax means the design changed. It runs in CI as a report
 
 `soc/soc.sv` wraps the core in a minimal system-on-chip, and
 `board/icebreaker/` builds it for the
-[iCEBreaker](https://github.com/icebreaker-fpga) (iCE40 UP5K) at the
-board's 12 MHz clock:
+[iCEBreaker](https://github.com/icebreaker-fpga) (iCE40 UP5K), clocked at
+17.25 MHz by the FPGA's PLL from the board's 12 MHz oscillator:
 
 | Address | |
 |---|---|
 | `0x8000_0000` | instruction memory, 4 KB of block RAM (code; the reset vector) |
-| `0x8001_0000` | data memory, 4 KB of block RAM (constants, data, stack) |
+| `0x8001_0000` | data memory, 4 KB of block RAM (constants, data, stack); the first 16 bytes are left unused (see below) |
 | `0x4000_0000` | LEDs: LED1-5 on the PMOD2 snap-off board, plus the red/green LEDs |
 | `0x4000_0004` | UART transmitter, 115200 baud 8N1, over the board's USB serial port |
 | `0x4000_0008` | timer: clock cycles since reset |
@@ -377,13 +378,20 @@ The demo firmware (`soc/sw/main.c`, plain C with its own startup code)
 greets over the UART, then counts once a second in binary on LED1-5,
 toggling the green LED with each count. It's linked for the map above,
 converted to hex with `scripts/elf2hex.py`, and baked into the block RAM at
-synthesis. Reset is a short power-on counter, or the user button.
+synthesis. Reset waits for the PLL to lock, then for a short power-on
+counter; the user button resets too.
 
 ```
 make board-sim            # the board build simulated from RTL (~10 s)
 make board                # the bitstream: board/icebreaker/build/icebreaker.bin
 make board-netlist-sim    # simulated again from the synthesized netlist (~3 min)
 ```
+
+The simulations can't model the PLL itself - Yosys's iCE40 cell library has
+it only as an empty black box - so `board/icebreaker/pll_model.sv` stands
+in for it: the testbench clocks the design once per 17.25 MHz cycle and
+keeps time in those cycles, and the model's lock signal rises after a few
+cycles, so the reset sequence that waits for it runs too.
 
 Both simulations play the host and the LEDs: the testbench decodes the UART
 line and watches the pins, and checks the greeting arrives and the count
@@ -405,14 +413,38 @@ internals (Verilator hits an internal error on the longest flattened ones),
 and the cell models' default input values switched off, since Verilator
 otherwise drives them onto whatever net the input connects to. The first
 attempt showed exactly that: `BTN_N` stuck low, so the button held the
-whole SoC in reset.
+whole SoC in reset. The netlist instantiates the real PLL cell; the model
+stands in for it there too.
 
-Place-and-route has to meet 12 MHz or the build fails. With nextpnr 0.6,
-seed 1, it makes 15.5 MHz, using 2225 of 5280 logic cells (42%) and 20 of
-30 block RAMs (4 for the register file, 8 each for the memories). The
-critical path is the ALU result addressing data memory and selecting the
-peripheral it writes - registering peripheral writes would shorten it if
-the margin is ever needed.
+The PLL settings live in `board/icebreaker/icebreaker_top.sv` (from
+`icepll`). nextpnr derives the clock it must meet from them, given the
+12 MHz input in `icebreaker.pcf`, so the build fails if the design can't
+make the clock it's actually given. With nextpnr 0.6, seed 1, it makes
+17.7 MHz, using 2243 of 5280 logic cells (42%) and 20 of 30 block RAMs (4
+for the register file, 8 each for the memories). The critical path is the
+ALU result addressing data memory, and picking which of its four block-RAM
+banks to read.
+
+The SoC first ran at the board's plain 12 MHz, with an Fmax of 15.5 MHz.
+Its critical path ran on past the ALU result: deciding from the address's
+top bits - the last to come out of the adder - whether a store went to a
+peripheral or to DMEM, and from that the write enables of both. Two changes
+took that decision off the path:
+
+- **Peripherals decode a cycle late.** The access is registered as it
+  leaves EX, and decoded from there, so a peripheral store takes effect a
+  cycle later. A load straight after it still sees it: the load's data is
+  picked in MEM, a cycle after its EX, by which time the store has landed.
+- **Every store writes DMEM**, peripheral ones included, so DMEM's write
+  enable doesn't wait for the decode. DMEM decodes only the low address
+  bits, so a peripheral store lands in its first 16 bytes, which
+  `soc/sw/link.ld` leaves unused.
+
+Registering peripheral writes alone gave 16.4 MHz, since DMEM's write enable
+still decoded the address; with both, 17.4-17.8 MHz across seeds, and the
+PLL runs it at 17.25 MHz, the fastest PLL setting under that with margin.
+(A 1 KB DMEM - one block-RAM bank, no bank select - would add about 5%
+more.)
 
 To flash it, with the board plugged in: `iceprog
 board/icebreaker/build/icebreaker.bin` (from WSL2, attach the board's USB
