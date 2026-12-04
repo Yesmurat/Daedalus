@@ -25,11 +25,11 @@ ROOT  := ../..
 CORE_SOURCES := $(filter-out $(ROOT)/rtl/top.sv,$(wildcard $(ROOT)/rtl/*.sv $(ROOT)/rtl/*/*.sv))
 SOURCES      := icebreaker_top.sv $(wildcard $(ROOT)/soc/*.sv) $(CORE_SOURCES)
 
-# Firmware. DMEM's origin must match soc/sw/link.ld.
+# Firmware. DMEM_ORIGIN, where its data starts, must match soc/sw/link.ld.
 SW_DIR      := $(ROOT)/soc/sw
 SW_SOURCES  := $(SW_DIR)/crt0.S $(SW_DIR)/main.c
 SW_DEPS     := $(SW_SOURCES) $(SW_DIR)/soc.h $(SW_DIR)/link.ld
-DMEM_ORIGIN := 80010000
+DMEM_ORIGIN := 80010010
 MEM_IMAGES  := $(BUILD)/imem.hex $(BUILD)/dmem.hex
 
 # Place-and-route must meet the board clock, or the build fails.
