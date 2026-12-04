@@ -2,36 +2,40 @@ module hazard (
 
     input  logic [4:0] Rs1D,
     input  logic [4:0] Rs2D,
-    input  logic [4:0] Rs1E,
-    input  logic [4:0] Rs2E,
     input  logic [4:0] RdE,
+    input  logic       RegWriteE,
     input  logic       PCSrcE,
     input  logic       ResultSrcE_zero,
     input  logic [4:0] RdM,
     input  logic       RegWriteM,
-    input  logic [4:0] RdW,
-    input  logic       RegWriteW,
     output logic       StallF,
     output logic       StallD,
     output logic       FlushD,
     output logic       FlushE,
-    output logic [1:0] ForwardAE,
-    output logic [1:0] ForwardBE
+    output logic [1:0] ForwardAD, // registered into ID/EX as ForwardAE
+    output logic [1:0] ForwardBD  // registered into ID/EX as ForwardBE
 
 );
 
     logic lwStall;
 
+    // Forwarding selects for the instruction in EX (10 = from MEM, 01 = from
+    // WB), computed a cycle early from the instruction in ID so the register
+    // compares stay off EX's critical path. That's exact because the next
+    // cycle's pipeline is fully determined now: ID/EX always loads whatever
+    // is in ID (the selects only matter if it isn't squashed), and EX/MEM and
+    // MEM/WB advance every cycle, so next cycle's MEM/WB producers are
+    // today's EX/MEM ones. On a load-use stall the instruction stays in ID
+    // and these are simply recomputed against the advanced pipeline.
     always_comb begin
 
-        // Forward to solve data hazards when possible
-        if ((Rs1E == RdM) && RegWriteM && (Rs1E != 0))      ForwardAE = 2'b10;
-        else if ((Rs1E == RdW) && RegWriteW && (Rs1E != 0)) ForwardAE = 2'b01;
-        else                                                ForwardAE = 2'b00;
+        if ((Rs1D == RdE) && RegWriteE && (Rs1D != 0))      ForwardAD = 2'b10;
+        else if ((Rs1D == RdM) && RegWriteM && (Rs1D != 0)) ForwardAD = 2'b01;
+        else                                                ForwardAD = 2'b00;
 
-        if ((Rs2E == RdM) && RegWriteM && (Rs2E != 0))      ForwardBE = 2'b10;
-        else if ((Rs2E == RdW) && RegWriteW && (Rs2E != 0)) ForwardBE = 2'b01;
-        else                                                ForwardBE = 2'b00;
+        if ((Rs2D == RdE) && RegWriteE && (Rs2D != 0))      ForwardBD = 2'b10;
+        else if ((Rs2D == RdM) && RegWriteM && (Rs2D != 0)) ForwardBD = 2'b01;
+        else                                                ForwardBD = 2'b00;
 
     end
 

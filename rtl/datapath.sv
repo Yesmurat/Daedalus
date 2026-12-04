@@ -21,8 +21,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic        StallD,
     input  logic        FlushD,
     input  logic        FlushE,
-    input  logic [1:0]  ForwardAE,
-    input  logic [1:0]  ForwardBE,
+    input  logic [1:0]  ForwardAD,
+    input  logic [1:0]  ForwardBD,
 
     input  logic [31:0] RD_instr,
     input  logic [31:0] RD_data,
@@ -38,9 +38,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // Outputs to the hazard unit
     output logic [4:0]  Rs1D,
     output logic [4:0]  Rs2D,
-    output logic [4:0]  Rs1E,
-    output logic [4:0]  Rs2E,
     output logic [4:0]  RdE,
+    output logic        RegWriteE,
     output logic        PCSrcE,
     output logic        ResultSrcE_zero,
     output logic        RegWriteM,
@@ -145,7 +144,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [31:0] SrcAE_input1;
     logic [31:0] ALUResultE;
 
-    logic       RegWriteE;
+    logic [1:0] ForwardAE, ForwardBE;
     logic [1:0] ResultSrcE;
     logic       MemWriteE, JumpE, BranchE;
     logic [3:0] ALUControlE;
@@ -189,8 +188,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RD1         ( RD1          ),
         .RD2         ( RD2          ),
         .PCD         ( PCD          ),
-        .Rs1D        ( Rs1D         ),
-        .Rs2D        ( Rs2D         ),
+        .ForwardAD   ( ForwardAD    ),
+        .ForwardBD   ( ForwardBD    ),
         .RdD         ( RdD          ),
         .ImmExtD     ( ImmExtD      ),
         .PCPlus4D    ( PCPlus4D     ),
@@ -198,8 +197,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RD1E        ( RD1E         ),
         .RD2E        ( RD2E         ),
         .PCE         ( PCE          ),
-        .Rs1E        ( Rs1E         ),
-        .Rs2E        ( Rs2E         ),
+        .ForwardAE   ( ForwardAE    ),
+        .ForwardBE   ( ForwardBE    ),
         .RdE         ( RdE          ),
         .ImmExtE     ( ImmExtE      ),
         .PCPlus4E    ( PCPlus4E     )

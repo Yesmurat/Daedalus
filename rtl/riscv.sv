@@ -41,13 +41,13 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic       StallF;
     logic       StallD, FlushD;
     logic       FlushE;
-    logic [1:0] ForwardAE, ForwardBE;
+    logic [1:0] ForwardAD, ForwardBD;
     logic       PCSrcE;
 
     logic [4:0] Rs1D, Rs2D;
-    logic [4:0] Rs1E, Rs2E, RdE;
+    logic [4:0] RdE;
     logic [4:0] RdM;
-    logic       RegWriteM;
+    logic       RegWriteE, RegWriteM;
 
     logic [2:0] funct3;
     logic       jumpRegD;
@@ -95,8 +95,8 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .StallD          ( StallD          ),
         .FlushD          ( FlushD          ),
         .FlushE          ( FlushE          ),
-        .ForwardAE       ( ForwardAE       ),
-        .ForwardBE       ( ForwardBE       ),
+        .ForwardAD       ( ForwardAD       ),
+        .ForwardBD       ( ForwardBD       ),
 
         .RD_instr        ( RD_instr        ),
         .RD_data         ( RD_data         ),
@@ -112,8 +112,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         // Outputs to the hazard unit
         .Rs1D            ( Rs1D            ),
         .Rs2D            ( Rs2D            ),
-        .Rs1E            ( Rs1E            ),
-        .Rs2E            ( Rs2E            ),
+        .RegWriteE       ( RegWriteE       ),
         .PCSrcE          ( PCSrcE          ),
         .ResultSrcE_zero ( ResultSrcE_zero ),
         .RegWriteM       ( RegWriteM       ),
@@ -131,22 +130,19 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
         .Rs1D            ( Rs1D            ),
         .Rs2D            ( Rs2D            ),
-        .Rs1E            ( Rs1E            ),
-        .Rs2E            ( Rs2E            ),
         .RdE             ( RdE             ),
+        .RegWriteE       ( RegWriteE       ),
         .PCSrcE          ( PCSrcE          ),
         .ResultSrcE_zero ( ResultSrcE_zero ),
         .RdM             ( RdM             ),
         .RegWriteM       ( RegWriteM       ),
-        .RdW             ( RdW             ),
-        .RegWriteW       ( RegWriteW       ),
 
         .StallF          ( StallF          ),
         .StallD          ( StallD          ),
         .FlushD          ( FlushD          ),
         .FlushE          ( FlushE          ),
-        .ForwardAE       ( ForwardAE       ),
-        .ForwardBE       ( ForwardBE       )
+        .ForwardAD       ( ForwardAD       ),
+        .ForwardBD       ( ForwardBD       )
 
     );
 
