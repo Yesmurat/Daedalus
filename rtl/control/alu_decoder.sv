@@ -27,8 +27,8 @@ module aludec (
 
         case (ALUOp)
 
-            2'b00: ALUControl = ADD; // load/store, addi
-            2'b01: ALUControl = SUB; // brances
+            2'b00: ALUControl = ADD; // load/store address, auipc (unused by lui/jal/jalr)
+            2'b01: ALUControl = SUB; // branches (result unused; branch_unit compares)
 
             default: begin
 
@@ -45,7 +45,7 @@ module aludec (
                     3'b110: ALUControl = OR;        // or/ori
                     3'b111: ALUControl = AND;       // and/andi
 
-                    default: ALUControl = '0;       // default to add for safety
+                    default: ALUControl = ADD;      // unreachable: every funct3 is covered
 
                 endcase
 

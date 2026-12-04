@@ -1,5 +1,5 @@
 // DEPTH=8192 (32KB), because riscv-arch-test's coverage tests
-// run much larger (tests/env/ arch_test_link.ld's IMEM budget
+// run much larger (tests/env/arch_test_link.ld's IMEM budget
 // assumes this size - see tests/riscv-arch-test/README.md).
 module imem #(parameter DEPTH = 8192) (
 

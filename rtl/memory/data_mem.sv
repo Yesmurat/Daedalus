@@ -3,10 +3,10 @@
 // is selected at run time via the +DMEM=<path> plusarg (falls back to
 // "dmem.hex" in the run directory).
 //
-// DEPTH defaults larger than imem's so that DMEM's linked origin
-// (tests/env/link.ld, placed past IMEM's end for a Spike-compatible
-// unified address map) still lands within this module's own address-decode
-// window without wrapping.
+// Only the low address bits are decoded (a 16KB-periodic window at the
+// default DEPTH). tests/env/link.ld's DMEM origin (0x80002000) lands inside
+// that window without wrapping; tests/env/arch_test_link.ld's (0x80008000)
+// wraps to word 0, which scripts/elf2hex.py accounts for when placing .data.
 module dmem #(parameter DEPTH = 4096) (
 
     input  logic        clk,

@@ -41,11 +41,11 @@ is taken.
 ## Repository layout
 
 ```
-rtl/                        synthesizable SystemVerilog (core + memories)
+rtl/                        SystemVerilog: synthesizable core + simulation-only memory models
     - control/              controller, main/ALU decoders, hazard unit
     - pipeline_registers/   the five IF/ID/EX/MEM/WB pipeline registers
     - memory/               instruction/data memory, load extension
-    - common/               reusable blocks (ALU, muxes, adder regfile, ...)
+    - common/               reusable blocks (ALU, muxes, adder, regfile, ...)
 
 sim/                        Verilator C++ testbench and build
 
@@ -55,7 +55,9 @@ tests/
     - env/                  test environment (replaces upstream's CSR/trap-dependent version)
 
 scripts/
-    elf2hex.py              (ELF -> $readmemh hex) and spike_diff.py (golden-model comparison)
+    - elf2hex.py            ELF -> $readmemh hex images for imem/dmem
+    - spike_diff.py         retirement-trace comparison against Spike
+    - arch_test_diff.py     riscv-arch-test signature comparison against Spike
 
 vendor/
     - spike/                Spike submodule (BSD-3-Clause)

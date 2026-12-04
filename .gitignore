@@ -1,7 +1,7 @@
 # Verilator build output
 sim/obj_dir/
 
-# Generated test artifacts (assembled/linked/hex-converted from tests/asm)
+# Generated test artifacts (assembled/linked/hex-converted from tests/)
 tests/build/
 tests/build-arch/
 

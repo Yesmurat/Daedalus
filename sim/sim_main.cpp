@@ -208,7 +208,7 @@ int main(int argc, char** argv) {
 
     if (!archtest_mem.empty()) {
         if (!halted) {
-            std::fprintf(stderr, "%-12s TIMEOUT after %llu cycles (no halt write to 0x%04x)\n",
+            std::fprintf(stderr, "%-12s TIMEOUT after %llu cycles (no halt write to 0x%08x)\n",
                          testname, static_cast<unsigned long long>(cycles), HALT_ADDR);
             return 2;
         }
@@ -227,7 +227,7 @@ int main(int argc, char** argv) {
     }
 
     if (!signature_seen) {
-        std::fprintf(stderr, "%-12s TIMEOUT after %llu cycles (no signature write to 0x%04x)\n",
+        std::fprintf(stderr, "%-12s TIMEOUT after %llu cycles (no signature write to 0x%08x)\n",
                      testname, static_cast<unsigned long long>(cycles), SIGNATURE_ADDR);
         return 2;
     }

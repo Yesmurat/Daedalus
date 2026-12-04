@@ -2,7 +2,7 @@
 // to Data Memory's RD_data output
 module loadext (
 
-    input  logic [2:0]  LoadTypeM, // which is funct3M propagated from funct3D from the contorl unit
+    input  logic [2:0]  LoadTypeM, // which is funct3M propagated from funct3D from the control unit
     input  logic [31:0] RD_data,
     input  logic [1:0]  byteAddrM,
     output logic [31:0] load_data
