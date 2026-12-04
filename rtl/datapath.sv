@@ -91,6 +91,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [31:0] RD1, RD2;
     logic [31:0] ImmExtD;
     logic [4:0]  RdD;
+    logic        validD;
 
     assign Rs1D = InstrD[19:15];
     assign Rs2D = InstrD[24:20];
@@ -106,7 +107,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .PCPlus4F ( PCPlus4F     ),
         .InstrD   ( InstrD       ),
         .PCD      ( PCD          ),
-        .PCPlus4D ( PCPlus4D     )
+        .PCPlus4D ( PCPlus4D     ),
+        .validD   ( validD       )
 
     );
 
@@ -157,6 +159,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
         .clk         ( clk          ),
         .clr         ( FlushE | clr ),
+        .validD      ( validD       ),
 
         // ID stage control signals
         .RegWriteD   ( RegWriteD    ),
