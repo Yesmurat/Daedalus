@@ -18,8 +18,8 @@ independent references: [riscv-tests](https://github.com/riscv-software-src/risc
 ## Architecture
 
 It's a classic 5-stage in-order pipeline from *Digital Design and Computer
-Architecture: RISC-V Edition* (Harris & Harris) plus some extra logic for byte/halfword loads and stores (`load_extend`, per-byte
-`data_mem` write enables) since the textbook version only really covers
+Architecture: RISC-V Edition* (Harris & Harris) plus some extra logic for byte/halfword loads and stores (`loadext`, per-byte
+`dmem` write enables) since the textbook version only really covers
 word-sized accesses.
 
 ```mermaid

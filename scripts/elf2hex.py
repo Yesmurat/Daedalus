@@ -19,11 +19,11 @@ import os
 
 OBJCOPY = "riscv64-unknown-elf-objcopy"
 DEFAULT_DMEM_ORIGIN = 0x80002000  # must match tests/env/link.ld
-DMEM_DEPTH_WORDS = 4096           # must match rtl/memory/data_mem.sv's DEPTH default
+DMEM_DEPTH_WORDS = 4096           # must match rtl/memory/dmem.sv's DEPTH default
 
 
 def dmem_word_base(dmem_origin):
-    # rtl/memory/data_mem.sv only decodes the low bits of whatever address
+    # rtl/memory/dmem.sv only decodes the low bits of whatever address
     # it's given - a word index into its RAM array is dmem_origin modulo the
     # memory's own byte size, not dmem_origin itself. With dmem_origin far
     # above the array's size, skipping the modulo would silently place the

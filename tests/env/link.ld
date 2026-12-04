@@ -1,8 +1,8 @@
 /* Linker script for the RV32I core's Harvard-style memories.
  *
  * imem and dmem are independent physical arrays in the RTL
- * (rtl/memory/instruction_mem.sv, DEPTH=8192 words/32KB;
- * rtl/memory/data_mem.sv, DEPTH=4096 words/16KB), each addressed
+ * (rtl/memory/imem.sv, DEPTH=8192 words/32KB;
+ * rtl/memory/dmem.sv, DEPTH=4096 words/16KB), each addressed
  * from byte 0 internally - the RTL just decodes the low bits of whatever
  * address arrives on each memory's own bus, truncating everything above
  * that. But this address MAP (as opposed to the RTL's internal indexing) is

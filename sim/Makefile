@@ -15,7 +15,7 @@ all: $(BUILD_DIR)/Vtop
 
 $(BUILD_DIR)/Vtop: $(RTL_SOURCES) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wall \
-		-Wno-DECLFILENAME -Wno-UNUSEDSIGNAL \
+		-Wno-UNUSEDSIGNAL \
 		--top-module $(TOP) \
 		-Mdir $(BUILD_DIR) \
 		$(addprefix -I,$(RTL_INCDIRS)) $(RTL_SOURCES) \

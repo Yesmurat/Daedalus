@@ -44,14 +44,14 @@ static uint32_t parse_plusarg_hex(VerilatedContext& contextp, const char* prefix
     return strtoul(arg.c_str() + prefix_len, nullptr, 16);
 }
 
-// Mirrors what rtl/memory/data_mem.sv's own $readmemh call loads, so the
+// Mirrors what rtl/memory/dmem.sv's own $readmemh call loads, so the
 // shadow starts from the same initial content (static .data, e.g. arch-test's
 // canary words) instead of just zero - only runtime stores get observed on
 // the MemWriteM bus, so without this any statically-initialized word would
 // silently read back as 0 in the dumped signature.
 //
 // dmem_flat_base is the flat address RAM word-index 0 corresponds to: since
-// data_mem.sv decodes a[13:2] as a raw bit-slice (a 16KB-periodic wrap with
+// dmem.sv decodes a[13:2] as a raw bit-slice (a 16KB-periodic wrap with
 // no reference to any particular origin), that's only the same as
 // ARCHTEST_MEM_BASE when DMEM's linked origin happens to fall in the first
 // 16KB window - not true once DMEM moves further out (see
@@ -160,7 +160,7 @@ int main(int argc, char** argv) {
                 halted = true;
             } else if (top.ALUResultM >= ARCHTEST_MEM_BASE &&
                        top.ALUResultM < ARCHTEST_MEM_BASE + ARCHTEST_MEM_SIZE) {
-                // rtl/memory/data_mem.sv indexes its RAM with a[AWIDTH+1:2] -
+                // rtl/memory/dmem.sv indexes its RAM with a[AWIDTH+1:2] -
                 // i.e. the word-aligned address, with byteEnable separately
                 // saying which byte lane(s) within that word - ALUResultM
                 // itself is the raw, unaligned byte address (its own low 2

@@ -4,7 +4,7 @@
  * coverage tests compile to far more code than riscv-tests' hand-written
  * ones (the largest vendored here, sltu-01, is ~15.4K of .text) - see
  * tests/riscv-arch-test/README.md for the tests left out because even this
- * doesn't cover them. IMEM's 32K matches rtl/memory/instruction_mem.sv's
+ * doesn't cover them. IMEM's 32K matches rtl/memory/imem.sv's
  * DEPTH; DMEM's origin sits right after it instead of riscv-tests' 0x2000,
  * with scripts/arch_test_diff.py's Spike `-m` window widened to match.
  */
