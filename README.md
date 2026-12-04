@@ -9,11 +9,11 @@ independent references: [riscv-tests](https://github.com/riscv-software-src/risc
 | | |
 |---|---|
 | **ISA** | RV32I |
-| **Pipeline** | 5-stage pipeline (IF / ID / EX / MEM / WB), forwarding + load-use hazard stalling |
+| **Pipeline** | 5-stage pipeline (IF / ID / EX / MEM / WB), forwarding + load-use hazard stalling, branches resolved in EX and redirected from MEM, register file in block RAM |
 | **Privileged modes** | None - no CSRs, traps, or interrupts |
 | **Misaligned accesses** | Not supported |
 | **Verification** | `make test` (riscv-tests), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature) |
-| **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~3K LUT4s), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 15.7 MHz on iCE40 UP5K, 41.2 MHz on HX8K) |
+| **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~1.5K LUT4s + 4 block RAMs), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 21.0 MHz on iCE40 UP5K, 57.2 MHz on HX8K) |
 | **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench, Yosys - no proprietary tools |
 
 ## Architecture
@@ -25,19 +25,30 @@ word-sized accesses.
 
 ```mermaid
 flowchart LR
-    IF["IF\nfetch"] --> ID["ID\ndecode + regfile read"]
-    ID --> EX["EX\nALU / branch / jump target"]
-    EX --> MEM["MEM\ndata memory access"]
+    IF["IF\nfetch + regfile read address"] --> ID["ID\ndecode + regfile data"]
+    ID --> EX["EX\nALU / branch resolve / jump target"]
+    EX --> MEM["MEM\ndata memory access + PC redirect"]
     MEM --> WB["WB\nregister writeback"]
     WB -.forward.-> EX
     MEM -.forward.-> EX
-    EX -.flush on taken branch/jump.-> ID
-    EX -.flush.-> IF
+    MEM -.redirect + flush on taken branch/jump.-> IF
 ```
 
-The hazard unit forwards from MEM and WB into EX (`ForwardAE`/`ForwardBE`),
-stalls a cycle on load-use hazards, and flushes IF/ID when a branch or jump
-is taken.
+The hazard unit forwards from MEM and WB into EX (`ForwardAE`/`ForwardBE`)
+and stalls a cycle on load-use hazards. A few things differ from the
+textbook to get the clock up on an FPGA (see [Place and route](#place-and-route)):
+
+- **Forwarding selects are computed in ID** and registered into ID/EX,
+  so the register-number compares are off EX's critical path.
+- **Branches and jumps resolve in EX but redirect the PC from MEM**, a
+  cycle later. A taken branch or jump costs 3 cycles instead of 2: the
+  wrong-path instructions in IF, ID and EX are flushed.
+- **Flushes clear as little as possible**: a valid bit in IF/ID, and only
+  the control fields of a bubble in ID/EX and EX/MEM.
+- **The register file reads synchronously**, so it maps to block RAM. It's
+  addressed from the instruction on the fetch bus, a cycle early, with two
+  levels of write bypass. It isn't reset - x1-x31 power up undefined, which
+  RISC-V allows.
 
 ## Repository layout
 
@@ -98,12 +109,12 @@ test, converts each one to instruction/data memory hex images, and runs them
 all against the core:
 
 ```
-add          PASS (485 cycles)
-addi         PASS (239 cycles)
-and          PASS (585 cycles)
+add          PASS (501 cycles)
+addi         PASS (246 cycles)
+and          PASS (601 cycles)
 ...
-xor          PASS (588 cycles)
-xori         PASS (219 cycles)
+xor          PASS (604 cycles)
+xori         PASS (226 cycles)
 ```
 
 All 40 pass right now. `make test` exits non-zero on any failure, so it
@@ -232,14 +243,13 @@ With Yosys 0.33 (what Ubuntu 24.04 and CI ship):
 
 | | iCE40 | Generic |
 |---|---|---|
-| Logic | 2992 `SB_LUT4` + 185 `SB_CARRY` | 5215 gates (2767 of them `$_MUX_`) |
-| Flip-flops | 1621 | 1621 |
+| Logic | 1461 `SB_LUT4` + 185 `SB_CARRY` | 5256 gates (2844 of them `$_MUX_`) |
+| Flip-flops | 697 | 1751 |
+| Block RAM | 4 `SB_RAM40_4K` (the register file) | - |
 
-1024 of those flip-flops are the register file. It resets all 32 registers
-(which RISC-V doesn't require) and reads them combinationally, so synthesis
-can't map it to RAM. That's the obvious lever if area ever matters: dropping
-the reset is enough on FPGAs with distributed RAM, but iCE40 block RAM also
-needs registered reads, which would change the pipeline.
+The generic flow has no RAM to map to, so there the register file shows up
+as 1024 of those flip-flops; on iCE40 it's four block RAMs (two per read
+port).
 
 The flow fails outright, rather than just logging, on combinational loops,
 multiple or missing drivers, or an inferred latch.
@@ -275,18 +285,35 @@ With nextpnr 0.6 and Yosys 0.33 (Ubuntu 24.04 / CI), seed 1:
 
 | | UP5K (`sg48`) | HX8K (`ct256`) |
 |---|---|---|
-| Fmax | 15.7 MHz | 41.2 MHz |
-| Logic cells | 4708 / 5280 (89%) | 4708 / 7680 (61%) |
-| Critical path | 63.6 ns, 58% routing | 24.3 ns, 61% routing |
+| Fmax | 21.0 MHz | 57.2 MHz |
+| Logic cells | 2185 / 5280 (41%) | 2185 / 7680 (28%) |
+| Block RAM | 4 / 30 | 4 / 32 |
+| Critical path | 47.6 ns, 56% routing | 17.5 ns, 56% routing |
 
-On both, the critical path is the classic one for branches resolved in EX:
-the hazard unit's forwarding compare (`Rs1E`/`Rs2E` against `RdM`/`RdW`)
-picks the operand, the 32-bit subtract/compare (shared between the ALU and
-branch unit) decides the branch, and the result has to reach the flush of
-the IF/ID and ID/EX registers in the same cycle.
-Logic-cell counts include about 250 flip-flops of harness.
+The critical path is now the ALU itself: the WB result through the
+forwarding and operand muxes into the ALU and on to EX/MEM. Logic-cell
+counts include about 250 flip-flops of harness.
 
-Fmax moves by roughly ±10% with the placer's seed, so the flow pins one
+It started at 15.7 MHz (UP5K) and 41.2 MHz (HX8K), limited by branch
+resolution: forwarding compare, 32-bit branch compare, then the PC redirect
+and a flush that cleared ~300 flip-flops, all in one cycle. The four
+changes listed under [Architecture](#architecture), each verified against
+every check above, took it here. Median Fmax over seeds 1-3 after each:
+
+| Change | UP5K | HX8K | Logic cells | Cycles (riscv-tests) |
+|---|---|---|---|---|
+| Starting point | 15.7 MHz | 40.8 MHz | 4708 | 14337 |
+| Valid-bit flushes | 17.0 | 43.5 | 4716 | same |
+| Forwarding precomputed in ID | 17.6 | 44.3 | 4819 | same |
+| Register file in block RAM | 19.4 | 48.3 | 2175 | same |
+| Redirect from MEM | 21.0 | 54.1 | 2185 | 14862 (+3.7%) |
+
+Only the last one costs cycles - one more per taken branch or jump, +3.7%
+over riscv-tests (up to +12% on the jump-heavy `jalr` test). Net of that,
+it's worth about +4% (UP5K) and +8% (HX8K) in throughput on its own, and
+all four together +29% (UP5K) and +28% (HX8K).
+
+Fmax moves by roughly ±5% with the placer's seed, so the flow pins one
 (`PNR_SEED`, default 1) - the same sources give the same numbers every run,
 and a change in Fmax means the design changed. It runs in CI as a report
 (the summary goes to the job summary), never as a pass/fail gate.
