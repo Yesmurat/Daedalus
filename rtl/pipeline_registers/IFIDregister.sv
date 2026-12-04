@@ -13,17 +13,14 @@ module IFIDregister (
 
 );
 
-    // clr is FlushD | (global reset). A flush only has to stop the
-    // instruction in ID from doing anything, so it clears validD alone and
-    // the datapath fields keep loading as normal - IDEXregister squashes the
-    // control signals of an invalid instruction on its way into EX. Clearing
-    // every field here instead put a ~100-flop fan-out at the end of the
-    // core's critical path (branch resolve -> PCSrcE -> FlushD).
+    // clr is FlushD | (global reset), FlushD being a taken branch/jump's
+    // redirect (see hazard.sv). A flush only has to stop the instruction in
+    // ID from doing anything, so it clears validD alone and the datapath
+    // fields keep loading as normal - IDEXregister squashes the control
+    // signals of an invalid instruction on its way into EX. Clearing every
+    // field instead puts a large fan-out on the redirect path.
     //
-    // Clears synchronously, which is required here, not just style: FlushD
-    // is derived combinationally from PCSrcE, which depends on this
-    // pipeline's own EX-stage outputs, so an async clear off that feedback
-    // path would cause spurious/missed clears.
+    // Synchronous, like every register in the core.
     always_ff @(posedge clk) begin
 
         if (en) begin

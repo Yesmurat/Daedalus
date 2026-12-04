@@ -42,7 +42,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic       StallD, FlushD;
     logic       FlushE;
     logic [1:0] ForwardAD, ForwardBD;
-    logic       PCSrcE;
+    logic       PCSrcM;
 
     logic [4:0] Rs1D, Rs2D;
     logic [4:0] RdE;
@@ -113,7 +113,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .Rs1D            ( Rs1D            ),
         .Rs2D            ( Rs2D            ),
         .RegWriteE       ( RegWriteE       ),
-        .PCSrcE          ( PCSrcE          ),
+        .PCSrcM          ( PCSrcM          ),
         .ResultSrcE_zero ( ResultSrcE_zero ),
         .RegWriteM       ( RegWriteM       ),
         .RegWriteW       ( RegWriteW       ),
@@ -132,7 +132,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .Rs2D            ( Rs2D            ),
         .RdE             ( RdE             ),
         .RegWriteE       ( RegWriteE       ),
-        .PCSrcE          ( PCSrcE          ),
+        .PCSrcM          ( PCSrcM          ),
         .ResultSrcE_zero ( ResultSrcE_zero ),
         .RdM             ( RdM             ),
         .RegWriteM       ( RegWriteM       ),

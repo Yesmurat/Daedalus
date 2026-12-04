@@ -40,7 +40,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic [4:0]  Rs2D,
     output logic [4:0]  RdE,
     output logic        RegWriteE,
-    output logic        PCSrcE,
+    output logic        PCSrcM,
     output logic        ResultSrcE_zero,
     output logic        RegWriteM,
     output logic        RegWriteW,
@@ -55,13 +55,13 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 );
 
     // PC mux
-    logic [31:0] PCPlus4F, PCTargetE, PCF_new;
+    logic [31:0] PCPlus4F, PCTargetE, PCTargetM, PCF_new;
 
     mux2 pcmux (
 
         .d0 ( PCPlus4F  ),
-        .d1 ( PCTargetE ),
-        .s  ( PCSrcE    ),
+        .d1 ( PCTargetM ),
+        .s  ( PCSrcM    ),
         .y  ( PCF_new   )
 
     );
@@ -213,6 +213,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
+    logic PCSrcE;
     assign PCSrcE          = (BranchE & branchTakenE) | JumpE;
     assign ResultSrcE_zero = ResultSrcE[0];
 
@@ -306,12 +307,14 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .ResultSrcE ( ResultSrcE ),
         .MemWriteE  ( MemWriteE  ),
         .funct3E    ( funct3E    ),
+        .PCSrcE     ( PCSrcE     ),
 
         // MEM stage control signals
         .RegWriteM  ( RegWriteM  ),
         .ResultSrcM ( ResultSrcM ),
         .MemWriteM  ( MemWriteM  ),
         .funct3M    ( funct3M    ),
+        .PCSrcM     ( PCSrcM     ),
 
         // Datapath inputs & outputs
         .ALUResultE ( ALUResultE ),
@@ -319,12 +322,14 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RdE        ( RdE        ),
         .ImmExtE    ( ImmExtE    ),
         .PCPlus4E   ( PCPlus4E   ),
+        .PCTargetE  ( PCTargetE  ),
 
         .ALUResultM ( ALUResultM ),
         .WriteDataM ( WriteDataM ),
         .RdM        ( RdM        ),
         .ImmExtM    ( ImmExtM    ),
-        .PCPlus4M   ( PCPlus4M   )
+        .PCPlus4M   ( PCPlus4M   ),
+        .PCTargetM  ( PCTargetM  )
 
     );
 

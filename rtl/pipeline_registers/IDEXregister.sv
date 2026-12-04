@@ -57,7 +57,7 @@ module IDEXregister (
     // to the flush's fan-out. The same control signals are squashed for an
     // instruction IFIDregister has marked invalid (flushed in ID).
     //
-    // Synchronous clear; see IFIDregister for why it must be.
+    // Synchronous, like every register in the core.
     always_ff @(posedge clk) begin
 
         if (clr || !validD) begin

@@ -4,7 +4,7 @@ module hazard (
     input  logic [4:0] Rs2D,
     input  logic [4:0] RdE,
     input  logic       RegWriteE,
-    input  logic       PCSrcE,
+    input  logic       PCSrcM,
     input  logic       ResultSrcE_zero,
     input  logic [4:0] RdM,
     input  logic       RegWriteM,
@@ -49,11 +49,16 @@ module hazard (
     // RdE == x0 never needs a stall: x0 reads as zero and is never forwarded.
     assign lwStall = ResultSrcE_zero & (RdE != 5'd0) &
                      ((Rs1D == RdE) | (Rs2D == RdE));
-    assign StallF  = lwStall;
-    assign StallD  = lwStall;
 
-    // Flush when a branch is taken, jump occurs, or a load introduces a bubble
-    assign FlushD = PCSrcE ? 1'b1 : 1'b0;
-    assign FlushE = (lwStall | PCSrcE) ? 1'b1 : 1'b0;
+    // Taken branches and jumps resolve in EX but redirect the PC a cycle
+    // later, from MEM (PCSrcM), keeping the redirect's fan-out off the
+    // branch-compare path. By then three wrong-path instructions are in
+    // flight: IF/ID and ID/EX are flushed here, and EXMEMregister squashes
+    // the one in EX. A load-use stall raised by those wrong-path
+    // instructions must not hold up the redirect, so it loses to PCSrcM.
+    assign StallF = lwStall & ~PCSrcM;
+    assign StallD = lwStall & ~PCSrcM;
+    assign FlushD = PCSrcM;
+    assign FlushE = lwStall | PCSrcM;
 
 endmodule
