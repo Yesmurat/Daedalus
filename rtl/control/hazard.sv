@@ -35,8 +35,16 @@ module hazard (
 
     end
 
-    // Stall when a load hazard occurs
-    assign lwStall = ResultSrcE_zero & ((Rs1D == RdE) | (Rs2D == RdE));
+    // Stall when the instruction in EX can't be forwarded from MEM next cycle.
+    // ResultSrcE[0] covers loads (01) - data not back yet - and also lui (11),
+    // whose result is ImmExtW selected in WB: its ALUResultM is PC+imm, so a
+    // MEM->EX forward would be wrong. Stalling one cycle makes the dependent
+    // instruction pick lui's value up via the WB forward path instead. Don't
+    // narrow this to loads only.
+    //
+    // RdE == x0 never needs a stall: x0 reads as zero and is never forwarded.
+    assign lwStall = ResultSrcE_zero & (RdE != 5'd0) &
+                     ((Rs1D == RdE) | (Rs2D == RdE));
     assign StallF  = lwStall;
     assign StallD  = lwStall;
 
