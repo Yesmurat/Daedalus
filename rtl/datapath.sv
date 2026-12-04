@@ -57,18 +57,13 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     // PC mux
     logic [31:0] PCPlus4F, PCTargetE, PCF_new;
-    logic        PCSrcE_int;
-    logic [31:0] PCF_int;
-
-    assign PCSrcE = PCSrcE_int;
-    assign PCF    = PCF_int;
 
     mux2 pcmux (
 
-        .d0 ( PCPlus4F   ),
-        .d1 ( PCTargetE  ),
-        .s  ( PCSrcE_int ),
-        .y  ( PCF_new    )
+        .d0 ( PCPlus4F  ),
+        .d1 ( PCTargetE ),
+        .s  ( PCSrcE    ),
+        .y  ( PCF_new   )
 
     );
 
@@ -79,13 +74,13 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .en  ( ~StallF ),
         .clr ( clr     ),
         .d   ( PCF_new ),
-        .q   ( PCF_int )
+        .q   ( PCF     )
 
     );
 
     adder pcplus4 (
 
-        .a ( PCF_int  ),
+        .a ( PCF      ),
         .b ( 32'd4    ),
         .y ( PCPlus4F )
 
@@ -97,16 +92,9 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [31:0] ImmExtD;
     logic [4:0]  RdD;
 
-    logic [31:0] InstrD_int;
-    assign InstrD = InstrD_int;
-
-    logic [4:0] Rs1D_int, Rs2D_int;
-    assign Rs1D = Rs1D_int;
-    assign Rs2D = Rs2D_int;
-
-    assign Rs1D_int = InstrD_int[19:15];
-    assign Rs2D_int = InstrD_int[24:20];
-    assign RdD      = InstrD_int[11:7];
+    assign Rs1D = InstrD[19:15];
+    assign Rs2D = InstrD[24:20];
+    assign RdD  = InstrD[11:7];
 
     IFIDregister ifidreg (
 
@@ -114,36 +102,33 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .clr      ( FlushD | clr ),
         .en       ( ~StallD      ),
         .RD_instr ( RD_instr     ),
-        .PCF      ( PCF_int      ),
+        .PCF      ( PCF          ),
         .PCPlus4F ( PCPlus4F     ),
-        .InstrD   ( InstrD_int   ),
+        .InstrD   ( InstrD       ),
         .PCD      ( PCD          ),
         .PCPlus4D ( PCPlus4D     )
 
     );
 
-    logic RegWriteW_int;
-    assign RegWriteW = RegWriteW_int;
-
     regfile regfile_inst (
 
-        .clk ( clk           ),
-        .we3 ( RegWriteW_int ),
-        .clr ( clr           ),
-        .a1  ( Rs1D_int      ),
-        .a2  ( Rs2D_int      ),
-        .a3  ( RdW           ),
-        .wd3 ( ResultW       ),
-        .rd1 ( RD1           ),
-        .rd2 ( RD2           )
+        .clk ( clk       ),
+        .we3 ( RegWriteW ),
+        .clr ( clr       ),
+        .a1  ( Rs1D      ),
+        .a2  ( Rs2D      ),
+        .a3  ( RdW       ),
+        .wd3 ( ResultW   ),
+        .rd1 ( RD1       ),
+        .rd2 ( RD2       )
 
     );
 
     extend ext (
 
-        .instr  ( InstrD_int ),
-        .immsrc ( ImmSrcD    ),
-        .immext ( ImmExtD    )
+        .instr  ( InstrD  ),
+        .immsrc ( ImmSrcD ),
+        .immext ( ImmExtD )
 
     );
 
@@ -201,8 +186,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RD1         ( RD1          ),
         .RD2         ( RD2          ),
         .PCD         ( PCD          ),
-        .Rs1D        ( Rs1D_int     ),
-        .Rs2D        ( Rs2D_int     ),
+        .Rs1D        ( Rs1D         ),
+        .Rs2D        ( Rs2D         ),
         .RdD         ( RdD          ),
         .ImmExtD     ( ImmExtD      ),
         .PCPlus4D    ( PCPlus4D     ),
@@ -218,19 +203,16 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    assign PCSrcE_int      = (BranchE & branchTakenE) | JumpE;
+    assign PCSrcE          = (BranchE & branchTakenE) | JumpE;
     assign ResultSrcE_zero = ResultSrcE[0];
-
-    logic [31:0] ALUResultM_int;
-    assign ALUResultM_int = ALUResultM;
 
     mux3 SrcAE_input1mux (
 
-        .d0 ( RD1E           ),
-        .d1 ( ResultW        ),
-        .d2 ( ALUResultM_int ),
-        .s  ( ForwardAE      ),
-        .y  ( SrcAE_input1   )
+        .d0 ( RD1E         ),
+        .d1 ( ResultW      ),
+        .d2 ( ALUResultM   ),
+        .s  ( ForwardAE    ),
+        .y  ( SrcAE_input1 )
 
     );
 
@@ -245,11 +227,11 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     mux3 WriteDataEmux (
 
-        .d0 ( RD2E           ),
-        .d1 ( ResultW        ),
-        .d2 ( ALUResultM_int ),
-        .s  ( ForwardBE      ),
-        .y  ( WriteDataE     )
+        .d0 ( RD2E       ),
+        .d1 ( ResultW    ),
+        .d2 ( ALUResultM ),
+        .s  ( ForwardBE  ),
+        .y  ( WriteDataE )
 
     );
 
@@ -296,46 +278,43 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [31:0] PCPlus4M;
     logic [2:0]  funct3M;
 
-    logic RegWriteM_int;
-    assign RegWriteM = RegWriteM_int;
-
     logic [1:0] ResultSrcM;
 
     logic [1:0] byteAddrM;
-    assign byteAddrM = ALUResultM_int[1:0];
+    assign byteAddrM = ALUResultM[1:0];
 
     logic [31:0] load_data;
     logic [31:0] ImmExtM;
 
     EXMEMregister exmemreg (
 
-        .clk        ( clk           ),
-        .clr        ( clr           ),
+        .clk        ( clk        ),
+        .clr        ( clr        ),
 
         // EX stage control signals
-        .RegWriteE  ( RegWriteE     ),
-        .ResultSrcE ( ResultSrcE    ),
-        .MemWriteE  ( MemWriteE     ),
-        .funct3E    ( funct3E       ),
+        .RegWriteE  ( RegWriteE  ),
+        .ResultSrcE ( ResultSrcE ),
+        .MemWriteE  ( MemWriteE  ),
+        .funct3E    ( funct3E    ),
 
         // MEM stage control signals
-        .RegWriteM  ( RegWriteM_int ),
-        .ResultSrcM ( ResultSrcM    ),
-        .MemWriteM  ( MemWriteM     ),
-        .funct3M    ( funct3M       ),
+        .RegWriteM  ( RegWriteM  ),
+        .ResultSrcM ( ResultSrcM ),
+        .MemWriteM  ( MemWriteM  ),
+        .funct3M    ( funct3M    ),
 
         // Datapath inputs & outputs
-        .ALUResultE ( ALUResultE    ),
-        .WriteDataE ( WriteDataE    ),
-        .RdE        ( RdE           ),
-        .ImmExtE    ( ImmExtE       ),
-        .PCPlus4E   ( PCPlus4E      ),
+        .ALUResultE ( ALUResultE ),
+        .WriteDataE ( WriteDataE ),
+        .RdE        ( RdE        ),
+        .ImmExtE    ( ImmExtE    ),
+        .PCPlus4E   ( PCPlus4E   ),
 
-        .ALUResultM ( ALUResultM    ),
-        .WriteDataM ( WriteDataM    ),
-        .RdM        ( RdM           ),
-        .ImmExtM    ( ImmExtM       ),
-        .PCPlus4M   ( PCPlus4M      )
+        .ALUResultM ( ALUResultM ),
+        .WriteDataM ( WriteDataM ),
+        .RdM        ( RdM        ),
+        .ImmExtM    ( ImmExtM    ),
+        .PCPlus4M   ( PCPlus4M   )
 
     );
 
@@ -384,29 +363,29 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     MEMWBregister wbreg (
 
-        .clk        ( clk            ),
-        .clr        ( clr            ),
+        .clk        ( clk        ),
+        .clr        ( clr        ),
 
         // MEM stage control signals
-        .RegWriteM  ( RegWriteM_int  ),
-        .ResultSrcM ( ResultSrcM     ),
+        .RegWriteM  ( RegWriteM  ),
+        .ResultSrcM ( ResultSrcM ),
 
         // WB stage control signals
-        .RegWriteW  ( RegWriteW_int  ),
-        .ResultSrcW ( ResultSrcW     ),
+        .RegWriteW  ( RegWriteW  ),
+        .ResultSrcW ( ResultSrcW ),
 
         // Datapath inputs & outputs
-        .ALUResultM ( ALUResultM_int ),
-        .load_data  ( load_data      ),
-        .RdM        ( RdM            ),
-        .ImmExtM    ( ImmExtM        ),
-        .PCPlus4M   ( PCPlus4M       ),
+        .ALUResultM ( ALUResultM ),
+        .load_data  ( load_data  ),
+        .RdM        ( RdM        ),
+        .ImmExtM    ( ImmExtM    ),
+        .PCPlus4M   ( PCPlus4M   ),
 
-        .ALUResultW ( ALUResultW     ),
-        .ReadDataW  ( ReadDataW      ),
-        .RdW        ( RdW            ),
-        .ImmExtW    ( ImmExtW        ),
-        .PCPlus4W   ( PCPlus4W       )
+        .ALUResultW ( ALUResultW ),
+        .ReadDataW  ( ReadDataW  ),
+        .RdW        ( RdW        ),
+        .ImmExtW    ( ImmExtW    ),
+        .PCPlus4W   ( PCPlus4W   )
 
     );
 
