@@ -13,7 +13,7 @@ independent references: [riscv-tests](https://github.com/riscv-software-src/risc
 | **Privileged modes** | None - no CSRs, traps, or interrupts |
 | **Misaligned accesses** | Not supported |
 | **Verification** | `make test` (riscv-tests), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature) |
-| **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~3K LUT4s), `make synth-test` (riscv-tests on the gate-level netlist) |
+| **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~3K LUT4s), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 15.7 MHz on iCE40 UP5K, 41.2 MHz on HX8K) |
 | **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench, Yosys - no proprietary tools |
 
 ## Architecture
@@ -61,6 +61,7 @@ scripts/
     - elf2hex.py            ELF -> $readmemh hex images for imem/dmem
     - spike_diff.py         retirement-trace comparison against Spike
     - arch_test_diff.py     riscv-arch-test signature comparison against Spike
+    - pnr_report.py         nextpnr timing/utilization report -> plain-text summary
 
 vendor/
     - spike/                Spike submodule (BSD-3-Clause)
@@ -77,11 +78,13 @@ cd Daedalus
 
 Install [Verilator](https://verilator.org/), a `riscv64-unknown-elf-gcc`
 toolchain targeting `-march=rv32i -mabi=ilp32`, and Python 3 (plus
-[Yosys](https://github.com/YosysHQ/yosys) if you want to run synthesis).
+[Yosys](https://github.com/YosysHQ/yosys) and
+[nextpnr-ice40](https://github.com/YosysHQ/nextpnr) if you want to run
+synthesis and place-and-route).
 On Debian/Ubuntu:
 
 ```
-sudo apt install verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3 yosys
+sudo apt install verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3 yosys nextpnr-ice40
 ```
 
 Then just:
@@ -232,10 +235,11 @@ With Yosys 0.33 (what Ubuntu 24.04 and CI ship):
 | Logic | 2992 `SB_LUT4` + 185 `SB_CARRY` | 5215 gates (2767 of them `$_MUX_`) |
 | Flip-flops | 1621 | 1621 |
 
-1024 of those flip-flops are the register file. It resets all 32 registers,
-which RISC-V doesn't require, so synthesis can't map it to RAM - that's the
-obvious lever if area ever matters. This is area only: no place-and-route
-yet, so no Fmax number.
+1024 of those flip-flops are the register file. It resets all 32 registers
+(which RISC-V doesn't require) and reads them combinationally, so synthesis
+can't map it to RAM. That's the obvious lever if area ever matters: dropping
+the reset is enough on FPGAs with distributed RAM, but iCE40 block RAM also
+needs registered reads, which would change the pipeline.
 
 The flow fails outright, rather than just logging, on combinational loops,
 multiple or missing drivers, or an inferred latch.
@@ -248,6 +252,44 @@ pass with cycle counts identical to `make test`. I checked it's actually
 running the netlist by breaking a single XOR gate in the hazard unit's
 register compare by hand: every test failed. Both `synth` and `synth-test`
 run in CI, and the area numbers go to the job summary.
+
+### Place and route
+
+`make pnr` places and routes the core with
+[nextpnr-ice40](https://github.com/YosysHQ/nextpnr) on two devices: the
+iCE40 UP5K (the chip on iCEBreaker/UPduino-style boards) and the faster
+HX8K. The summary lands in `synth/build/pnr.stat`, full logs next to it.
+
+The core can't be placed bare - its 237 I/O bits are more than any iCE40
+package has pins - so `synth/pnr_harness.sv` wraps it in registers that
+need just four: a shift chain feeds both read-data buses, and every output
+is registered and XOR-reduced into one pin so none of the logic gets
+optimized away. That makes the number the core's own
+register-to-register speed. What it *doesn't* include is memory: the read
+buses come straight from flops, as from a registered-read block RAM, so a
+real system would add memory access time on top - and with this core's
+combinational-read memory interface, that time would land inside the
+same cycle.
+
+With nextpnr 0.6 and Yosys 0.33 (Ubuntu 24.04 / CI), seed 1:
+
+| | UP5K (`sg48`) | HX8K (`ct256`) |
+|---|---|---|
+| Fmax | 15.7 MHz | 41.2 MHz |
+| Logic cells | 4708 / 5280 (89%) | 4708 / 7680 (61%) |
+| Critical path | 63.6 ns, 58% routing | 24.3 ns, 61% routing |
+
+On both, the critical path is the classic one for branches resolved in EX:
+the hazard unit's forwarding compare (`Rs1E`/`Rs2E` against `RdM`/`RdW`)
+picks the operand, the 32-bit subtract/compare (shared between the ALU and
+branch unit) decides the branch, and the result has to reach the flush of
+the IF/ID and ID/EX registers in the same cycle.
+Logic-cell counts include about 250 flip-flops of harness.
+
+Fmax moves by roughly ±10% with the placer's seed, so the flow pins one
+(`PNR_SEED`, default 1) - the same sources give the same numbers every run,
+and a change in Fmax means the design changed. It runs in CI as a report
+(the summary goes to the job summary), never as a pass/fail gate.
 
 ## Background
 

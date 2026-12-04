@@ -1,4 +1,5 @@
 YOSYS     ?= yosys
+NEXTPNR   ?= nextpnr-ice40
 RTL_DIR   := ../rtl
 BUILD_DIR := build
 TOP       := riscv
@@ -16,7 +17,20 @@ READ := read_verilog -sv $(RTL_SOURCES); hierarchy -check -top $(TOP)
 # (check -assert) or any inferred latch, rather than just logging them.
 CHECKS := check -assert; select -assert-none t:\$$_DLATCH*
 
-.PHONY: all clean
+# Place-and-route (`make pnr`): devices as <nextpnr device flag>:<package>.
+# UP5K is the chip on common hobby boards (iCEBreaker, UPduino); HX8K is the
+# faster iCE40 family. One fixed seed keeps Fmax comparable commit to commit
+# (it moves by roughly +/-10% across seeds). PNR_FREQ only steers the
+# timing-driven placer - the achieved Fmax is what's reported, pass or fail.
+PNR_DEVICES := up5k:sg48 hx8k:ct256
+PNR_SEED    ?= 1
+PNR_FREQ    ?= 100
+
+PNR_NAMES   := $(foreach d,$(PNR_DEVICES),$(firstword $(subst :, ,$(d))))
+PNR_REPORTS := $(foreach n,$(PNR_NAMES),$(BUILD_DIR)/pnr_$(n).report.json)
+package_of   = $(lastword $(subst :, ,$(filter $(1):%,$(PNR_DEVICES))))
+
+.PHONY: all pnr clean
 
 all: $(BUILD_DIR)/generic.stat $(BUILD_DIR)/ice40.stat
 
@@ -48,6 +62,27 @@ $(BUILD_DIR)/ice40.stat: $(RTL_SOURCES) | $(BUILD_DIR)
 		synth_ice40 -top $(TOP); \
 		$(CHECKS); \
 		tee -q -o $@ stat"
+
+# The core wrapped in pnr_harness.sv, which cuts its 237 I/O bits down to
+# four pins so it fits a real package (see that file for what this does and
+# doesn't measure).
+$(BUILD_DIR)/pnr_harness.json: pnr_harness.sv $(RTL_SOURCES) | $(BUILD_DIR)
+	$(YOSYS) -q -l $(BUILD_DIR)/pnr_harness.log -p "\
+		read_verilog -sv pnr_harness.sv $(RTL_SOURCES); \
+		hierarchy -check -top pnr_harness; \
+		synth_ice40 -top pnr_harness -json $@; \
+		$(CHECKS)"
+
+$(BUILD_DIR)/pnr_%.report.json: $(BUILD_DIR)/pnr_harness.json
+	$(NEXTPNR) --$* --package $(call package_of,$*) --json $< \
+		--pcf-allow-unconstrained --freq $(PNR_FREQ) --timing-allow-fail \
+		--seed $(PNR_SEED) --report $@ -q -l $(BUILD_DIR)/pnr_$*.log
+
+pnr: $(BUILD_DIR)/pnr.stat
+
+$(BUILD_DIR)/pnr.stat: $(PNR_REPORTS) ../scripts/pnr_report.py
+	python3 ../scripts/pnr_report.py $(foreach n,$(PNR_NAMES),$(n)=$(BUILD_DIR)/pnr_$(n).report.json) > $@
+	@cat $@
 
 clean:
 	rm -rf $(BUILD_DIR)

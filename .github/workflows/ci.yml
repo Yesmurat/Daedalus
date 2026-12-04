@@ -13,7 +13,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3 yosys
+          sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3 yosys nextpnr-ice40
 
       - name: Run RV32I test suite
         run: make test
@@ -21,9 +21,16 @@ jobs:
       - name: Synthesize with Yosys and run the test suite on the netlist
         run: make synth-test
 
-      - name: Report synthesis area
+      - name: Place and route on iCE40 (UP5K, HX8K)
+        run: make -j2 pnr
+
+      - name: Report synthesis area and Fmax
         run: |
           {
+            echo '## Place and route (iCE40, `riscv` core in `synth/pnr_harness.sv`)'
+            echo '```'
+            cat synth/build/pnr.stat
+            echo '```'
             echo '## Synthesis area (`riscv` core)'
             echo '### iCE40'
             echo '```'

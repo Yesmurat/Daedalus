@@ -13,7 +13,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test
+.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr
 
 all: test
 
@@ -52,6 +52,11 @@ test: sim tests
 # synth/build/*.stat, plus the gate-level netlist synth-test runs.
 synth:
 	$(MAKE) -C synth
+
+# Place-and-route on iCE40 UP5K and HX8K with nextpnr: Fmax, utilization
+# and critical path per device in synth/build/pnr.stat.
+pnr:
+	$(MAKE) -C synth pnr
 
 # Same riscv-tests run as `make test`, but on the synthesized gate-level
 # netlist instead of the RTL - catches anything synthesis interprets
