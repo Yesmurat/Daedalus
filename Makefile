@@ -13,7 +13,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test
+.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim
 
 all: test
 
@@ -125,7 +125,20 @@ arch-test-check: sim arch-tests spike
 	done; \
 	exit $$fail
 
+# iCEBreaker build of the SoC (soc/) running its demo firmware: the
+# bitstream, and simulations of the board build - from RTL, and from the
+# synthesized iCE40 netlist the bitstream is placed from (a few minutes).
+board:
+	@$(MAKE) --no-print-directory -C board/icebreaker
+
+board-sim:
+	@$(MAKE) --no-print-directory -C board/icebreaker sim
+
+board-netlist-sim:
+	@$(MAKE) --no-print-directory -C board/icebreaker netlist-sim
+
 clean:
 	$(MAKE) -C sim clean
 	$(MAKE) -C tests clean
 	$(MAKE) -C synth clean
+	$(MAKE) -C board/icebreaker clean

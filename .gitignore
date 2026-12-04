@@ -6,6 +6,9 @@ sim/obj_dir_rand/
 # Yosys synthesis output
 synth/build/
 
+# Board builds (firmware, bitstream, simulations)
+board/*/build/
+
 # Generated test artifacts (assembled/linked/hex-converted from tests/)
 tests/build/
 tests/build-arch/

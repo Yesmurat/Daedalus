@@ -13,8 +13,9 @@ independent references: [riscv-tests](https://github.com/riscv-software-src/risc
 | **Privileged modes** | None - no CSRs, traps, or interrupts |
 | **Misaligned accesses** | Not supported |
 | **Verification** | `make test` (riscv-tests), `make rand-test` (riscv-tests from randomized initial state), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature) |
-| **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~1.5K LUT4s + 4 block RAMs), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 21.0 MHz on iCE40 UP5K, 57.2 MHz on HX8K) |
-| **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench, Yosys - no proprietary tools |
+| **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~1.6K LUT4s + 4 block RAMs), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 18.9 MHz on iCE40 UP5K, 48.8 MHz on HX8K) |
+| **FPGA build** | [iCEBreaker](#running-on-an-fpga-icebreaker) (iCE40 UP5K): a small SoC (block RAM, UART, LEDs, timer) running demo C firmware at 12 MHz - `make board` (bitstream), `make board-sim`, `make board-netlist-sim` |
+| **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench, Yosys, nextpnr, IceStorm - no proprietary tools |
 
 ## Architecture
 
@@ -49,11 +50,17 @@ textbook to get the clock up on an FPGA (see [Place and route](#place-and-route)
   addressed from the instruction on the fetch bus, a cycle early, with two
   levels of write bypass. It isn't reset - x1-x31 power up undefined, which
   RISC-V allows.
+- **Memories are addressed a cycle ahead**, so they can be block RAM too:
+  instruction memory gets the PC the fetch register will hold next, and
+  data memory is read and written from EX (`IMemAddr`, `DMemAddrE`, ...),
+  so load data arrives in MEM as usual. Writing a store from EX is safe
+  because the only thing that can still cancel it there is a redirect from
+  MEM, which is already a register.
 
 ## Repository layout
 
 ```
-rtl/                        SystemVerilog: synthesizable core + simulation-only memory models
+rtl/                        SystemVerilog: the core (riscv.sv) + its test top and memories
     - control/              controller, main/ALU decoders, hazard unit
     - pipeline_registers/   the five IF/ID/EX/MEM/WB pipeline registers
     - memory/               instruction/data memory, load extension
@@ -62,6 +69,11 @@ rtl/                        SystemVerilog: synthesizable core + simulation-only 
 sim/                        Verilator C++ testbench and build (RTL and gate-level netlist)
 
 synth/                      Yosys synthesis flow (generic + iCE40) and its reports
+
+soc/                        SoC around the core: memories, UART, LEDs, timer
+    - sw/                   demo firmware (C) and its startup code/linker script
+
+board/icebreaker/           iCEBreaker top, pins, board simulation, bitstream build
 
 tests/
     - riscv-tests/          official riscv-tests rv32ui sources (BSD-3-Clause)
@@ -89,13 +101,14 @@ cd Daedalus
 
 Install [Verilator](https://verilator.org/), a `riscv64-unknown-elf-gcc`
 toolchain targeting `-march=rv32i -mabi=ilp32`, and Python 3 (plus
-[Yosys](https://github.com/YosysHQ/yosys) and
-[nextpnr-ice40](https://github.com/YosysHQ/nextpnr) if you want to run
-synthesis and place-and-route).
+[Yosys](https://github.com/YosysHQ/yosys),
+[nextpnr-ice40](https://github.com/YosysHQ/nextpnr) and
+[IceStorm](https://github.com/YosysHQ/icestorm) if you want to run
+synthesis, place-and-route and the FPGA build).
 On Debian/Ubuntu:
 
 ```
-sudo apt install verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3 yosys nextpnr-ice40
+sudo apt install verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3 yosys nextpnr-ice40 fpga-icestorm
 ```
 
 Then just:
@@ -255,16 +268,15 @@ lighter-weight version of the framework.
 `make synth` runs the core through [Yosys](https://github.com/YosysHQ/yosys)
 twice: a technology-independent `synth` for generic gate/flip-flop counts,
 and `synth_ice40` for real numbers on a Lattice iCE40 FPGA. Only `riscv`
-(the core) is synthesized - `rtl/top.sv` and the two memories are
-simulation models (`$readmemh`, plusargs, combinational reads), and on real
-hardware they'd be block RAM or a bus instead. Reports land in
+(the core) is synthesized here; the memories become block RAM in the
+[FPGA build](#running-on-an-fpga-icebreaker). Reports land in
 `synth/build/{generic,ice40}.stat`, full logs next to them.
 
 With Yosys 0.33 (what Ubuntu 24.04 and CI ship):
 
 | | iCE40 | Generic |
 |---|---|---|
-| Logic | 1461 `SB_LUT4` + 185 `SB_CARRY` | 5256 gates (2844 of them `$_MUX_`) |
+| Logic | 1636 `SB_LUT4` + 185 `SB_CARRY` | 5365 gates (2876 of them `$_MUX_`) |
 | Flip-flops | 697 | 1751 |
 | Block RAM | 4 `SB_RAM40_4K` (the register file) | - |
 
@@ -291,35 +303,37 @@ run in CI, and the area numbers go to the job summary.
 iCE40 UP5K (the chip on iCEBreaker/UPduino-style boards) and the faster
 HX8K. The summary lands in `synth/build/pnr.stat`, full logs next to it.
 
-The core can't be placed bare - its 237 I/O bits are more than any iCE40
+The core can't be placed bare - its 338 I/O bits are more than any iCE40
 package has pins - so `synth/pnr_harness.sv` wraps it in registers that
 need just four: a shift chain feeds both read-data buses, and every output
 is registered and XOR-reduced into one pin so none of the logic gets
 optimized away. That makes the number the core's own
-register-to-register speed. What it *doesn't* include is memory: the read
-buses come straight from flops, as from a registered-read block RAM, so a
-real system would add memory access time on top - and with this core's
-combinational-read memory interface, that time would land inside the
-same cycle.
+register-to-register speed - and since the core addresses its memories a
+cycle ahead, also close to its speed with block-RAM memories: the harness
+registers the addresses and supplies the read data from flops, as block
+RAM would. The real SoC's number is under
+[Running on an FPGA](#running-on-an-fpga-icebreaker).
 
 With nextpnr 0.6 and Yosys 0.33 (Ubuntu 24.04 / CI), seed 1:
 
 | | UP5K (`sg48`) | HX8K (`ct256`) |
 |---|---|---|
-| Fmax | 21.0 MHz | 57.2 MHz |
-| Logic cells | 2185 / 5280 (41%) | 2185 / 7680 (28%) |
+| Fmax | 18.9 MHz | 48.8 MHz |
+| Logic cells | 2456 / 5280 (47%) | 2456 / 7680 (32%) |
 | Block RAM | 4 / 30 | 4 / 32 |
-| Critical path | 47.6 ns, 56% routing | 17.5 ns, 56% routing |
+| Critical path | 52.9 ns, 57% routing | 20.5 ns, 57% routing |
 
-The critical path is now the ALU itself: the WB result through the
-forwarding and operand muxes into the ALU and on to EX/MEM. Logic-cell
-counts include about 250 flip-flops of harness.
+The critical path is the ALU itself: the WB result through the forwarding
+and operand muxes into the ALU and on to EX/MEM. Logic-cell counts include
+about 350 flip-flops of harness.
 
 It started at 15.7 MHz (UP5K) and 41.2 MHz (HX8K), limited by branch
 resolution: forwarding compare, 32-bit branch compare, then the PC redirect
 and a flush that cleared ~300 flip-flops, all in one cycle. The four
 changes listed under [Architecture](#architecture), each verified against
-every check above, took it here. Median Fmax over seeds 1-3 after each:
+every check above, took it to 21.0 / 54.1 MHz; addressing the memories a
+cycle ahead for block RAM then gave some of that back. Median Fmax over
+seeds 1-3 after each:
 
 | Change | UP5K | HX8K | Logic cells | Cycles (riscv-tests) |
 |---|---|---|---|---|
@@ -328,16 +342,85 @@ every check above, took it here. Median Fmax over seeds 1-3 after each:
 | Forwarding precomputed in ID | 17.6 | 44.3 | 4819 | same |
 | Register file in block RAM | 19.4 | 48.3 | 2175 | same |
 | Redirect from MEM | 21.0 | 54.1 | 2185 | 14862 (+3.7%) |
+| Memories addressed a cycle ahead | 18.9 | 49.1 | 2456 | same |
 
-Only the last one costs cycles - one more per taken branch or jump, +3.7%
+Only the redirect costs cycles - one more per taken branch or jump, +3.7%
 over riscv-tests (up to +12% on the jump-heavy `jalr` test). Net of that,
 it's worth about +4% (UP5K) and +8% (HX8K) in throughput on its own, and
-all four together +29% (UP5K) and +28% (HX8K).
+the first four together +29% (UP5K) and +28% (HX8K). The memory interface
+change costs about 10%: the ALU result on the critical path now also
+addresses data memory. That's the price of memories that are real block
+RAM, and it still leaves margin over a 12 MHz board clock.
 
 Fmax moves by roughly ±5% with the placer's seed, so the flow pins one
 (`PNR_SEED`, default 1) - the same sources give the same numbers every run,
 and a change in Fmax means the design changed. It runs in CI as a report
 (the summary goes to the job summary), never as a pass/fail gate.
+
+## Running on an FPGA (iCEBreaker)
+
+`soc/soc.sv` wraps the core in a minimal system-on-chip, and
+`board/icebreaker/` builds it for the
+[iCEBreaker](https://github.com/icebreaker-fpga) (iCE40 UP5K) at the
+board's 12 MHz clock:
+
+| Address | |
+|---|---|
+| `0x8000_0000` | instruction memory, 4 KB of block RAM (code; the reset vector) |
+| `0x8001_0000` | data memory, 4 KB of block RAM (constants, data, stack) |
+| `0x4000_0000` | LEDs: LED1-5 on the PMOD2 snap-off board, plus the red/green LEDs |
+| `0x4000_0004` | UART transmitter, 115200 baud 8N1, over the board's USB serial port |
+| `0x4000_0008` | timer: clock cycles since reset |
+| `0x4000_000C` | the clock frequency, so firmware can time itself |
+
+The demo firmware (`soc/sw/main.c`, plain C with its own startup code)
+greets over the UART, then counts once a second in binary on LED1-5,
+toggling the green LED with each count. It's linked for the map above,
+converted to hex with `scripts/elf2hex.py`, and baked into the block RAM at
+synthesis. Reset is a short power-on counter, or the user button.
+
+```
+make board-sim            # the board build simulated from RTL (~10 s)
+make board                # the bitstream: board/icebreaker/build/icebreaker.bin
+make board-netlist-sim    # simulated again from the synthesized netlist (~3 min)
+```
+
+Both simulations play the host and the LEDs: the testbench decodes the UART
+line and watches the pins, and checks the greeting arrives and the count
+steps a second apart:
+
+```
+Hello from Daedalus - RV32I on an iCE40!
+[  1.004 s] LED1-5 = 00001 ( 1)  red off  green on
+[  2.004 s] LED1-5 = 00010 ( 2)  red off  green off
+
+PASS: greeting received, LED count reached 2 at 1 s intervals
+```
+
+`board-netlist-sim` runs that on Yosys's synthesized iCE40 netlist - the
+mapped LUTs, flops and block RAMs, firmware included, that nextpnr places -
+using Yosys's own cell models. It needs two workarounds, both in
+`board/icebreaker/Makefile`: short generated names for the netlist's
+internals (Verilator hits an internal error on the longest flattened ones),
+and the cell models' default input values switched off, since Verilator
+otherwise drives them onto whatever net the input connects to. The first
+attempt showed exactly that: `BTN_N` stuck low, so the button held the
+whole SoC in reset.
+
+Place-and-route has to meet 12 MHz or the build fails. With nextpnr 0.6,
+seed 1, it makes 15.5 MHz, using 2225 of 5280 logic cells (42%) and 20 of
+30 block RAMs (4 for the register file, 8 each for the memories). The
+critical path is the ALU result addressing data memory and selecting the
+peripheral it writes - registering peripheral writes would shorten it if
+the margin is ever needed.
+
+To flash it, with the board plugged in: `iceprog
+board/icebreaker/build/icebreaker.bin` (from WSL2, attach the board's USB
+device with [usbipd-win](https://github.com/dorssel/usbipd-win) first), then
+open the serial port at 115200 baud. CI builds the bitstream on every push
+and uploads it as the `icebreaker-bitstream` artifact. It hasn't been run on
+real hardware yet - everything above is simulation and nextpnr's timing
+analysis.
 
 ## Background
 
