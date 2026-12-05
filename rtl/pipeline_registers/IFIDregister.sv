@@ -7,10 +7,12 @@ module IFIDregister (
     input  logic [31:0] PCF,
     input  logic [31:0] PCPlus4F,
     input  logic        predTakenF, // IF predicted it taken (branch_predict.sv)
+    input  logic [1:0]  predCtrF,   // ... using this counter
     output logic [31:0] InstrD,
     output logic [31:0] PCD,
     output logic [31:0] PCPlus4D,
     output logic        predTakenD,
+    output logic [1:0]  predCtrD,
     output logic        validD
 
 );
@@ -31,6 +33,7 @@ module IFIDregister (
             PCD        <= PCF;
             PCPlus4D   <= PCPlus4F;
             predTakenD <= predTakenF;
+            predCtrD   <= predCtrF;
 
         end
 

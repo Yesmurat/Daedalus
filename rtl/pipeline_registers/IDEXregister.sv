@@ -38,6 +38,7 @@ module IDEXregister (
     input  logic [31:0] ImmExtD,
     input  logic [31:0] PCPlus4D,
     input  logic        predTakenD, // IF predicted it taken (branch_predict.sv)
+    input  logic [1:0]  predCtrD,   // ... using this counter
 
     output logic [31:0] RD1E,
     output logic [31:0] RD2E,
@@ -47,7 +48,8 @@ module IDEXregister (
     output logic [4:0]  RdE,
     output logic [31:0] ImmExtE,
     output logic [31:0] PCPlus4E,
-    output logic        predTakenE
+    output logic        predTakenE,
+    output logic [1:0]  predCtrE
 
 );
 
@@ -95,6 +97,7 @@ module IDEXregister (
         ImmExtE    <= ImmExtD;
         PCPlus4E   <= PCPlus4D;
         predTakenE <= predTakenD;
+        predCtrE   <= predCtrD;
 
     end
 

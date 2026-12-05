@@ -52,8 +52,12 @@ $(RAND_BUILD_DIR)/Vtop: $(RTL_SOURCES) sim_main.cpp
 		--exe sim_main.cpp \
 		-o Vtop
 
+# UNOPTFLAT: Verilator follows the flattened netlist's vectors whole, and
+# sees a loop through IMemAddr that isn't one bit by bit - it feeds the
+# branch predictor's table, whose read is registered (Yosys's `check`
+# finds no loop). The warning is about simulation speed, not correctness.
 $(SYNTH_BUILD_DIR)/Vtop: $(NETLIST_SOURCES) sim_main.cpp
-	$(VERILATOR) --cc --exe --build --trace \
+	$(VERILATOR) --cc --exe --build --trace -Wno-UNOPTFLAT \
 		--top-module $(TOP) \
 		-Mdir $(SYNTH_BUILD_DIR) \
 		$(NETLIST_SOURCES) \

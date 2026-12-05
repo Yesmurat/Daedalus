@@ -88,13 +88,27 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [31:0] PCPlus4F, PCTargetE, PCTargetM, PCF_new;
     logic        predTakenF;
     logic [31:0] predTargetF, PCNextF;
+    logic [1:0]  predCtrF;
+
+    // Its updates come from EX (signals declared there).
+    logic        BranchE, branchTakenE;
+    logic [31:0] PCE, ImmExtE;
+    logic [1:0]  predCtrE;
 
     branch_predict bp (
 
-        .instr  ( RD_instr    ),
-        .pc     ( PCF         ),
-        .taken  ( predTakenF  ),
-        .target ( predTargetF )
+        .clk             ( clk              ),
+        .fetch_addr      ( IMemAddr         ),
+        .instr           ( RD_instr         ),
+        .pc              ( PCF              ),
+        .taken           ( predTakenF       ),
+        .target          ( predTargetF      ),
+        .counter         ( predCtrF         ),
+        .update          ( BranchE & ~PCSrcM ),
+        .update_pc       ( PCE              ),
+        .update_backward ( ImmExtE[31]      ),
+        .update_taken    ( branchTakenE     ),
+        .update_counter  ( predCtrE         )
 
     );
 
@@ -147,6 +161,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [4:0]  RdD;
     logic        validD;
     logic        predTakenD;
+    logic [1:0]  predCtrD;
 
     assign Rs1D = InstrD[19:15];
     assign Rs2D = InstrD[24:20];
@@ -161,10 +176,12 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .PCF      ( PCF          ),
         .PCPlus4F   ( PCPlus4F     ),
         .predTakenF ( predTakenF   ),
+        .predCtrF   ( predCtrF     ),
         .InstrD     ( InstrD       ),
         .PCD        ( PCD          ),
         .PCPlus4D   ( PCPlus4D     ),
         .predTakenD ( predTakenD   ),
+        .predCtrD   ( predCtrD     ),
         .validD     ( validD       )
 
     );
@@ -201,8 +218,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     // ----------------------------------------------------------------
     // Execute (EX) stage
-    logic [31:0] RD1E, RD2E, PCE;
-    logic [31:0] ImmExtE;
+    logic [31:0] RD1E, RD2E;
     logic [31:0] PCPlus4E;
 
     logic [31:0] SrcAE, SrcBE;
@@ -212,12 +228,11 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     logic [1:0] ForwardAE, ForwardBE;
     logic [1:0] ResultSrcE;
-    logic       MemWriteE, JumpE, BranchE;
+    logic       MemWriteE, JumpE;
     logic [3:0] ALUControlE;
     logic       ALUSrcE;
     logic       SrcAsrcE;
     logic [2:0] funct3E;
-    logic       branchTakenE;
     logic       jumpRegE;
     logic       predTakenE;
 
@@ -261,6 +276,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .ImmExtD     ( ImmExtD      ),
         .PCPlus4D    ( PCPlus4D     ),
         .predTakenD  ( predTakenD   ),
+        .predCtrD    ( predCtrD     ),
 
         .RD1E        ( RD1E         ),
         .RD2E        ( RD2E         ),
@@ -270,7 +286,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RdE         ( RdE          ),
         .ImmExtE     ( ImmExtE      ),
         .PCPlus4E    ( PCPlus4E     ),
-        .predTakenE  ( predTakenE   )
+        .predTakenE  ( predTakenE   ),
+        .predCtrE    ( predCtrE     )
 
     );
 
