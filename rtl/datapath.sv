@@ -349,16 +349,20 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    logic [31:0] adder_base;
+    // Branch/jump target: PC + imm, or rs1 + imm for jalr - with bit 0
+    // cleared, as the ISA has jalr do (riscv-formal found it missing).
+    logic [31:0] adder_base, target_sum;
     assign adder_base = jumpRegE ? SrcAE_input1 : PCE;
 
     adder add (
 
         .a ( adder_base ),
         .b ( ImmExtE    ),
-        .y ( PCTargetE  )
+        .y ( target_sum )
 
     );
+
+    assign PCTargetE = {target_sum[31:1], target_sum[0] & ~jumpRegE};
 
     alu alu (
 
