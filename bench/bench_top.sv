@@ -7,9 +7,12 @@
 // in EX that is on the right path - a taken branch or jump in MEM
 // (PCSrcM) squashes the one in EX, so those cycles are skipped.
 //
-// Cycle costs, given how the pipeline works (see rtl/riscv.sv): a taken
-// branch or a jump redirects fetch from MEM, discarding the 3 instructions
-// fetched behind it; a load-use stall costs 1 cycle.
+// Cycle costs, given how the pipeline works (see rtl/riscv.sv): a branch or
+// jump predicted correctly at fetch (rtl/common/branch_predict.sv) costs
+// nothing; a mispredicted branch or a jalr redirects fetch from MEM,
+// discarding the 3 instructions fetched behind it; a load-use stall costs
+// 1 cycle (as does an instruction using the result of the lui, jal or jalr
+// just ahead of it - see rtl/control/hazard.sv - counted with them).
 module bench_top #(
 
     parameter int CLK_HZ     = 17_250_000,
@@ -27,6 +30,7 @@ module bench_top #(
 
     output logic [63:0] cycles,          // since reset
     output logic [63:0] load_use_stalls, // cycles
+    output logic [63:0] mispredicts,     // conditional branches predicted wrong
     output logic [63:0] jal_count,       // jal
     output logic [63:0] jalr_count,      // jalr
     output logic [63:0] br_fwd_taken,    // conditional branches, by direction
@@ -34,7 +38,7 @@ module bench_top #(
     output logic [63:0] br_bwd_taken,
     output logic [63:0] br_bwd_not,
     output logic [63:0] redirects        // cycles with PCSrcM: should equal the
-                                         //   taken branches plus jumps
+                                         //   mispredicts plus jalr
 );
 
     /* verilator lint_off PINCONNECTEMPTY */
@@ -58,11 +62,12 @@ module bench_top #(
     /* verilator lint_on PINCONNECTEMPTY */
 
     // The instruction in EX, if it's on the right path.
-    logic ex_valid, branch, taken, backward, jump, jump_reg, stall;
+    logic ex_valid, branch, taken, predicted, backward, jump, jump_reg, stall;
 
     assign ex_valid = ~u_soc.core.dp.PCSrcM;
     assign branch   = ex_valid & u_soc.core.dp.BranchE;
-    assign taken    = u_soc.core.dp.branchTakenE;
+    assign taken     = u_soc.core.dp.branchTakenE;
+    assign predicted = u_soc.core.dp.predTakenE;
     assign backward = u_soc.core.dp.ImmExtE[31];
     assign jump     = ex_valid & u_soc.core.dp.JumpE;
     assign jump_reg = u_soc.core.dp.jumpRegE;
@@ -73,6 +78,7 @@ module bench_top #(
         if (rst) begin
             cycles          <= '0;
             load_use_stalls <= '0;
+            mispredicts     <= '0;
             jal_count       <= '0;
             jalr_count      <= '0;
             br_fwd_taken    <= '0;
@@ -83,6 +89,7 @@ module bench_top #(
         end else begin
             cycles <= cycles + 1;
             if (stall)                           load_use_stalls <= load_use_stalls + 1;
+            if (branch && taken != predicted)    mispredicts     <= mispredicts + 1;
             if (jump && !jump_reg)               jal_count       <= jal_count + 1;
             if (jump && jump_reg)                jalr_count      <= jalr_count + 1;
             if (branch && !backward && taken)    br_fwd_taken    <= br_fwd_taken + 1;

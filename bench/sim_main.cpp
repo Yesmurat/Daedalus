@@ -118,9 +118,8 @@ int main(int argc, char** argv) {
     // plus a little start-up and printing).
     const double total = static_cast<double>(top.cycles);
     const uint64_t taken = top.br_fwd_taken + top.br_bwd_taken;
-    const uint64_t jumps = top.jal_count + top.jalr_count;
     const uint64_t branches = taken + top.br_fwd_not + top.br_bwd_not;
-    const uint64_t lost_redirect = 3 * (taken + jumps);
+    const uint64_t lost_redirect = 3 * (top.mispredicts + top.jalr_count);
     const uint64_t instructions = top.cycles - lost_redirect - top.load_use_stalls;
     auto pct = [&](uint64_t n) { return 100.0 * static_cast<double>(n) / total; };
     auto row = [&](const char* what, uint64_t n) {
@@ -128,20 +127,20 @@ int main(int argc, char** argv) {
     };
     std::printf("\nCycles, whole run:                   %12llu\n", static_cast<unsigned long long>(top.cycles));
     row("instructions (1 cycle each)", instructions);
-    row("taken branches: 3 cycles each", 3 * taken);
-    row("jal: 3 cycles each", 3 * top.jal_count);
+    row("mispredicted branches: 3 cycles each", 3 * top.mispredicts);
     row("jalr: 3 cycles each", 3 * top.jalr_count);
     row("load-use stalls: 1 cycle each", top.load_use_stalls);
     std::printf("CPI: %.3f\n", total / static_cast<double>(instructions));
-    std::printf("Branches: %llu, %.1f%% taken - forward %llu taken / %llu not, "
+    std::printf("Branches: %llu, %.1f%% taken, %.1f%% predicted right - forward %llu taken / %llu not, "
                 "backward %llu taken / %llu not\n",
                 static_cast<unsigned long long>(branches), 100.0 * taken / branches,
+                100.0 - 100.0 * top.mispredicts / branches,
                 static_cast<unsigned long long>(top.br_fwd_taken), static_cast<unsigned long long>(top.br_fwd_not),
                 static_cast<unsigned long long>(top.br_bwd_taken), static_cast<unsigned long long>(top.br_bwd_not));
-    if (top.redirects != taken + jumps) {
-        std::printf("FAIL: counted %llu redirects, but %llu taken branches + jumps\n",
+    if (top.redirects != top.mispredicts + top.jalr_count) {
+        std::printf("FAIL: counted %llu redirects, but %llu mispredicts + jalr\n",
                     static_cast<unsigned long long>(top.redirects),
-                    static_cast<unsigned long long>(taken + jumps));
+                    static_cast<unsigned long long>(top.mispredicts + top.jalr_count));
         return 1;
     }
     return valid ? 0 : 1;

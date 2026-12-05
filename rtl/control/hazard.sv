@@ -5,7 +5,7 @@ module hazard (
     input  logic [4:0] RdE,
     input  logic       RegWriteE,
     input  logic       PCSrcM,
-    input  logic       ResultSrcE_zero,
+    input  logic       ResultNotALUE,
     input  logic [4:0] RdM,
     input  logic       RegWriteM,
     output logic       StallF,
@@ -39,19 +39,21 @@ module hazard (
 
     end
 
-    // Stall when the instruction in EX can't be forwarded from MEM next cycle.
-    // ResultSrcE[0] covers loads (01) - data not back yet - and also lui (11),
-    // whose result is ImmExtW selected in WB: its ALUResultM is PC+imm, so a
-    // MEM->EX forward would be wrong. Stalling one cycle makes the dependent
-    // instruction pick lui's value up via the WB forward path instead. Don't
-    // narrow this to loads only.
+    // Stall when the instruction in EX can't be forwarded from MEM next cycle,
+    // because its result isn't the ALU's (ResultNotALUE): a load (data not
+    // back yet), lui (ImmExtW, selected in WB), or jal/jalr (PC+4, also
+    // selected in WB). MEM only forwards ALUResultM, which would be wrong
+    // for the last two. Stalling one cycle makes the dependent instruction
+    // pick the value up via the WB forward path instead. Don't narrow this
+    // to loads only: with jal predicted at fetch (branch_predict.sv), the
+    // instruction after it is its target, straight behind it.
     //
     // RdE == x0 never needs a stall: x0 reads as zero and is never forwarded.
-    assign lwStall = ResultSrcE_zero & (RdE != 5'd0) &
+    assign lwStall = ResultNotALUE & (RdE != 5'd0) &
                      ((Rs1D == RdE) | (Rs2D == RdE));
 
-    // Taken branches and jumps resolve in EX but redirect the PC a cycle
-    // later, from MEM (PCSrcM), keeping the redirect's fan-out off the
+    // Mispredicted branches and jalr resolve in EX but redirect the PC a
+    // cycle later, from MEM (PCSrcM), keeping the redirect's fan-out off the
     // branch-compare path. By then three wrong-path instructions are in
     // flight: IF/ID and ID/EX are flushed here, and EXMEMregister squashes
     // the one in EX. A load-use stall raised by those wrong-path

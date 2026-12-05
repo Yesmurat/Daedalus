@@ -55,7 +55,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic [4:0]  RdE,
     output logic        RegWriteE,
     output logic        PCSrcM,
-    output logic        ResultSrcE_zero,
+    output logic        ResultNotALUE,
     output logic        RegWriteM,
     output logic        RegWriteW,
     output logic [4:0]  RdM,
@@ -81,12 +81,35 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         endcase
     endfunction
 
-    // PC mux
+    // PC mux. Fetch goes on to PC+4, or to the target of a branch or jump
+    // predicted taken in IF (see branch_predict.sv) - unless a mispredicted
+    // branch or a jalr in MEM redirects it (PCSrcM), which takes priority:
+    // everything behind that instruction is on the wrong path.
     logic [31:0] PCPlus4F, PCTargetE, PCTargetM, PCF_new;
+    logic        predTakenF;
+    logic [31:0] predTargetF, PCNextF;
+
+    branch_predict bp (
+
+        .instr  ( RD_instr    ),
+        .pc     ( PCF         ),
+        .taken  ( predTakenF  ),
+        .target ( predTargetF )
+
+    );
+
+    mux2 prednextmux (
+
+        .d0 ( PCPlus4F    ),
+        .d1 ( predTargetF ),
+        .s  ( predTakenF  ),
+        .y  ( PCNextF     )
+
+    );
 
     mux2 pcmux (
 
-        .d0 ( PCPlus4F  ),
+        .d0 ( PCNextF   ),
         .d1 ( PCTargetM ),
         .s  ( PCSrcM    ),
         .y  ( PCF_new   )
@@ -123,6 +146,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [31:0] ImmExtD;
     logic [4:0]  RdD;
     logic        validD;
+    logic        predTakenD;
 
     assign Rs1D = InstrD[19:15];
     assign Rs2D = InstrD[24:20];
@@ -135,11 +159,13 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .en       ( ~StallD      ),
         .RD_instr ( RD_instr     ),
         .PCF      ( PCF          ),
-        .PCPlus4F ( PCPlus4F     ),
-        .InstrD   ( InstrD       ),
-        .PCD      ( PCD          ),
-        .PCPlus4D ( PCPlus4D     ),
-        .validD   ( validD       )
+        .PCPlus4F   ( PCPlus4F     ),
+        .predTakenF ( predTakenF   ),
+        .InstrD     ( InstrD       ),
+        .PCD        ( PCD          ),
+        .PCPlus4D   ( PCPlus4D     ),
+        .predTakenD ( predTakenD   ),
+        .validD     ( validD       )
 
     );
 
@@ -193,6 +219,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [2:0] funct3E;
     logic       branchTakenE;
     logic       jumpRegE;
+    logic       predTakenE;
 
     IDEXregister idexreg (
 
@@ -233,6 +260,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RdD         ( RdD          ),
         .ImmExtD     ( ImmExtD      ),
         .PCPlus4D    ( PCPlus4D     ),
+        .predTakenD  ( predTakenD   ),
 
         .RD1E        ( RD1E         ),
         .RD2E        ( RD2E         ),
@@ -241,13 +269,21 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .ForwardBE   ( ForwardBE    ),
         .RdE         ( RdE          ),
         .ImmExtE     ( ImmExtE      ),
-        .PCPlus4E    ( PCPlus4E     )
+        .PCPlus4E    ( PCPlus4E     ),
+        .predTakenE  ( predTakenE   )
 
     );
 
-    logic PCSrcE;
-    assign PCSrcE          = (BranchE & branchTakenE) | JumpE;
-    assign ResultSrcE_zero = ResultSrcE[0];
+    // Redirect from MEM: a branch whose prediction was wrong - to its target
+    // if it's taken after all, to PC+4 if not - or a jalr, which isn't
+    // predicted. jal never needs one: IF always predicts it, correctly.
+    // (Selecting the redirect target here, after the branch compare, places
+    // and routes faster than registering the select and picking it in MEM.)
+    logic        PCSrcE;
+    logic [31:0] RedirectE;
+    assign PCSrcE    = (BranchE & (branchTakenE ^ predTakenE)) | (JumpE & jumpRegE);
+    assign RedirectE = (BranchE & ~branchTakenE) ? PCPlus4E : PCTargetE;
+    assign ResultNotALUE = |ResultSrcE; // load, PC+4 (jal/jalr) or imm (lui)
 
     mux3 SrcAE_input1mux (
 
@@ -362,7 +398,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RdE        ( RdE        ),
         .ImmExtE    ( ImmExtE    ),
         .PCPlus4E   ( PCPlus4E   ),
-        .PCTargetE  ( PCTargetE  ),
+        .PCTargetE  ( RedirectE  ),
 
         .ALUResultM ( ALUResultM ),
         .WriteDataM ( WriteDataM ),

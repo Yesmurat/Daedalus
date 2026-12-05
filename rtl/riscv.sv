@@ -46,7 +46,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic        SrcAsrcD;
 
     logic [31:0] InstrD;
-    logic        ResultSrcE_zero;
+    logic        ResultNotALUE;
 
     // Hazard unit wires
     logic       StallF;
@@ -130,7 +130,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .Rs2D            ( Rs2D            ),
         .RegWriteE       ( RegWriteE       ),
         .PCSrcM          ( PCSrcM          ),
-        .ResultSrcE_zero ( ResultSrcE_zero ),
+        .ResultNotALUE   ( ResultNotALUE   ),
         .RegWriteM       ( RegWriteM       ),
         .RegWriteW       ( RegWriteW       ),
         .RdE             ( RdE             ),
@@ -149,7 +149,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RdE             ( RdE             ),
         .RegWriteE       ( RegWriteE       ),
         .PCSrcM          ( PCSrcM          ),
-        .ResultSrcE_zero ( ResultSrcE_zero ),
+        .ResultNotALUE   ( ResultNotALUE   ),
         .RdM             ( RdM             ),
         .RegWriteM       ( RegWriteM       ),
 

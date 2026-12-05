@@ -9,7 +9,7 @@ module EXMEMregister (
     input  logic [1:0]  ResultSrcE,
     input  logic        MemWriteE,
     input  logic [2:0]  funct3E,
-    input  logic        PCSrcE,    // branch taken / jump, resolved in EX
+    input  logic        PCSrcE,    // redirect needed, resolved in EX
 
     // MEM stage control signals
     output logic        RegWriteM,

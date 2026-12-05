@@ -37,6 +37,7 @@ module IDEXregister (
     input  logic [4:0]  RdD,
     input  logic [31:0] ImmExtD,
     input  logic [31:0] PCPlus4D,
+    input  logic        predTakenD, // IF predicted it taken (branch_predict.sv)
 
     output logic [31:0] RD1E,
     output logic [31:0] RD2E,
@@ -45,7 +46,8 @@ module IDEXregister (
     output logic [1:0]  ForwardBE,
     output logic [4:0]  RdE,
     output logic [31:0] ImmExtE,
-    output logic [31:0] PCPlus4E
+    output logic [31:0] PCPlus4E,
+    output logic        predTakenE
 
 );
 
@@ -84,14 +86,15 @@ module IDEXregister (
         funct3E     <= funct3D;
         jumpRegE    <= jumpRegD;
 
-        RD1E     <= RD1;
-        RD2E     <= RD2;
-        PCE      <= PCD;
-        ForwardAE <= ForwardAD;
-        ForwardBE <= ForwardBD;
-        RdE      <= RdD;
-        ImmExtE  <= ImmExtD;
-        PCPlus4E <= PCPlus4D;
+        RD1E       <= RD1;
+        RD2E       <= RD2;
+        PCE        <= PCD;
+        ForwardAE  <= ForwardAD;
+        ForwardBE  <= ForwardBD;
+        RdE        <= RdD;
+        ImmExtE    <= ImmExtD;
+        PCPlus4E   <= PCPlus4D;
+        predTakenE <= predTakenD;
 
     end
 
