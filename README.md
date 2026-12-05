@@ -3,20 +3,20 @@
 [![CI](https://github.com/Yesmurat/Daedalus/actions/workflows/ci.yml/badge.svg)](https://github.com/Yesmurat/Daedalus/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A 5-stage in-order RV32I core written in SystemVerilog, checked against three
+A 5-stage in-order RV32IM core written in SystemVerilog, checked against three
 independent references: [riscv-tests](https://github.com/riscv-software-src/riscv-tests), [riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test) and [Spike](https://github.com/riscv-software-src/riscv-isa-sim) - and formally verified against the ISA spec with [riscv-formal](https://github.com/YosysHQ/riscv-formal).
 
 | | |
 |---|---|
-| **ISA** | RV32I |
-| **Pipeline** | 5-stage pipeline (IF / ID / EX / MEM / WB), forwarding + load-use hazard stalling, branch prediction at fetch (static rule + per-branch 2-bit counters), mispredicts redirected from MEM, register file in block RAM |
+| **ISA** | RV32IM (base integer + hardware multiply/divide) |
+| **Pipeline** | 5-stage pipeline (IF / ID / EX / MEM / WB), forwarding + load-use hazard stalling, branch prediction at fetch (static rule + per-branch 2-bit counters), mispredicts redirected from MEM, 2-cycle pipelined multiplier, 34-cycle iterative divider, register file in block RAM |
 | **Privileged modes** | None - no CSRs, traps, or interrupts |
 | **Misaligned accesses** | Not supported |
-| **Verification** | `make test` (riscv-tests), `make rand-test` (riscv-tests from randomized initial state), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature), `make formal` ([riscv-formal](#formal-verification): every RV32I instruction against the spec, plus register, PC, ordering and liveness checks) |
+| **Verification** | `make test` (riscv-tests), `make rand-test` (riscv-tests from randomized initial state), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature), `make formal` ([riscv-formal](#formal-verification): every RV32IM instruction against the spec, plus register, PC, ordering and liveness checks), `make mdu-test` (multiplier/divider against a reference model) |
 | **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~1.6K LUT4s + 5 block RAMs), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 18.3 MHz on iCE40 UP5K, 47.2 MHz on HX8K) |
-| **FPGA build** | [iCEBreaker](#running-on-an-fpga-icebreaker) (iCE40 UP5K): a small SoC (block RAM, UART, LEDs, timer) running demo C firmware at 17.25 MHz (PLL) - `make board` (bitstream), `make board-sim`, `make board-netlist-sim` |
-| **ASIC** | [SkyWater SKY130](#asic-flow-skywater-sky130) with [OpenROAD-flow-scripts](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts): RTL to a DRC/LVS-clean GDSII at 133 MHz, 0.28 mm² - `make asic`, `make asic-test` (riscv-tests on the routed netlist) |
-| **Performance** | [CoreMark](#benchmark-coremark): 1.064 CoreMark/MHz (18.4 at the board's 17.25 MHz), CPI 1.26 - `make coremark` |
+| **FPGA build** | [iCEBreaker](#running-on-an-fpga-icebreaker) (iCE40 UP5K): a small SoC (block RAM, UART, LEDs, timer) running demo C firmware at 16.875 MHz (PLL) - `make board` (bitstream), `make board-sim`, `make board-netlist-sim` |
+| **ASIC** | [SkyWater SKY130](#asic-flow-skywater-sky130) with [OpenROAD-flow-scripts](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts): RTL to a DRC/LVS-clean GDSII at 128 MHz, 0.40 mm² - `make asic`, `make asic-test` (riscv-tests on the routed netlist) |
+| **Performance** | [CoreMark](#benchmark-coremark): 2.751 CoreMark/MHz (46.4 at the board's 16.875 MHz), CPI 1.16 - `make coremark` |
 | **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench, Yosys, nextpnr, IceStorm - no proprietary tools |
 
 ## Architecture
@@ -39,8 +39,8 @@ flowchart LR
 
 The hazard unit forwards from MEM and WB into EX (`ForwardAE`/`ForwardBE`)
 and stalls a cycle on load-use hazards - and likewise when an instruction
-uses the result of a `lui`, `jal` or `jalr` just ahead of it, since MEM
-forwards only ALU results. A few things differ from the
+uses the result of a multiply, divide, `lui`, `jal` or `jalr` just ahead of
+it, since MEM forwards only ALU results. A few things differ from the
 textbook to get the clock up on an FPGA (see [Place and route](#place-and-route)):
 
 - **Forwarding selects are computed in ID** and registered into ID/EX,
@@ -68,6 +68,18 @@ textbook to get the clock up on an FPGA (see [Place and route](#place-and-route)
   so load data arrives in MEM as usual. Writing a store from EX is safe
   because the only thing that can still cancel it there is a redirect from
   MEM, which is already a register.
+- **Multiply is pipelined over EX and MEM** (`rtl/common/multiplier.sv`):
+  EX forms four 16x16 partial products (small, shallow multipliers in an
+  ASIC, DSP blocks on an iCE40) and the sign correction for `mulh`/`mulhsu`;
+  MEM adds them up. The result joins load data in MEM, so it takes the
+  loads' path: written back from WB, and an instruction using it straight
+  away stalls a cycle. One multiply can start every cycle.
+- **Divide is iterative** (`rtl/common/divider.sv`): one quotient bit per
+  cycle on the operands' magnitudes, signs restored at the end. A divide
+  holds in EX for 34 cycles while fetch stalls and older instructions drain
+  into MEM behind bubbles (`StallE`/`FlushM` in the hazard unit); a redirect
+  from an older mispredicted branch aborts it. Its result also comes out in
+  MEM.
 
 ## Repository layout
 
@@ -123,7 +135,7 @@ cd Daedalus
 ```
 
 Install [Verilator](https://verilator.org/), a `riscv64-unknown-elf-gcc`
-toolchain targeting `-march=rv32i -mabi=ilp32`, and Python 3 (plus
+toolchain targeting `-march=rv32im -mabi=ilp32`, and Python 3 (plus
 [Yosys](https://github.com/YosysHQ/yosys),
 [nextpnr-ice40](https://github.com/YosysHQ/nextpnr) and
 [IceStorm](https://github.com/YosysHQ/icestorm) if you want to run
@@ -141,7 +153,7 @@ make test
 ```
 
 That builds the Verilator sim once, assembles/links every vendored `rv32ui`
-test, converts each one to instruction/data memory hex images, and runs them
+and `rv32um` test, converts each one to instruction/data memory hex images, and runs them
 all against the core:
 
 ```
@@ -153,7 +165,7 @@ xor          PASS (604 cycles)
 xori         PASS (226 cycles)
 ```
 
-All 40 pass right now. `make test` exits non-zero on any failure, so it
+All 48 pass right now (40 base integer, 8 multiply/divide). `make test` exits non-zero on any failure, so it
 plugs straight into CI (see `.github/workflows/ci.yml`).
 
 ### How the tests actually work
@@ -208,14 +220,14 @@ pattern per seed, and runs every riscv-test under seeds 1-3 (`RAND_SEEDS`
 to change them):
 
 ```
-seed 1: 40/40 PASS
-seed 2: 40/40 PASS
-seed 3: 40/40 PASS
+seed 1: 48/48 PASS
+seed 2: 48/48 PASS
+seed 3: 48/48 PASS
 ```
 
 It catches what `make test` can't: a register file that skipped writing x0
-and relied on its RAM starting at zero to read x0 back as zero passes all
-40 riscv-tests, and fails all 40 here on every seed. It runs in CI after
+and relied on its RAM starting at zero to read x0 back as zero passes every
+riscv-test, and fails every one here, on every seed. It runs in CI after
 `make test`.
 
 ## Checking against Spike
@@ -244,7 +256,7 @@ cloning, run `git submodule update --init` first.
 
 `sim/sim_main.cpp` can dump its own trace via `SIM_TRACE=<path>`: one line
 per register writeback, as `<pc> <rd> <value>`. `scripts/spike_diff.py` runs
-`spike --isa=rv32i --log-commits` on the same ELF, filters its log down to
+`spike --isa=rv32im --log-commits` on the same ELF, filters its log down to
 the same shape (dropping Spike's own boot stub and any instruction that
 doesn't write a register), and walks both traces in lockstep, reporting the
 first instruction where they disagree. I checked this actually catches
@@ -267,9 +279,9 @@ shadows every data-memory write into that range and dumps it once
 output for the identical binary - the same vendored Spike build
 `spike-check` already needs, so there's nothing extra to install.
 
-`make arch-test-check` runs this over riscv-arch-test's base integer suite,
-which is broader and more exhaustively generated per instruction than
-riscv-tests:
+`make arch-test-check` runs this over riscv-arch-test's base integer and M
+suites (39 tests), which are broader and more exhaustively generated per
+instruction than riscv-tests:
 
 ```
 add-01       MATCH (590 words)
@@ -281,7 +293,7 @@ xori-01      MATCH (568 words)
 
 Same deliberate-bug check as spike-check confirms it's actually catching
 things: breaking `xor` in the ALU gets flagged at the exact word it should
-corrupt. Only `rv32i_m/I` is vendored - see
+corrupt. Only `rv32i_m/I` and `rv32i_m/M` are vendored - see
 [tests/riscv-arch-test/README.md](tests/riscv-arch-test/README.md) for
 scope, what's left out and why, and why it's pinned to an older,
 lighter-weight version of the framework.
@@ -298,9 +310,9 @@ causal_ch0               PASS       9s
 ...
 insn_jalr_ch0            PASS      10s
 ...
-reg_ch0                  PASS      50s
-unique_ch0               PASS       8s
-45 passed, 0 failed
+reg_ch0                  PASS     131s
+unique_ch0               PASS      10s
+53 passed, 0 failed
 ```
 
 Built with `RISCV_FORMAL` defined, the core reports each instruction as it
@@ -310,7 +322,7 @@ wrote, its PC and next PC, its memory access. It reports what the core
 actually did - operands after forwarding, the next PC as the core worked it
 out - and the checks hold that against the spec:
 
-- **37 instruction checks**, one per RV32I instruction (all but `fence`,
+- **45 instruction checks**, one per RV32IM instruction (all but `fence`,
   `ecall`, `ebreak`): given the values the core says it read, did it write
   what the spec says, go where the spec says, access the memory the spec
   says?
@@ -336,6 +348,20 @@ and stores not aligned to their size, and jumps or branches to an address
 that isn't a multiple of 4 - misaligned accesses are listed as unsupported
 at the top. That's the only constraint on what the core is given.
 
+**Multiply and divide.** No solver can reason about 32-bit multiplication
+and division in practical time, so - riscv-formal's standard approach -
+formal builds define `RISCV_FORMAL_ALTOPS`, and the multiplier and divider
+compute stand-in functions instead (rs1 + or - rs2, XORed with a constant
+per instruction). That proves everything around them: operands after
+forwarding, the stalls, the divider's start, hand-off and abort, the
+result reaching the right register. The divider also counts 3 steps
+instead of 32 there, so a divide can finish inside the 25-cycle proofs;
+its state machine is otherwise the same. The arithmetic itself, and the
+real 34-cycle latency, are checked by `make mdu-test`: the multiplier and
+divider against a C++ model of the ISA, every pairing of edge values
+(0, +-1, `0x80000000`, `0x7fffffff`, ...) and 200,000 random operand pairs
+by default - plus the riscv-tests, riscv-arch-test and Spike runs above.
+
 **What it found:** `jalr` didn't clear bit 0 of its target, which the ISA
 requires. Fetch ignores the low address bits, so the right instruction
 still arrived, but the PC kept the odd value and every PC+4, branch target
@@ -354,13 +380,22 @@ expect, and only that:
 | Mispredicted branches always recovering to the target | `pc_fwd` |
 | A deadlock: the stall bubble keeping its `ResultSrc`, so `lw x5, 0(x5)` stalls forever | `hang`, `liveness` |
 | `add` wrong for one combination of two operand bits | `insn_add`, `insn_addi` |
+| The divider releasing a cycle before its result is registered | `insn_div`, `insn_divu`, `insn_rem`, `insn_remu` |
+| No bubbles into MEM while a divide holds EX | the four divide checks, `pc_fwd`, `reg` |
+| A divide on a mispredicted path still starting | `pc_fwd` |
+| Multiplies and divides without their result stall | all 8 M instruction checks |
+| The multiplier's result a cycle late | the 4 multiply checks |
+
+And `make mdu-test` fails, naming the operands, if the remainder takes the
+divisor's sign instead of the dividend's, or `mulh` tests the wrong bit
+for its sign correction.
 
 It's bounded model checking: a proof up to 25 cycles, not for every length
 of run. About 20 instructions can retire ahead of the one checked, against
-the 4 the pipeline can make interact, which leaves a wide margin; the
-checks pass at 30 too. The full run takes about a minute on 16 cores (the
-`reg` check is most of it, and its cost roughly triples every 5 cycles of
-depth) and runs in CI.
+the 4 the pipeline can make interact, which leaves a wide margin (the
+base-integer core's checks also passed at 30). The full run takes a little
+over two minutes on 16 cores - the `reg` check is most of it, and its cost
+roughly triples every 5 cycles of depth - and runs in CI.
 
 Tooling, all open source: riscv-formal and
 [SymbiYosys](https://github.com/YosysHQ/sby) as submodules
@@ -388,14 +423,17 @@ With Yosys 0.33 (what Ubuntu 24.04 and CI ship):
 
 | | iCE40 | Generic |
 |---|---|---|
-| Logic | 1604 `SB_LUT4` + 184 `SB_CARRY` | 6821 gates (3456 of them `$_MUX_`) |
-| Flip-flops | 728 | 2282 |
+| Logic | 2642 `SB_LUT4` + 479 `SB_CARRY` | 15252 gates (3767 of them `$_MUX_`) |
+| Flip-flops | 906 | 2588 |
 | Block RAM | 5 `SB_RAM40_4K` (the register file, the branch predictor's counters) | - |
+| DSP | 4 `SB_MAC16` (the multiplier's partial products) | - |
 
-The generic flow has no RAM to map to, so there the register file shows up
-as 1024 of those flip-flops and the predictor's counters as 512; on iCE40
-the register file is four block RAMs (two per read port) and the counters
-one.
+The generic flow has no RAM or multipliers to map to, so there the register
+file shows up as 1024 of those flip-flops, the predictor's counters as 512,
+and the multiplier as plain gates - most of the growth from the base
+integer core's 6821. On iCE40 the register file is four block RAMs (two per
+read port), the counters one, and the four 16x16 partial products four DSP
+blocks (`synth_ice40 -dsp`, as on the UP5K; the HX8K has none, see below).
 
 The flow fails outright, rather than just logging, on combinational loops,
 multiple or missing drivers, or an inferred latch.
@@ -431,15 +469,18 @@ With nextpnr 0.6 and Yosys 0.33 (Ubuntu 24.04 / CI), seed 1:
 
 | | UP5K (`sg48`) | HX8K (`ct256`) |
 |---|---|---|
-| Fmax | 18.3 MHz | 47.2 MHz |
-| Logic cells | 2624 / 5280 (50%) | 2624 / 7680 (34%) |
+| Fmax | 17.8 MHz | 43.3 MHz |
+| Logic cells | 3395 / 5280 (64%) | 6094 / 7680 (79%) |
 | Block RAM | 5 / 30 | 5 / 32 |
-| Critical path | 54.7 ns, 59% routing | 21.2 ns, 58% routing |
+| DSP | 4 / 8 | - (none on the chip) |
+| Critical path | 56.2 ns, 57% routing | 23.1 ns, 61% routing |
 
-The critical path is EX: the WB result through the forwarding and operand
-muxes into the ALU and on to EX/MEM (UP5K), or into the branch compare and
-on to the redirect target it selects (HX8K). Logic-cell counts include
-about 350 flip-flops of harness.
+The critical path is EX on both: the WB result through the forwarding and
+operand muxes into the ALU and on to EX/MEM - not the multiplier, whose
+work is split over EX and MEM. The two are synthesized separately: the
+UP5K's multiplier goes onto its DSP blocks, while the HX8K, which has none,
+builds it from logic - most of its extra logic cells. Logic-cell counts
+include about 350 flip-flops of harness.
 
 It started at 15.7 MHz (UP5K) and 41.2 MHz (HX8K), limited by branch
 resolution: forwarding compare, 32-bit branch compare, then the PC redirect
@@ -459,6 +500,7 @@ seeds 1-3 after each:
 | Memories addressed a cycle ahead | 18.9 | 49.1 | 2456 | same |
 | Branch prediction at fetch (static) | 18.3 | 46.8 | 2572 | 14774 (-0.6%) |
 | Per-branch counters | 18.1 | 47.4 | 2493 | same |
+| M extension (RV32IM) | 17.2 | 43.3 | 3395 (HX8K: 6094) | same for the RV32I tests |
 
 Only the redirect costs cycles - one more per taken branch or jump, +3.7%
 over riscv-tests (up to +12% on the jump-heavy `jalr` test). Net of that,
@@ -466,7 +508,7 @@ it's worth about +4% (UP5K) and +8% (HX8K) in throughput on its own, and
 the first four together +29% (UP5K) and +28% (HX8K). The memory interface
 change costs about 10%: the ALU result on the critical path now also
 addresses data memory. That's the price of memories that are real block
-RAM. (The board build clocks it at 17.25 MHz - see
+RAM. (The board build clocks it at 16.875 MHz - see
 [below](#running-on-an-fpga-icebreaker).)
 
 Branch prediction is about cycles, not Fmax - riscv-tests are too short to
@@ -475,6 +517,11 @@ show it, but it takes CoreMark from 0.819 to 1.064 CoreMark/MHz (+30%; see
 medians are UP5K 18.9 -> 18.2 MHz and HX8K 48.9 -> 47.8 MHz, so throughput
 is up about 25%. The counters cost no measurable Fmax over the static rule
 alone.
+
+The M extension costs 5% (UP5K) and 9% (HX8K) of Fmax - the critical path
+is still the ALU's, but there's more to place around it, and on the HX8K
+the multiplier is built from logic - against 2.6x the CoreMark/MHz: about
+2.4x the throughput.
 
 Fmax moves by roughly ±5% with the placer's seed, so the flow pins one
 (`PNR_SEED`, default 1) - the same sources give the same numbers every run,
@@ -486,7 +533,7 @@ and a change in Fmax means the design changed. It runs in CI as a report
 `soc/soc.sv` wraps the core in a minimal system-on-chip, and
 `board/icebreaker/` builds it for the
 [iCEBreaker](https://github.com/icebreaker-fpga) (iCE40 UP5K), clocked at
-17.25 MHz by the FPGA's PLL from the board's 12 MHz oscillator:
+16.875 MHz by the FPGA's PLL from the board's 12 MHz oscillator:
 
 | Address | |
 |---|---|
@@ -512,7 +559,7 @@ make board-netlist-sim    # simulated again from the synthesized netlist (~3 min
 
 The simulations can't model the PLL itself - Yosys's iCE40 cell library has
 it only as an empty black box - so `board/icebreaker/pll_model.sv` stands
-in for it: the testbench clocks the design once per 17.25 MHz cycle and
+in for it: the testbench clocks the design once per 16.875 MHz cycle and
 keeps time in those cycles, and the model's lock signal rises after a few
 cycles, so the reset sequence that waits for it runs too.
 
@@ -521,7 +568,7 @@ line and watches the pins, and checks the greeting arrives and the count
 steps a second apart:
 
 ```
-Hello from Daedalus - RV32I on an iCE40!
+Hello from Daedalus - RV32IM on an iCE40!
 [  1.004 s] LED1-5 = 00001 ( 1)  red off  green on
 [  2.004 s] LED1-5 = 00010 ( 2)  red off  green off
 
@@ -543,10 +590,11 @@ The PLL settings live in `board/icebreaker/icebreaker_top.sv` (from
 `icepll`). nextpnr derives the clock it must meet from them, given the
 12 MHz input in `icebreaker.pcf`, so the build fails if the design can't
 make the clock it's actually given. With nextpnr 0.6, seed 1, it makes
-17.5 MHz, using 2396 of 5280 logic cells (45%) and 21 of 30 block RAMs (4
-for the register file, 1 for the branch predictor, 8 each for the
-memories). The critical path is the ALU result addressing data memory, and
-picking which of its four block-RAM banks to write.
+18.2 MHz, using 3247 of 5280 logic cells (61%), 21 of 30 block RAMs (4 for
+the register file, 1 for the branch predictor, 8 each for the memories)
+and 4 of 8 DSP blocks (the multiplier). The critical path is the ALU result
+addressing data memory, and picking which of its four block-RAM banks to
+write.
 
 The SoC first ran at the board's plain 12 MHz, with an Fmax of 15.5 MHz.
 Its critical path ran on past the ALU result: deciding from the address's
@@ -565,9 +613,12 @@ took that decision off the path:
 
 Registering peripheral writes alone gave 16.4 MHz, since DMEM's write enable
 still decoded the address; with both, 17.4-17.8 MHz across seeds, and the
-PLL runs it at 17.25 MHz, the fastest PLL setting under that with margin.
+PLL ran it at 17.25 MHz, the fastest PLL setting under that with margin.
 (A 1 KB DMEM - one block-RAM bank, no bank select - would add about 5%
-more.)
+more.) Adding the M extension made the design bigger and placement
+tighter: 17.25 MHz still closed, but by 0.03% on the fixed seed, so the PLL
+stepped down a setting to 16.875 MHz, which every seed tried makes with
+5-9% to spare (17.8-18.4 MHz).
 
 To flash it, with the board plugged in: `iceprog
 board/icebreaker/build/icebreaker.bin` (from WSL2, attach the board's USB
@@ -596,28 +647,30 @@ make asic-test            # riscv-tests on the routed netlist
 ```
 
 As with `make pnr`, it's the core alone, as a hard macro: its memory buses
-are pins, and the register file and the branch predictor's table are
-flip-flops.
+are pins, the register file and the branch predictor's table are
+flip-flops, and the multiplier and divider are standard-cell logic.
 
 ```
 ================================================================
 =  SKY130 (sky130hd), OpenROAD-flow-scripts                    =
 =                                                              =
-=  Clock target:   7.5 ns (133.3 MHz)                          =
-=  Timing:         setup slack +0.10 ns, hold slack +0.34 ns   =
-=  Fmax:           135.2 MHz                                   =
-=  Cells:          14387 standard cells, 2282 flip-flops       =
-=  Cell area:      125,077 um^2 in 271,241 um^2 of core (46%)  =
-=  Power:          28.5 mW (default activity)                  =
+=  Clock target:   7.8 ns (128.2 MHz)                          =
+=  Timing:         setup slack +0.05 ns, hold slack +0.36 ns   =
+=  Fmax:           129.0 MHz                                   =
+=  Cells:          21819 standard cells, 2588 flip-flops       =
+=  Cell area:      186,937 um^2 in 396,256 um^2 of core (47%)  =
+=  Power:          37.3 mW (default activity)                  =
 =  DRC:            clean                                       =
 =  LVS:            netlists match                              =
 ================================================================
 ```
 
-The die is 0.52 x 0.52 mm. Over 90% of the power goes to the 2282
-flip-flops and the clock tree that drives them - about 1500 of the flip-flops
-are the register file and the predictor's table, which a real chip would put
-in SRAM.
+The die is 0.63 x 0.63 mm. About 80% of the power goes to the 2588
+flip-flops and the clock tree that drives them - about 1500 of the
+flip-flops are the register file and the predictor's table, which a real
+chip would put in SRAM. The M extension took the core from 14,387 cells on
+0.28 mm² (RV32I) to 21,819 on 0.40 mm²: the multiplier's partial products
+and adders are most of it.
 
 ![The routed core](asic/layout.webp)
 
@@ -637,10 +690,25 @@ timing is met. A sweep, each point a full run:
 
 Every target first missed by a few tens of picoseconds: timing repair
 stopped at zero slack, and detailed routing took a little back. Telling it
-to aim 0.15 ns past zero (`SETUP_SLACK_MARGIN` in `asic/config.mk`) closes
-7.5 ns, the default. The critical path is the FPGA's: the WB result through
-the forwarding mux and the ALU's adder to the data memory address pin,
-which has to leave a fifth of the cycle for the SRAM (`asic/constraint.sdc`).
+to aim 0.15 ns past zero (`SETUP_SLACK_MARGIN` in `asic/config.mk`) closed
+7.5 ns for the RV32I core.
+
+The RV32IM core is half as big again, and at 7.5 ns missed by 0.24 ns,
+whatever the flow was given:
+
+| RV32IM, clock asked for | Setup slack after routing | Reached |
+|---|---|---|
+| 7.5 ns, 0.15 ns margin | -0.24 ns | 129 MHz |
+| 7.5 ns, 0.3 ns margin | -0.25 ns | 129 MHz |
+| 7.5 ns, denser placement (55% utilization) | -0.23 ns | 129 MHz |
+| 7.5 ns, both | -0.15 ns | 131 MHz |
+| **7.8 ns, 0.15 ns margin** | **+0.05 ns** | **met: 129 MHz** |
+
+So 7.8 ns (128 MHz) is the default now. The critical path is still the
+FPGA's, not the multiplier: the WB result through the forwarding mux and
+the ALU's adder to the data memory address pin, which has to leave a fifth
+of the cycle for the SRAM (`asic/constraint.sdc`) - with more cells around
+it, the wires got longer.
 
 **Checks.** Each one was also given a deliberate fault, to see that it
 can fail:
@@ -655,11 +723,11 @@ can fail:
   routing is logically identical to the synthesized one. Antenna checks
   find no violations after the router's diode insertion.
 - **Gate-level simulation** (`make asic-test`): the routed netlist, with
-  simulation models Yosys builds from the cells' Liberty file, runs all 40
-  riscv-tests in the same testbench as `make test`, with identical cycle
-  counts. Flipping one XOR gate in the netlist's PC+4 adder failed 3 tests.
-  Flipping one in the branch predictor failed none - only the cycle counts
-  changed, as formal verification says it must.
+  simulation models Yosys builds from the cells' Liberty file, runs all 48
+  riscv-tests, M included, in the same testbench as `make test`, with
+  identical cycle counts. Flipping one XOR gate in the netlist's PC+4 adder
+  failed 3 tests. Flipping one in the branch predictor failed none - only
+  the cycle counts changed, as formal verification says it must.
 
 The predictor's table had an `initial` block zeroing it, for the FPGA. ASIC
 flip-flops have no power-up value, so synthesis drops it, and the table
@@ -681,26 +749,22 @@ SoC in Verilator (~40 s):
 ```
 Correct operation validated. See README.md for run and reporting rules.
 
-PASS: 300 iterations in 281959171 cycles
-CoreMark/MHz: 1.064
-CoreMark:     18.35 at 17.25 MHz
+PASS: 600 iterations in 218128404 cycles
+CoreMark/MHz: 2.751
+CoreMark:     46.42 at 16.875 MHz
 ```
 
-It's the iCEBreaker build's SoC, clocked at the same 17.25 MHz but with
-bigger memories (32 KB IMEM, 16 KB DMEM): CoreMark's 13 KB of code doesn't
-fit the UP5K's block RAM. The memories are the same single-cycle RAM
-either way, so the cycle count is what the core would do on the board.
-CoreMark itself is unmodified (`bench/coremark/`); the port (`bench/port/`)
-times it with the SoC's cycle timer and prints through its UART. It's built
-with GCC 13 at `-O2`, and runs the 10 s (simulated) CoreMark requires for a
-valid result, iteration count chosen by CoreMark itself. CoreMark is
+It's the iCEBreaker build's SoC, clocked at the same 16.875 MHz but with
+bigger memories (32 KB IMEM, 16 KB DMEM): CoreMark's code doesn't fit the
+UP5K's block RAM. The memories are the same single-cycle RAM either way,
+so the cycle count is what the core would do on the board. CoreMark itself
+is unmodified (`bench/coremark/`); the port (`bench/port/`) times it with
+the SoC's cycle timer and prints through its UART. It's built with GCC 13
+at `-O2 -march=rv32im`, and runs the 10 s (simulated) CoreMark requires for
+a valid result, iteration count chosen by CoreMark itself. CoreMark is
 printed with whole numbers only - formatting floating point would need
 libm, which the bare-metal toolchain lacks - so the testbench works out the
 exact score from the cycle and iteration counts it reports.
-
-RV32I has no multiply instruction, so every multiply is a call to libgcc's
-shift-and-add loop - CoreMark's matrix part does many. Results from cores
-with the M extension aren't comparable.
 
 The testbench also counts pipeline events (through `bench/bench_top.sv`,
 which watches the core's signals without changing it), and breaks the
@@ -708,32 +772,36 @@ whole run down:
 
 | Cycles went to | Share |
 |---|---|
-| instructions (1 cycle each) | 79.4% |
-| mispredicted branches (3 cycles each) | 14.7% |
-| `jalr` (3 cycles each) | 3.7% |
-| load-use stalls (1 cycle each) | 2.2% |
+| instructions (1 cycle each) | 86.2% |
+| load-use stalls (1 cycle each) | 8.2% |
+| mispredicted branches (3 cycles each) | 3.8% |
+| `jalr` (3 cycles each) | 1.8% |
+| divides (33 stall cycles each) | 0.0% |
 
-CPI 1.26, with 77% of branches predicted right. Each step of branch
-prediction was measured this way:
+CPI 1.16, with 92% of branches predicted right. "Load-use" counts any
+instruction that has to wait a cycle for the one ahead of it, whose result
+comes out of MEM - loads, and now multiplies, which are the bulk of the
+rise from 2.2%. Divides are rare: about 90 in the whole run.
+
+Each step was measured this way:
 
 | | CoreMark/MHz | CPI | Branches predicted right |
 |---|---|---|---|
-| No prediction: every taken branch and jump redirected from MEM | 0.819 | 1.64 | - (62% taken) |
+| RV32I, no prediction: every taken branch and jump redirected from MEM | 0.819 | 1.64 | - (62% taken) |
 | Static rule at fetch: backward taken, forward not, `jal` taken | 1.049 | 1.28 | 75.1% |
 | + per-branch 2-bit counters | 1.064 | 1.26 | 77.4% |
+| **+ M extension (RV32IM)** | **2.751** | **1.16** | **92.0%** |
 
-Without prediction, taken branches alone took 31% of the cycles. The
-static rule fits CoreMark well: backward branches are taken 85% of the
-time. The counters add little here, and profiling mispredicts per branch
-says why: 90% of what's left are two branches in libgcc's `__mulsi3`, the
-software multiply. One ends the loop (mispredicted once per call); the
-other tests a bit of the multiplier on every iteration - data, not a
-pattern, so no predictor can learn it. On the rest of the code the
-counters remove about 40% of the static rule's mispredicts.
-
-`__mulsi3` is most of the run, in fact: about 30 million iterations of its
-loop of up to 6 instructions. Hardware multiply (the M extension) is the
-next big step for this benchmark, not a better predictor.
+Without prediction, taken branches alone took 31% of the cycles. The static
+rule fits CoreMark well: backward branches are taken 85% of the time. The
+counters added little on RV32I, and profiling mispredicts per branch said
+why: 90% of what was left were two branches in libgcc's `__mulsi3`, the
+software multiply RV32I needs - one ending its loop, the other testing a
+bit of the multiplier on every iteration, data no predictor can learn.
+`__mulsi3` was most of the run, in fact: about 30 million iterations of
+its loop of up to 6 instructions. Hardware multiply removed all of it:
+2.6x the CoreMark/MHz, and the branches that are left are predictable
+ones.
 
 ## Background
 
