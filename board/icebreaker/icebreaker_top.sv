@@ -29,7 +29,7 @@ module icebreaker_top #(
     // works out the resulting frequency from these (icebreaker.pcf gives it
     // the 12 MHz input) and fails the build if the design can't meet it.
     localparam int PLL_DIVR         = 0;
-    localparam int PLL_DIVF         = 45;
+    localparam int PLL_DIVF         = 44;
     localparam int PLL_DIVQ         = 5;
     localparam int PLL_FILTER_RANGE = 1;
 

@@ -30,6 +30,12 @@ PNR_NAMES   := $(foreach d,$(PNR_DEVICES),$(firstword $(subst :, ,$(d))))
 PNR_REPORTS := $(foreach n,$(PNR_NAMES),$(BUILD_DIR)/pnr_$(n).report.json)
 package_of   = $(lastword $(subst :, ,$(filter $(1):%,$(PNR_DEVICES))))
 
+# The multiplier's 16x16 partial products go onto the UP5K's DSP blocks
+# (SB_MAC16, 8 on the chip; it takes 4). The HX8K has none, so it's
+# synthesized separately, its multiplier in logic.
+SYNTH_FLAGS_up5k := -dsp
+SYNTH_FLAGS_hx8k :=
+
 .PHONY: all pnr clean
 
 all: $(BUILD_DIR)/generic.stat $(BUILD_DIR)/ice40.stat
@@ -54,12 +60,13 @@ $(BUILD_DIR)/$(TOP)_netlist.v: $(RTL_SOURCES) | $(BUILD_DIR)
 $(BUILD_DIR)/generic.stat: $(BUILD_DIR)/$(TOP)_netlist.v
 	@:
 
-# Lattice iCE40 mapping: LUT4 / flip-flop / carry-chain counts for a real
-# FPGA family. Area only - no place-and-route, so no Fmax.
+# Lattice iCE40 mapping: LUT4 / flip-flop / carry-chain / DSP counts for a
+# real FPGA family, as on the UP5K (multiplier on DSP blocks). Area only - no
+# place-and-route, so no Fmax.
 $(BUILD_DIR)/ice40.stat: $(RTL_SOURCES) | $(BUILD_DIR)
 	$(YOSYS) -q -l $(BUILD_DIR)/ice40.log -p "\
 		$(READ); \
-		synth_ice40 -top $(TOP); \
+		synth_ice40 -dsp -top $(TOP); \
 		$(CHECKS); \
 		tee -q -o $@ stat"
 
@@ -70,14 +77,18 @@ $(BUILD_DIR)/ice40.stat: $(RTL_SOURCES) | $(BUILD_DIR)
 # The P&R recipes are silent: `make pnr` prints only the summary. Full tool
 # output is in build/pnr_harness.log and build/pnr_<device>.log, and a
 # failed nextpnr run prints the end of its log.
-$(BUILD_DIR)/pnr_harness.json: pnr_harness.sv $(RTL_SOURCES) | $(BUILD_DIR)
-	@$(YOSYS) -q -l $(BUILD_DIR)/pnr_harness.log -p "\
+$(BUILD_DIR)/pnr_harness_%.json: pnr_harness.sv $(RTL_SOURCES) | $(BUILD_DIR)
+	@$(YOSYS) -q -l $(BUILD_DIR)/pnr_harness_$*.log -p "\
 		read_verilog -sv pnr_harness.sv $(RTL_SOURCES); \
 		hierarchy -check -top pnr_harness; \
-		synth_ice40 -top pnr_harness -json $@; \
+		synth_ice40 $(SYNTH_FLAGS_$*) -top pnr_harness -json $@; \
 		$(CHECKS)"
 
-$(BUILD_DIR)/pnr_%.report.json: $(BUILD_DIR)/pnr_harness.json
+# Built by a pattern rule, so make would otherwise delete them as
+# intermediates after P&R - and resynthesize on every `make pnr`.
+.SECONDARY: $(foreach n,$(PNR_NAMES),$(BUILD_DIR)/pnr_harness_$(n).json)
+
+$(BUILD_DIR)/pnr_%.report.json: $(BUILD_DIR)/pnr_harness_%.json
 	@$(NEXTPNR) --$* --package $(call package_of,$*) --json $< \
 		--pcf-allow-unconstrained --freq $(PNR_FREQ) --timing-allow-fail \
 		--seed $(PNR_SEED) --report $@ -q -l $(BUILD_DIR)/pnr_$*.log >/dev/null 2>&1 \

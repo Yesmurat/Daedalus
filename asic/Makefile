@@ -9,7 +9,7 @@
 #   make report    the summary again (timing, area, power, DRC/LVS)
 #   make clean
 #
-#   CLOCK_PERIOD=<ns>   the clock to close timing at (default 7.5: 133 MHz)
+#   CLOCK_PERIOD=<ns>   the clock to close timing at (default 7.8: 128 MHz)
 #
 # Needs Docker; the first run builds the image (ORFS plus KLayout, see
 # Dockerfile). Results land in build/results/sky130hd/daedalus/<variant>/,
@@ -21,7 +21,7 @@ ROOT  := $(abspath ..)
 IMAGE := daedalus-orfs
 BUILD := build
 
-DEFAULT_PERIOD := 7.5
+DEFAULT_PERIOD := 7.8
 CLOCK_PERIOD   ?= $(DEFAULT_PERIOD)
 VARIANT        := $(if $(filter $(DEFAULT_PERIOD),$(CLOCK_PERIOD)),base,p$(CLOCK_PERIOD))
 RESULTS      := $(BUILD)/results/sky130hd/daedalus/$(VARIANT)
@@ -70,7 +70,7 @@ test: $(NETLIST)
 		SYNTH_BUILD_DIR=obj_dir_asic NETLIST_VFLAGS=-Wno-PINMISSING >$(BUILD)/gls_build.log 2>&1 \
 		|| { tail -n 20 $(BUILD)/gls_build.log; exit 1; }
 	@cd $(ROOT) && fail=0; \
-	for t in $$(ls tests/riscv-tests/isa/rv32ui/*.S | xargs -n1 basename | sed 's/\.S$$//'); do \
+	for t in $$(ls tests/riscv-tests/isa/rv32ui/*.S tests/riscv-tests/isa/rv32um/*.S | xargs -n1 basename | sed 's/\.S$$//'); do \
 	  sim/obj_dir_asic/Vtop +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex || fail=1; \
 	done; exit $$fail
 

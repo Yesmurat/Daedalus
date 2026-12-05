@@ -38,7 +38,7 @@ PNR_SEED ?= 1
 # decodes the UART by. Must match the PLL settings in icebreaker_top.sv -
 # the sims fail otherwise. (The bitstream build takes the rate from those
 # settings alone.) The PLL itself is simulated by pll_model.sv.
-CLK_HZ := 17250000
+CLK_HZ := 16875000
 SIM_MODEL := pll_model.sv
 
 .PHONY: all sim netlist-sim clean
@@ -52,7 +52,7 @@ $(BUILD):
 
 # --- Firmware -> memory images ------------------------------------------
 $(BUILD)/demo.elf: $(SW_DEPS) | $(BUILD)
-	@$(RISCV_PREFIX)gcc -march=rv32i -mabi=ilp32 -Os -ffreestanding \
+	@$(RISCV_PREFIX)gcc -march=rv32im -mabi=ilp32 -Os -ffreestanding \
 		-nostdlib -nostartfiles -Wall -Wextra -Werror \
 		-T $(SW_DIR)/link.ld -o $@ $(SW_SOURCES)
 
@@ -68,7 +68,7 @@ $(BUILD)/dmem.hex: $(BUILD)/imem.hex
 $(BUILD)/icebreaker.json: $(SOURCES) $(MEM_IMAGES) | $(BUILD)
 	@$(YOSYS) -q -l $(BUILD)/yosys.log -p "\
 		read_verilog -sv $(SOURCES); \
-		synth_ice40 -top icebreaker_top -json $@; \
+		synth_ice40 -dsp -top icebreaker_top -json $@; \
 		check -assert; select -assert-none t:\$$_DLATCH*" >/dev/null 2>&1 \
 		|| { tail -n 20 $(BUILD)/yosys.log; rm -f $@; exit 1; }
 
@@ -104,6 +104,10 @@ sim: $(BUILD)/sim/Vicebreaker_top $(MEM_IMAGES)
 # is listed first, so Verilator takes it and ignores the library's
 # declaration (MODDUP).
 #
+# UNOPTFLAT is waived: Verilator takes the cell models' vectors whole and
+# sees loops through the carry chains that aren't there bit by bit (the
+# synthesis step's `check -assert` fails on real ones).
+#
 # Two workarounds: internal names get short generated ones, since Verilator
 # hits an internal error on the longest flattened ones; and the cell models'
 # default input values are turned off (NO_ICE40_DEFAULT_ASSIGNMENTS), since
@@ -115,7 +119,7 @@ $(BUILD)/icebreaker_netlist.v: $(BUILD)/icebreaker.json
 
 $(BUILD)/netsim/Vicebreaker_top: $(BUILD)/icebreaker_netlist.v $(SIM_MODEL) sim_main.cpp Makefile
 	@$(VERILATOR) --cc --exe --build --trace --no-timing -Wno-lint -Wno-style -Wno-TIMESCALEMOD \
-		-Wno-MODDUP +define+NO_ICE40_DEFAULT_ASSIGNMENTS --top-module icebreaker_top \
+		-Wno-MODDUP -Wno-UNOPTFLAT +define+NO_ICE40_DEFAULT_ASSIGNMENTS --top-module icebreaker_top \
 		-Mdir $(BUILD)/netsim -CFLAGS -DCLK_HZ=$(CLK_HZ) \
 		$(SIM_MODEL) $< $(YOSYS_DATDIR)/ice40/cells_sim.v --exe $(CURDIR)/sim_main.cpp -o Vicebreaker_top \
 		> $(BUILD)/netsim.log 2>&1 || { tail -n 20 $(BUILD)/netsim.log; exit 1; }
