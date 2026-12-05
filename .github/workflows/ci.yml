@@ -6,7 +6,12 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest: everything here - formal verification's
+    # pinned SymbiYosys, the synthesis and place-and-route numbers in the
+    # README - is built and measured with Ubuntu 24.04's tools (Yosys 0.33,
+    # nextpnr 0.6, Verilator 5.020). ubuntu-latest moved to 26.04, whose
+    # newer Yosys no longer has a command that sby release uses.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
