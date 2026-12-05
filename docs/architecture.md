@@ -5,16 +5,20 @@ Architecture: RISC-V Edition* (Harris & Harris), plus byte/halfword loads
 and stores (`loadext`, per-byte `dmem` write enables), which the textbook
 only really covers for words - and the changes below.
 
-```mermaid
-flowchart LR
-    IF["IF\nfetch + branch prediction\n+ regfile read address"] --> ID["ID\ndecode + regfile data"]
-    ID --> EX["EX\nALU / branch resolve / multiply, divide"]
-    EX --> MEM["MEM\ndata memory + PC redirect\n+ multiply/divide result"]
-    MEM --> WB["WB\nregister writeback"]
-    WB -.forward.-> EX
-    MEM -.forward.-> EX
-    MEM -.redirect + flush on mispredict / jalr.-> IF
-```
+![The core's pipelined datapath](datapath.svg)
+
+Every pipeline register, mux and unit is in the RTL under the same name
+(`rtl/datapath.sv`, `rtl/control/`); black is data, blue is control. The
+orange paths are what's most different from the textbook figure: they skip
+a pipeline register because the block at their end latches them itself.
+The instruction memory is addressed with the PC the fetch register will
+hold next (`IMemAddr`), the register file with the instruction still on the
+fetch bus, and the data memory straight from EX (`DMemAddrE`) - each a
+cycle ahead, so all three can be synchronous block RAM. Likewise the
+multiplier's partial products and the divider's result cross EX/MEM in the
+units' own registers. Long feedback paths - the redirect to fetch, the
+predictor update, forwarding, writeback - run around the outside. The
+figure is drawn by `docs/datapath.py`; rerun it after changing the RTL.
 
 The hazard unit forwards from MEM and WB into EX and stalls a cycle when an
 instruction uses a result MEM can't forward: a load's, or a multiply's,
