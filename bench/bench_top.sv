@@ -11,11 +11,12 @@
 // jump predicted correctly at fetch (rtl/common/branch_predict.sv) costs
 // nothing; a mispredicted branch or a jalr redirects fetch from MEM,
 // discarding the 3 instructions fetched behind it; a load-use stall costs
-// 1 cycle (as does an instruction using the result of the lui, jal or jalr
-// just ahead of it - see rtl/control/hazard.sv - counted with them).
+// 1 cycle (as does an instruction using the result of the multiply, lui,
+// jal or jalr just ahead of it - see rtl/control/hazard.sv - counted with
+// them); a divide holds EX for 34 cycles, 33 of them stalls.
 module bench_top #(
 
-    parameter int CLK_HZ     = 17_250_000,
+    parameter int CLK_HZ     = 16_875_000,
     parameter int BAUD       = 115_200,
     parameter int IMEM_DEPTH = 8192,
     parameter int DMEM_DEPTH = 4096,
@@ -30,6 +31,7 @@ module bench_top #(
 
     output logic [63:0] cycles,          // since reset
     output logic [63:0] load_use_stalls, // cycles
+    output logic [63:0] div_stalls,      // cycles a divide held EX
     output logic [63:0] mispredicts,     // conditional branches predicted wrong
     output logic [63:0] jal_count,       // jal
     output logic [63:0] jalr_count,      // jalr
@@ -71,13 +73,14 @@ module bench_top #(
     assign backward = u_soc.core.dp.ImmExtE[31];
     assign jump     = ex_valid & u_soc.core.dp.JumpE;
     assign jump_reg = u_soc.core.dp.jumpRegE;
-    assign stall    = u_soc.core.hu.StallF; // a load-use stall, unless squashed
+    assign stall    = u_soc.core.hu.StallF & ~u_soc.core.hu.StallE; // load-use, unless squashed
 
     always_ff @(posedge clk) begin
 
         if (rst) begin
             cycles          <= '0;
             load_use_stalls <= '0;
+            div_stalls      <= '0;
             mispredicts     <= '0;
             jal_count       <= '0;
             jalr_count      <= '0;
@@ -89,6 +92,7 @@ module bench_top #(
         end else begin
             cycles <= cycles + 1;
             if (stall)                           load_use_stalls <= load_use_stalls + 1;
+            if (u_soc.core.hu.StallE)            div_stalls      <= div_stalls + 1;
             if (branch && taken != predicted)    mispredicts     <= mispredicts + 1;
             if (jump && !jump_reg)               jal_count       <= jal_count + 1;
             if (jump && jump_reg)                jalr_count      <= jalr_count + 1;

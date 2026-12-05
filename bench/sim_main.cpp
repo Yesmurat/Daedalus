@@ -112,7 +112,7 @@ int main(int argc, char** argv) {
     const double per_mhz = static_cast<double>(iterations) * 1e6 / static_cast<double>(ticks);
     std::printf("\n%s: %lld iterations in %lld cycles\n", valid ? "PASS" : "FAIL", iterations, ticks);
     std::printf("CoreMark/MHz: %.3f\n", per_mhz);
-    std::printf("CoreMark:     %.2f at %.2f MHz\n", per_mhz * CLK_HZ / 1e6, CLK_HZ / 1e6);
+    std::printf("CoreMark:     %.2f at %g MHz\n", per_mhz * CLK_HZ / 1e6, CLK_HZ / 1e6);
 
     // Where the cycles went, over the whole run (CoreMark's own timing runs,
     // plus a little start-up and printing).
@@ -120,7 +120,7 @@ int main(int argc, char** argv) {
     const uint64_t taken = top.br_fwd_taken + top.br_bwd_taken;
     const uint64_t branches = taken + top.br_fwd_not + top.br_bwd_not;
     const uint64_t lost_redirect = 3 * (top.mispredicts + top.jalr_count);
-    const uint64_t instructions = top.cycles - lost_redirect - top.load_use_stalls;
+    const uint64_t instructions = top.cycles - lost_redirect - top.load_use_stalls - top.div_stalls;
     auto pct = [&](uint64_t n) { return 100.0 * static_cast<double>(n) / total; };
     auto row = [&](const char* what, uint64_t n) {
         std::printf("  %-34s %12llu  %5.1f%%\n", what, static_cast<unsigned long long>(n), pct(n));
@@ -130,6 +130,7 @@ int main(int argc, char** argv) {
     row("mispredicted branches: 3 cycles each", 3 * top.mispredicts);
     row("jalr: 3 cycles each", 3 * top.jalr_count);
     row("load-use stalls: 1 cycle each", top.load_use_stalls);
+    row("divides: 33 stall cycles each", top.div_stalls);
     std::printf("CPI: %.3f\n", total / static_cast<double>(instructions));
     std::printf("Branches: %llu, %.1f%% taken, %.1f%% predicted right - forward %llu taken / %llu not, "
                 "backward %llu taken / %llu not\n",

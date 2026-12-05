@@ -4,7 +4,7 @@
 
 Usage: arch_test_diff.py <elf> <dut_signature>
 
-Runs `spike --isa=rv32i +signature=<tmp> +signature-granularity=4` on the
+Runs `spike --isa=rv32im +signature=<tmp> +signature-granularity=4` on the
 same ELF sim/sim_main.cpp's SIM_SIG dump came from (see
 tests/env/model_test.h and tests/env/arch_test_link.ld), then compares the
 two signature files word by word. Both are already in the same format - one
@@ -20,7 +20,7 @@ import sys
 import tempfile
 
 SPIKE = os.environ.get("SPIKE_BIN", "spike")
-SPIKE_ISA = "rv32i"
+SPIKE_ISA = "rv32im"
 SPIKE_MEM = "0x80000000:0x10000"  # must cover tests/env/arch_test_link.ld's IMEM+DMEM span
 # arch-test programs don't use HTIF tohost/fromhost (see tests/env/model_test.h),
 # so Spike never sees an exit condition on its own - cap it generously instead.

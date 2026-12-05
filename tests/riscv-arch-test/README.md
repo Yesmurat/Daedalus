@@ -1,4 +1,4 @@
-# Vendored riscv-arch-test (rv32i_m/I)
+# Vendored riscv-arch-test (rv32i_m/I, rv32i_m/M)
 
 The `riscv-test-suite/` contents here are files copied unmodified from
 [riscv-non-isa/riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test)
@@ -37,11 +37,13 @@ tests here use only `TEST_CASE_1` with no per-test variability to resolve
 instead of pulling in RISCOF for what would otherwise be a single
 always-true condition.
 
-## Scope: `rv32i_m/I` only, and not even all of it
+## Scope: `rv32i_m/I` (not all of it) and `rv32i_m/M`
 
-Only the base integer suite is vendored - no `M`/`A`/`F`/`D`/`C` extensions,
-and no `rv32i_m/privilege` (needs CSR/trap support this core doesn't have,
-same reasoning as `tests/riscv-tests/README.md`'s exclusions).
+The base integer suite and the M extension's (all eight tests: `mul-01`
+... `remu-01`, from the same commit) are vendored - no `A`/`F`/`D`/`C`
+extensions, and no `rv32i_m/privilege` (needs CSR/trap support this core
+doesn't have, same reasoning as `tests/riscv-tests/README.md`'s
+exclusions). The M tests use only `TEST_CASE_1` too.
 
 Within `rv32i_m/I`, seven tests are left out entirely:
 **`beq`, `bge`, `bgeu`, `blt`, `bltu`, `bne`, `jal`**. These

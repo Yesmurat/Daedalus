@@ -4,7 +4,7 @@
 #                 per MHz and at CLK_HZ
 #
 # The SoC is soc/soc.sv as on the iCEBreaker, but with larger memories
-# (CoreMark's ~13 KB of code doesn't fit the board's block RAM) and clocked
+# (CoreMark's ~12 KB of code doesn't fit the board's block RAM) and clocked
 # at the board's rate. The memories are the same single-cycle synchronous
 # RAMs either way, so the cycle count - and the score per MHz - is what the
 # core would do on the board.
@@ -17,7 +17,7 @@ ROOT  := ..
 
 # The SoC's configuration: the iCEBreaker build's clock and baud, larger
 # memories. DMEM_ORIGIN, where data starts, must match link.ld.
-CLK_HZ      := 17250000
+CLK_HZ      := 16875000
 BAUD        := 115200
 IMEM_DEPTH  := 8192
 DMEM_DEPTH  := 4096
@@ -30,7 +30,7 @@ SOURCES      := bench_top.sv $(wildcard $(ROOT)/soc/*.sv) $(CORE_SOURCES)
 # ITERATIONS=0 lets CoreMark pick the count itself, enough for the 10 s
 # (simulated) it requires of a valid run.
 CM_OPT     := -O2
-CM_CFLAGS  := -march=rv32i -mabi=ilp32 $(CM_OPT) -ffreestanding -nostdlib -nostartfiles
+CM_CFLAGS  := -march=rv32im -mabi=ilp32 $(CM_OPT) -ffreestanding -nostdlib -nostartfiles
 CM_DEFINES := -DITERATIONS=0 -DFLAGS_STR='"$(CM_OPT)"'
 CM_SOURCES := $(ROOT)/soc/sw/crt0.S $(wildcard coremark/*.c) $(wildcard port/*.c)
 CM_DEPS    := $(CM_SOURCES) $(wildcard coremark/*.h port/*.h) $(ROOT)/soc/sw/soc.h link.ld Makefile

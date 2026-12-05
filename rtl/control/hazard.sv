@@ -8,10 +8,13 @@ module hazard (
     input  logic       ResultNotALUE,
     input  logic [4:0] RdM,
     input  logic       RegWriteM,
+    input  logic       DivBusyE,  // a divide in EX isn't done yet (divider.sv)
     output logic       StallF,
     output logic       StallD,
+    output logic       StallE,
     output logic       FlushD,
     output logic       FlushE,
+    output logic       FlushM,
     output logic [1:0] ForwardAD, // registered into ID/EX as ForwardAE
     output logic [1:0] ForwardBD  // registered into ID/EX as ForwardBE
 
@@ -41,8 +44,9 @@ module hazard (
 
     // Stall when the instruction in EX can't be forwarded from MEM next cycle,
     // because its result isn't the ALU's (ResultNotALUE): a load (data not
-    // back yet), lui (ImmExtW, selected in WB), or jal/jalr (PC+4, also
-    // selected in WB). MEM only forwards ALUResultM, which would be wrong
+    // back yet), a multiply or divide (its result comes out in MEM, like load
+    // data), lui (ImmExtW, selected in WB), or jal/jalr (PC+4, also selected
+    // in WB). MEM only forwards ALUResultM, which would be wrong
     // for the last two. Stalling one cycle makes the dependent instruction
     // pick the value up via the WB forward path instead. Don't narrow this
     // to loads only: with jal predicted at fetch (branch_predict.sv), the
@@ -58,9 +62,16 @@ module hazard (
     // flight: IF/ID and ID/EX are flushed here, and EXMEMregister squashes
     // the one in EX. A load-use stall raised by those wrong-path
     // instructions must not hold up the redirect, so it loses to PCSrcM.
-    assign StallF = lwStall & ~PCSrcM;
-    assign StallD = lwStall & ~PCSrcM;
+    //
+    // A divide holds in EX until the divider is done (DivBusyE): IF, ID and
+    // EX stall, and bubbles go into MEM while older instructions drain.
+    // DivBusyE is already low for a divide being squashed by PCSrcM, and
+    // the hold wins over FlushE (see IDEXregister.sv).
+    assign StallF = (lwStall | DivBusyE) & ~PCSrcM;
+    assign StallD = (lwStall | DivBusyE) & ~PCSrcM;
+    assign StallE = DivBusyE;
     assign FlushD = PCSrcM;
     assign FlushE = lwStall | PCSrcM;
+    assign FlushM = DivBusyE;
 
 endmodule

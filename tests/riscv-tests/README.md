@@ -1,4 +1,4 @@
-# Vendored riscv-tests (rv32ui)
+# Vendored riscv-tests (rv32ui, rv32um)
 
 The `isa/` contents here are unmodified files copied from
 [riscv-software-src/riscv-tests](https://github.com/riscv-software-src/riscv-tests)
@@ -7,6 +7,14 @@ see [LICENSE](LICENSE). `rv32ui/*.S` are thin wrappers that `#include` the
 matching `rv64ui/*.S` body with `RVTEST_RV64U` redefined to the 32-bit
 variant, which is how upstream shares one source between the two widths; both
 directories are needed as-is for that include path to resolve.
+
+`isa/rv32um/` - the M extension's eight tests (`mul`, `mulh`, `mulhsu`,
+`mulhu`, `div`, `divu`, `rem`, `remu`) - came later, from upstream commit
+`77a23fc344f6c89305c95d58aa4cf959f7d014b0` (December 2026), also
+unmodified. Upstream has these as standalone 32-bit sources, no `rv64um`
+wrapper needed. They use only the register-register macros, which that
+commit's `test_macros.h` shares with the one vendored here (the two differ
+only in a few load/store macros), so the original header was kept.
 
 `isa/macros/scalar/test_macros.h` (`TEST_RR_OP`, `TEST_LD_OP`,
 `TEST_BR2_OP_TAKEN`, the various `*_BYPASS` hazard variants, etc.) is

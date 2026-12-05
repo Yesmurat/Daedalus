@@ -83,6 +83,8 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     logic [2:0] funct3;
     logic       jumpRegD;
+    logic       MulD, DivD;
+    logic       StallE, FlushM, DivBusyE;
 
     controller c (
 
@@ -100,7 +102,9 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .ImmSrcD     ( ImmSrcD       ),
         .SrcAsrcD    ( SrcAsrcD      ),
         .funct3D     ( funct3        ),
-        .jumpRegD    ( jumpRegD      )
+        .jumpRegD    ( jumpRegD      ),
+        .MulD        ( MulD          ),
+        .DivD        ( DivD          )
 
     );
 
@@ -121,12 +125,16 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .SrcAsrcD        ( SrcAsrcD        ),
         .funct3D         ( funct3          ),
         .jumpRegD        ( jumpRegD        ),
+        .MulD            ( MulD            ),
+        .DivD            ( DivD            ),
 
         // Inputs from the hazard unit
         .StallF          ( StallF          ),
         .StallD          ( StallD          ),
+        .StallE          ( StallE          ),
         .FlushD          ( FlushD          ),
         .FlushE          ( FlushE          ),
+        .FlushM          ( FlushM          ),
         .ForwardAD       ( ForwardAD       ),
         .ForwardBD       ( ForwardBD       ),
 
@@ -152,6 +160,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RegWriteE       ( RegWriteE       ),
         .PCSrcM          ( PCSrcM          ),
         .ResultNotALUE   ( ResultNotALUE   ),
+        .DivBusyE        ( DivBusyE        ),
         .RegWriteM       ( RegWriteM       ),
         .RegWriteW       ( RegWriteW       ),
         .RdE             ( RdE             ),
@@ -193,11 +202,14 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .ResultNotALUE   ( ResultNotALUE   ),
         .RdM             ( RdM             ),
         .RegWriteM       ( RegWriteM       ),
+        .DivBusyE        ( DivBusyE        ),
 
         .StallF          ( StallF          ),
         .StallD          ( StallD          ),
+        .StallE          ( StallE          ),
         .FlushD          ( FlushD          ),
         .FlushE          ( FlushE          ),
+        .FlushM          ( FlushM          ),
         .ForwardAD       ( ForwardAD       ),
         .ForwardBD       ( ForwardBD       )
 

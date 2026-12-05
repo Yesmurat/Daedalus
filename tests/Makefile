@@ -1,6 +1,6 @@
 RISCV_PREFIX ?= riscv64-unknown-elf-
 CC           := $(RISCV_PREFIX)gcc
-ARCH         := -march=rv32i -mabi=ilp32
+ARCH         := -march=rv32im -mabi=ilp32
 ENV_DIR      := env
 LDSCRIPT     := $(ENV_DIR)/link.ld
 RVTEST_DIR   := riscv-tests/isa
@@ -8,22 +8,24 @@ MACROS_DIR   := $(RVTEST_DIR)/macros/scalar
 
 BUILD_DIR := build
 
-# Vendored rv32ui (official riscv-tests base integer suite) files under
-# riscv-tests/isa/rv32ui/ define the test list; see that directory's
-# provenance note for which upstream tests were left out and why.
-TESTS := $(basename $(notdir $(wildcard $(RVTEST_DIR)/rv32ui/*.S)))
+# Vendored rv32ui (official riscv-tests base integer suite) and rv32um (M
+# extension) files under riscv-tests/isa/ define the test list; see
+# riscv-tests/README.md for provenance and which upstream tests were left out
+# and why.
+TESTS := $(basename $(notdir $(wildcard $(RVTEST_DIR)/rv32ui/*.S $(RVTEST_DIR)/rv32um/*.S)))
 
-# riscv-arch-test (old-framework-3.x, rv32i_m/I only - see
+# riscv-arch-test (old-framework-3.x, rv32i_m/I and M - see
 # tests/riscv-arch-test/README.md) builds into its own directory with its own
 # env/flags, kept out of the default `all` since spike-check-style targets
 # don't need it; see the arch-test-check target in the root Makefile.
 ARCH_TEST_SRC_DIR := riscv-arch-test/riscv-test-suite/rv32i_m/I/src
+ARCH_TEST_M_DIR   := riscv-arch-test/riscv-test-suite/rv32i_m/M/src
 ARCH_TEST_ENV_DIR := riscv-arch-test/riscv-test-suite/env
 ARCH_BUILD_DIR    := build-arch
 ARCH_LDSCRIPT     := $(ENV_DIR)/arch_test_link.ld
 ARCH_DMEM_ORIGIN  := 80008000 # must match arch_test_link.ld's DMEM origin
 
-ARCH_TESTS := $(basename $(notdir $(wildcard $(ARCH_TEST_SRC_DIR)/*.S)))
+ARCH_TESTS := $(basename $(notdir $(wildcard $(ARCH_TEST_SRC_DIR)/*.S $(ARCH_TEST_M_DIR)/*.S)))
 
 .PHONY: all clean arch-tests
 .SECONDARY: # keep intermediate .elf files around for objdump inspection
@@ -42,16 +44,24 @@ $(BUILD_DIR)/%.elf: $(RVTEST_DIR)/rv32ui/%.S $(ENV_DIR)/riscv_test.h $(LDSCRIPT)
 	$(CC) $(ARCH) -nostdlib -nostartfiles -I$(ENV_DIR) -I$(MACROS_DIR) \
 		-T$(LDSCRIPT) -o $@ $<
 
+$(BUILD_DIR)/%.elf: $(RVTEST_DIR)/rv32um/%.S $(ENV_DIR)/riscv_test.h $(LDSCRIPT) | $(BUILD_DIR)
+	$(CC) $(ARCH) -nostdlib -nostartfiles -I$(ENV_DIR) -I$(MACROS_DIR) \
+		-T$(LDSCRIPT) -o $@ $<
+
 
 # -DTEST_CASE_1: normally supplied per-test by RISCOF, which parses the
 # check/def clauses in each test's RVTEST_CASE(...) comment string against a
 # DUT capability YAML and passes back whichever TEST_CASE_N macros apply -
 # RVTEST_CASE itself is a no-op assembler macro, so skipping this silently
-# compiles the guarded #ifdef TEST_CASE_1 test body out entirely. All 31
-# vendored rv32i_m/I tests use only TEST_CASE_1 (no per-test variability to
+# compiles the guarded #ifdef TEST_CASE_1 test body out entirely. All 39
+# vendored rv32i_m/I and M tests use only TEST_CASE_1 (no per-test variability to
 # resolve), so it's safe to just always define it here instead of pulling in
 # RISCOF for what would otherwise be a single always-true condition.
 $(ARCH_BUILD_DIR)/%.elf: $(ARCH_TEST_SRC_DIR)/%.S $(ENV_DIR)/model_test.h $(ARCH_LDSCRIPT) | $(ARCH_BUILD_DIR)
+	$(CC) $(ARCH) -DXLEN=32 -DTEST_CASE_1 -nostdlib -nostartfiles -I$(ENV_DIR) -I$(ARCH_TEST_ENV_DIR) \
+		-T$(ARCH_LDSCRIPT) -o $@ $<
+
+$(ARCH_BUILD_DIR)/%.elf: $(ARCH_TEST_M_DIR)/%.S $(ENV_DIR)/model_test.h $(ARCH_LDSCRIPT) | $(ARCH_BUILD_DIR)
 	$(CC) $(ARCH) -DXLEN=32 -DTEST_CASE_1 -nostdlib -nostartfiles -I$(ENV_DIR) -I$(ARCH_TEST_ENV_DIR) \
 		-T$(ARCH_LDSCRIPT) -o $@ $<
 

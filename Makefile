@@ -2,18 +2,18 @@
 # tests/riscv-tests/isa/rv32ui/ (see tests/Makefile for the vendoring/build
 # rules), so there's a single source of truth instead of a hand-maintained
 # list that can drift out of sync.
-TESTS := $(basename $(notdir $(wildcard tests/riscv-tests/isa/rv32ui/*.S)))
+TESTS := $(basename $(notdir $(wildcard tests/riscv-tests/isa/rv32ui/*.S tests/riscv-tests/isa/rv32um/*.S)))
 
 # Base rv32i_m/I integer suite vendored under
 # tests/riscv-arch-test/riscv-test-suite/rv32i_m/I/src/ (see
 # tests/riscv-arch-test/README.md for scope/provenance).
-ARCH_TESTS := $(basename $(notdir $(wildcard tests/riscv-arch-test/riscv-test-suite/rv32i_m/I/src/*.S)))
+ARCH_TESTS := $(basename $(notdir $(wildcard tests/riscv-arch-test/riscv-test-suite/rv32i_m/I/src/*.S tests/riscv-arch-test/riscv-test-suite/rv32i_m/M/src/*.S)))
 
 SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark formal asic asic-test
+.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark formal asic asic-test mdu-test
 
 all: test
 
@@ -149,6 +149,12 @@ coremark:
 formal:
 	@$(MAKE) --no-print-directory -C formal
 
+# The M extension's multiplier and divider against a C++ model of the ISA,
+# with edge-case and random operands (see sim/mdu/). riscv-formal checks the
+# pipeline around them with stand-in arithmetic; this checks the arithmetic.
+mdu-test:
+	@$(MAKE) --no-print-directory -C sim/mdu
+
 # RTL to GDSII in SkyWater SKY130 with OpenROAD-flow-scripts, in Docker
 # (see asic/Makefile): the core as a hard macro, then riscv-tests on the
 # routed netlist. `make -C asic drc lvs` for the sign-off checks.
@@ -160,6 +166,7 @@ asic-test:
 
 clean:
 	$(MAKE) -C sim clean
+	$(MAKE) -C sim/mdu clean
 	$(MAKE) -C tests clean
 	$(MAKE) -C synth clean
 	$(MAKE) -C board/icebreaker clean

@@ -21,7 +21,7 @@ import subprocess
 import sys
 
 SPIKE = os.environ.get("SPIKE_BIN", "spike")
-SPIKE_ISA = "rv32i"
+SPIKE_ISA = "rv32im"
 SPIKE_MEM = "0x80000000:0x4000"  # must cover tests/env/link.ld's IMEM+DMEM span
 PROGRAM_BASE = 0x80000000        # spike's own boot stub lives below this
 

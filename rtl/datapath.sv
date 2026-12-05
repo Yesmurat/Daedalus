@@ -15,12 +15,16 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic        SrcAsrcD,
     input  logic [2:0]  funct3D,
     input  logic        jumpRegD,
+    input  logic        MulD,
+    input  logic        DivD,
 
     // Inputs from the hazard unit
     input  logic        StallF,
     input  logic        StallD,
+    input  logic        StallE,
     input  logic        FlushD,
     input  logic        FlushE,
+    input  logic        FlushM,
     input  logic [1:0]  ForwardAD,
     input  logic [1:0]  ForwardBD,
 
@@ -56,6 +60,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic        RegWriteE,
     output logic        PCSrcM,
     output logic        ResultNotALUE,
+    output logic        DivBusyE,
     output logic        RegWriteM,
     output logic        RegWriteW,
     output logic [4:0]  RdM,
@@ -257,11 +262,13 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [2:0] funct3E;
     logic       jumpRegE;
     logic       predTakenE;
+    logic       MulE, DivE;
 
     IDEXregister idexreg (
 
         .clk         ( clk          ),
         .clr         ( FlushE | clr ),
+        .en          ( ~StallE      ),
         .validD      ( validD       ),
 
         // ID stage control signals
@@ -275,6 +282,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .SrcAsrcD    ( SrcAsrcD     ),
         .funct3D     ( funct3D      ),
         .jumpRegD    ( jumpRegD     ),
+        .MulD        ( MulD         ),
+        .DivD        ( DivD         ),
 
         // EX stage control signals
         .RegWriteE   ( RegWriteE    ),
@@ -287,6 +296,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .SrcAsrcE    ( SrcAsrcE     ),
         .funct3E     ( funct3E      ),
         .jumpRegE    ( jumpRegE     ),
+        .MulE        ( MulE         ),
+        .DivE        ( DivE         ),
 
         // Datapath inputs & outputs
         .RD1         ( RD1          ),
@@ -395,6 +406,34 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
+    // M extension: rs1 and rs2 after forwarding go to the multiplier (two
+    // stages, EX and MEM) and the divider (iterative, holding the divide in
+    // EX while it runs). Both deliver their result in MEM - see below.
+    logic [31:0] MulResultM, DivResult;
+
+    multiplier mul (
+
+        .clk    ( clk           ),
+        .a      ( SrcAE_input1  ),
+        .b      ( WriteDataE    ),
+        .op     ( funct3E[1:0]  ),
+        .result ( MulResultM    )
+
+    );
+
+    divider div (
+
+        .clk    ( clk                     ),
+        .rst    ( clr                     ),
+        .start  ( DivE & ~PCSrcM & ~clr   ),
+        .a      ( SrcAE_input1            ),
+        .b      ( WriteDataE              ),
+        .op     ( funct3E[1:0]            ),
+        .busy   ( DivBusyE                ),
+        .result ( DivResult               )
+
+    );
+
     // Data memory access from EX (see the port list). A store in EX is
     // squashed while a redirect is under way, exactly as EXMEMregister
     // squashes it on entry to MEM, and nothing writes during reset.
@@ -409,6 +448,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [2:0]  funct3M;
 
     logic [1:0] ResultSrcM;
+    logic       MulM, DivM;
 
     logic [1:0] byteAddrM;
     assign byteAddrM = ALUResultM[1:0];
@@ -420,6 +460,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
         .clk        ( clk        ),
         .clr        ( clr        ),
+        .bubble     ( FlushM     ),
 
         // EX stage control signals
         .RegWriteE  ( RegWriteE  ),
@@ -427,6 +468,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .MemWriteE  ( MemWriteE  ),
         .funct3E    ( funct3E    ),
         .PCSrcE     ( PCSrcE     ),
+        .MulE       ( MulE       ),
+        .DivE       ( DivE       ),
 
         // MEM stage control signals
         .RegWriteM  ( RegWriteM  ),
@@ -434,6 +477,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .MemWriteM  ( MemWriteM  ),
         .funct3M    ( funct3M    ),
         .PCSrcM     ( PCSrcM     ),
+        .MulM       ( MulM       ),
+        .DivM       ( DivM       ),
 
         // Datapath inputs & outputs
         .ALUResultE ( ALUResultE ),
@@ -463,6 +508,12 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
+    // The result MEM produces (ResultSrc 01): load data, or the multiplier's
+    // or divider's result. Picked here, before MEM/WB, rather than as another
+    // input to WB's result mux, which starts the forwarding path.
+    logic [31:0] MemResultM;
+    assign MemResultM = MulM ? MulResultM : DivM ? DivResult : load_data;
+
     // ----------------------------------------------------------------
     // Register file writeback (WB) stage
     logic [31:0] ALUResultW;
@@ -485,7 +536,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
         // Datapath inputs & outputs
         .ALUResultM ( ALUResultM ),
-        .load_data  ( load_data  ),
+        .load_data  ( MemResultM ),
         .RdM        ( RdM        ),
         .ImmExtM    ( ImmExtM    ),
         .PCPlus4M   ( PCPlus4M   ),
@@ -542,7 +593,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic        is_load_E;
     logic [31:0] rvfi_pc_wdata_E, rvfi_mem_wdata_E;
 
-    assign is_load_E       = (ResultSrcE == 2'b01);
+    assign is_load_E       = (ResultSrcE == 2'b01) & ~MulE & ~DivE;
     assign rvfi_pc_wdata_E = (JumpE | (BranchE & branchTakenE)) ? PCTargetE : PCPlus4E;
 
     always_comb begin
@@ -553,19 +604,35 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         endcase
     end
 
+    // A divide's operands are read the cycle it comes into EX (the divider
+    // takes them then); by the time it leaves, the forwarding paths it took
+    // them from have moved on. So hold them from that first cycle.
+    logic        stallE_q;
+    logic [31:0] rs1_held, rs2_held, rvfi_rs1_E, rvfi_rs2_E;
+
+    assign rvfi_rs1_E = stallE_q ? rs1_held : SrcAE_input1;
+    assign rvfi_rs2_E = stallE_q ? rs2_held : WriteDataE;
+
     always_ff @(posedge clk) begin
 
-        // ID -> EX
-        rvfi_valid_E <= ~clr & validD & ~FlushE;
-        rvfi_insn_E  <= InstrD;
+        stallE_q <= StallE;
+        rs1_held <= rvfi_rs1_E;
+        rs2_held <= rvfi_rs2_E;
 
-        // EX -> MEM
-        rvfi_valid_M     <= ~clr & rvfi_valid_E & ~PCSrcM;
+        // ID -> EX (held, like ID/EX, while a divide runs)
+        if (clr) rvfi_valid_E <= 1'b0;
+        else if (!StallE) begin
+            rvfi_valid_E <= validD & ~FlushE;
+            rvfi_insn_E  <= InstrD;
+        end
+
+        // EX -> MEM (nothing moves on while a divide holds in EX)
+        rvfi_valid_M     <= ~clr & rvfi_valid_E & ~PCSrcM & ~FlushM;
         rvfi_insn_M      <= rvfi_insn_E;
         rvfi_pc_M        <= PCE;
         rvfi_pc_wdata_M  <= rvfi_pc_wdata_E;
-        rvfi_rs1_rdata_M <= SrcAE_input1;
-        rvfi_rs2_rdata_M <= WriteDataE;
+        rvfi_rs1_rdata_M <= rvfi_rs1_E;
+        rvfi_rs2_rdata_M <= rvfi_rs2_E;
         rvfi_mem_addr_M  <= (is_load_E | MemWriteE) ? {ALUResultE[31:2], 2'b00} : 32'b0;
         rvfi_mem_rmask_M <= is_load_E ? load_byte_mask(funct3E, ALUResultE[1:0]) : 4'b0;
         rvfi_mem_wmask_M <= MemWriteE ? DMemBEE : 4'b0;

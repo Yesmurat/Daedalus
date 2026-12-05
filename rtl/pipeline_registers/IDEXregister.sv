@@ -2,6 +2,7 @@ module IDEXregister (
 
     input  logic        clk,
     input  logic        clr,
+    input  logic        en,     // 0 = hold: a divide is running in EX (see hazard.sv)
     input  logic        validD, // from IFIDregister: 0 = squash the instruction in ID
 
     // ID stage control signals
@@ -15,6 +16,8 @@ module IDEXregister (
     input  logic        SrcAsrcD,
     input  logic [2:0]  funct3D,
     input  logic        jumpRegD,
+    input  logic        MulD,
+    input  logic        DivD,
 
     // EX stage control signals
     output logic        RegWriteE,
@@ -27,6 +30,8 @@ module IDEXregister (
     output logic        SrcAsrcE,
     output logic [2:0]  funct3E,
     output logic        jumpRegE,
+    output logic        MulE,
+    output logic        DivE,
 
     // Datapath inputs & outputs
     input  logic [31:0] RD1,
@@ -59,18 +64,27 @@ module IDEXregister (
     // drives the hazard unit's load-use stall). Everything else in a bubble
     // is ignored downstream, so it loads unconditionally rather than adding
     // to the flush's fan-out. The same control signals are squashed for an
-    // instruction IFIDregister has marked invalid (flushed in ID).
+    // instruction IFIDregister has marked invalid (flushed in ID). DivE is
+    // one of them: it starts the divider and stalls the pipeline.
+    //
+    // While a divide runs (en low), everything holds, the divide included -
+    // the hold wins over a flush.
     //
     // Synchronous, like every register in the core.
     always_ff @(posedge clk) begin
 
-        if (clr || !validD) begin
+        if (!en) begin
+
+            // hold
+
+        end else if (clr || !validD) begin
 
             RegWriteE  <= 1'b0;
             ResultSrcE <= 2'b0;
             MemWriteE  <= 1'b0;
             JumpE      <= 1'b0;
             BranchE    <= 1'b0;
+            DivE       <= 1'b0;
 
         end else begin
 
@@ -79,25 +93,31 @@ module IDEXregister (
             MemWriteE  <= MemWriteD;
             JumpE      <= JumpD;
             BranchE    <= BranchD;
+            DivE       <= DivD;
 
         end
 
-        ALUControlE <= ALUControlD;
-        ALUSrcE     <= ALUSrcD;
-        SrcAsrcE    <= SrcAsrcD;
-        funct3E     <= funct3D;
-        jumpRegE    <= jumpRegD;
+        if (en) begin
 
-        RD1E       <= RD1;
-        RD2E       <= RD2;
-        PCE        <= PCD;
-        ForwardAE  <= ForwardAD;
-        ForwardBE  <= ForwardBD;
-        RdE        <= RdD;
-        ImmExtE    <= ImmExtD;
-        PCPlus4E   <= PCPlus4D;
-        predTakenE <= predTakenD;
-        predCtrE   <= predCtrD;
+            ALUControlE <= ALUControlD;
+            ALUSrcE     <= ALUSrcD;
+            SrcAsrcE    <= SrcAsrcD;
+            funct3E     <= funct3D;
+            jumpRegE    <= jumpRegD;
+
+            RD1E       <= RD1;
+            RD2E       <= RD2;
+            PCE        <= PCD;
+            ForwardAE  <= ForwardAD;
+            ForwardBE  <= ForwardBD;
+            RdE        <= RdD;
+            ImmExtE    <= ImmExtD;
+            PCPlus4E   <= PCPlus4D;
+            predTakenE <= predTakenD;
+            predCtrE   <= predCtrD;
+            MulE       <= MulD;
+
+        end
 
     end
 

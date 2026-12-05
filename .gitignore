@@ -2,6 +2,8 @@
 sim/obj_dir/
 sim/obj_dir_synth/
 sim/obj_dir_rand/
+sim/mdu/obj_dir/
+sim/mdu/build.log
 
 # Yosys synthesis output
 synth/build/

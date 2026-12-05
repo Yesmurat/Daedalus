@@ -17,7 +17,7 @@ static void uart_puts(const char *s)
 
 int main(void)
 {
-    uart_puts("Hello from Daedalus - RV32I on an iCE40!\r\n");
+    uart_puts("Hello from Daedalus - RV32IM on an iCE40!\r\n");
 
     uint32_t second = CLK_HZ;
     uint32_t next   = TIMER + second;

@@ -3,6 +3,7 @@ module EXMEMregister (
 
     input  logic        clk,
     input  logic        clr,
+    input  logic        bubble,   // a divide is holding in EX: nothing enters MEM
 
     // EX stage control signals
     input  logic        RegWriteE,
@@ -10,6 +11,8 @@ module EXMEMregister (
     input  logic        MemWriteE,
     input  logic [2:0]  funct3E,
     input  logic        PCSrcE,    // redirect needed, resolved in EX
+    input  logic        MulE,      // M extension: MEM's result comes from
+    input  logic        DivE,      //   the multiplier / the divider
 
     // MEM stage control signals
     output logic        RegWriteM,
@@ -17,6 +20,8 @@ module EXMEMregister (
     output logic        MemWriteM,
     output logic [2:0]  funct3M,
     output logic        PCSrcM,    // redirect the PC to PCTargetM this cycle
+    output logic        MulM,
+    output logic        DivM,
 
     // Datapath inputs & outputs
     input  logic [31:0] ALUResultE,
@@ -44,6 +49,8 @@ module EXMEMregister (
             MemWriteM  <= 1'b0;
             funct3M    <= 3'b0;
             PCSrcM     <= 1'b0;
+            MulM       <= 1'b0;
+            DivM       <= 1'b0;
 
             ALUResultM <= 32'b0;
             WriteDataM <= 32'b0;
@@ -56,8 +63,9 @@ module EXMEMregister (
 
             // While a redirect is under way (PCSrcM), the instruction in EX
             // is on the wrong path: entering MEM it becomes a bubble - no
-            // register or memory write, and no redirect of its own.
-            if (PCSrcM) begin
+            // register or memory write, and no redirect of its own. Likewise
+            // while a divide holds in EX: it isn't moving on yet.
+            if (PCSrcM || bubble) begin
 
                 RegWriteM <= 1'b0;
                 MemWriteM <= 1'b0;
@@ -73,6 +81,8 @@ module EXMEMregister (
 
             ResultSrcM <= ResultSrcE;
             funct3M    <= funct3E;
+            MulM       <= MulE;
+            DivM       <= DivE;
 
             ALUResultM <= ALUResultE;
             WriteDataM <= WriteDataE;
