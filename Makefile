@@ -26,8 +26,8 @@ tests:
 arch-tests:
 	$(MAKE) -C tests arch-tests
 
-# Builds Spike straight from the vendored submodule (see README's "Checking
-# against Spike" section) so spike-check works right after a clone, with no
+# Builds Spike straight from the vendored submodule (see docs/verification.md,
+# "Spike") so spike-check works right after a clone, with no
 # separate system-wide install required.
 spike: $(SPIKE_BIN)
 
@@ -91,7 +91,7 @@ synth-test: synth tests
 	$(call run_riscv_tests,sim/obj_dir_synth/Vtop)
 
 # Golden-model comparison against Spike (not part of `make test` since it's
-# an optional extra dependency - see README's Spike section). Diffs each
+# an optional extra dependency - see docs/verification.md, "Spike"). Diffs each
 # test's full retirement trace (PC + register writeback) against Spike's own
 # --log-commits output for the identical binary.
 spike-check: sim tests spike

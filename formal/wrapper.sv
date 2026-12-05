@@ -69,7 +69,7 @@ module rvfi_wrapper (
     // What the core doesn't implement, ruled out.
     //
     // The spec makes these instructions trap; the core has no traps and
-    // leaves them undefined (README: misaligned accesses aren't supported),
+    // leaves them undefined (docs/architecture.md: misaligned accesses aren't supported),
     // so the checks can't hold for them. Assume software never does them:
     //
     // - a load or store to an address not aligned to its size, and
