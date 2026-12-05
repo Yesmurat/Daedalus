@@ -9,13 +9,13 @@ independent references: [riscv-tests](https://github.com/riscv-software-src/risc
 | | |
 |---|---|
 | **ISA** | RV32I |
-| **Pipeline** | 5-stage pipeline (IF / ID / EX / MEM / WB), forwarding + load-use hazard stalling, branches resolved in EX and redirected from MEM, register file in block RAM |
+| **Pipeline** | 5-stage pipeline (IF / ID / EX / MEM / WB), forwarding + load-use hazard stalling, branch prediction at fetch (static rule + per-branch 2-bit counters), mispredicts redirected from MEM, register file in block RAM |
 | **Privileged modes** | None - no CSRs, traps, or interrupts |
 | **Misaligned accesses** | Not supported |
 | **Verification** | `make test` (riscv-tests), `make rand-test` (riscv-tests from randomized initial state), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature) |
-| **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~1.6K LUT4s + 4 block RAMs), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 18.9 MHz on iCE40 UP5K, 48.8 MHz on HX8K) |
+| **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~1.8K LUT4s + 5 block RAMs), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 18.4 MHz on iCE40 UP5K, 47.3 MHz on HX8K) |
 | **FPGA build** | [iCEBreaker](#running-on-an-fpga-icebreaker) (iCE40 UP5K): a small SoC (block RAM, UART, LEDs, timer) running demo C firmware at 17.25 MHz (PLL) - `make board` (bitstream), `make board-sim`, `make board-netlist-sim` |
-| **Performance** | [CoreMark](#benchmark-coremark): 0.819 CoreMark/MHz (14.1 at the board's 17.25 MHz), CPI 1.64 - `make coremark` |
+| **Performance** | [CoreMark](#benchmark-coremark): 1.064 CoreMark/MHz (18.4 at the board's 17.25 MHz), CPI 1.26 - `make coremark` |
 | **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench, Yosys, nextpnr, IceStorm - no proprietary tools |
 
 ## Architecture
@@ -27,24 +27,34 @@ word-sized accesses.
 
 ```mermaid
 flowchart LR
-    IF["IF\nfetch + regfile read address"] --> ID["ID\ndecode + regfile data"]
+    IF["IF\nfetch + branch prediction\n+ regfile read address"] --> ID["ID\ndecode + regfile data"]
     ID --> EX["EX\nALU / branch resolve / jump target"]
     EX --> MEM["MEM\ndata memory access + PC redirect"]
     MEM --> WB["WB\nregister writeback"]
     WB -.forward.-> EX
     MEM -.forward.-> EX
-    MEM -.redirect + flush on taken branch/jump.-> IF
+    MEM -.redirect + flush on mispredict / jalr.-> IF
 ```
 
 The hazard unit forwards from MEM and WB into EX (`ForwardAE`/`ForwardBE`)
-and stalls a cycle on load-use hazards. A few things differ from the
+and stalls a cycle on load-use hazards - and likewise when an instruction
+uses the result of a `lui`, `jal` or `jalr` just ahead of it, since MEM
+forwards only ALU results. A few things differ from the
 textbook to get the clock up on an FPGA (see [Place and route](#place-and-route)):
 
 - **Forwarding selects are computed in ID** and registered into ID/EX,
   so the register-number compares are off EX's critical path.
-- **Branches and jumps resolve in EX but redirect the PC from MEM**, a
-  cycle later. A taken branch or jump costs 3 cycles instead of 2: the
-  wrong-path instructions in IF, ID and EX are flushed.
+- **Branches are predicted at fetch** (`rtl/common/branch_predict.sv`).
+  The instruction memory is addressed a cycle ahead, so the instruction in
+  IF is already there while the next fetch address is chosen: IF decodes
+  it, and a `jal`, or a branch predicted taken, sends fetch straight to its
+  target - no bubble. Branches follow a static rule (backward taken, i.e.
+  loops; forward not), corrected per branch by 256 2-bit counters in block
+  RAM. EX checks the prediction, which travels with the instruction.
+- **Mispredicts and `jalr` resolve in EX but redirect the PC from MEM**, a
+  cycle later, to the target or back to PC+4: 3 cycles, as the wrong-path
+  instructions in IF, ID and EX are flushed. (Before prediction, every
+  taken branch and jump paid this.)
 - **Flushes clear as little as possible**: a valid bit in IF/ID, and only
   the control fields of a bubble in ID/EX and EX/MEM.
 - **The register file reads synchronously**, so it maps to block RAM. It's
@@ -281,13 +291,14 @@ With Yosys 0.33 (what Ubuntu 24.04 and CI ship):
 
 | | iCE40 | Generic |
 |---|---|---|
-| Logic | 1636 `SB_LUT4` + 185 `SB_CARRY` | 5365 gates (2876 of them `$_MUX_`) |
-| Flip-flops | 697 | 1751 |
-| Block RAM | 4 `SB_RAM40_4K` (the register file) | - |
+| Logic | 1762 `SB_LUT4` + 215 `SB_CARRY` | 6819 gates (3456 of them `$_MUX_`) |
+| Flip-flops | 728 | 2282 |
+| Block RAM | 5 `SB_RAM40_4K` (the register file, the branch predictor's counters) | - |
 
 The generic flow has no RAM to map to, so there the register file shows up
-as 1024 of those flip-flops; on iCE40 it's four block RAMs (two per read
-port).
+as 1024 of those flip-flops and the predictor's counters as 512; on iCE40
+the register file is four block RAMs (two per read port) and the counters
+one.
 
 The flow fails outright, rather than just logging, on combinational loops,
 multiple or missing drivers, or an inferred latch.
@@ -323,13 +334,14 @@ With nextpnr 0.6 and Yosys 0.33 (Ubuntu 24.04 / CI), seed 1:
 
 | | UP5K (`sg48`) | HX8K (`ct256`) |
 |---|---|---|
-| Fmax | 18.9 MHz | 48.8 MHz |
-| Logic cells | 2456 / 5280 (47%) | 2456 / 7680 (32%) |
-| Block RAM | 4 / 30 | 4 / 32 |
-| Critical path | 52.9 ns, 57% routing | 20.5 ns, 57% routing |
+| Fmax | 18.4 MHz | 47.3 MHz |
+| Logic cells | 2493 / 5280 (47%) | 2493 / 7680 (32%) |
+| Block RAM | 5 / 30 | 5 / 32 |
+| Critical path | 54.5 ns, 57% routing | 21.1 ns, 60% routing |
 
-The critical path is the ALU itself: the WB result through the forwarding
-and operand muxes into the ALU and on to EX/MEM. Logic-cell counts include
+The critical path is EX: the WB result through the forwarding and operand
+muxes into the ALU and on to EX/MEM (UP5K), or into the branch compare and
+on to the redirect target it selects (HX8K). Logic-cell counts include
 about 350 flip-flops of harness.
 
 It started at 15.7 MHz (UP5K) and 41.2 MHz (HX8K), limited by branch
@@ -348,6 +360,8 @@ seeds 1-3 after each:
 | Register file in block RAM | 19.4 | 48.3 | 2175 | same |
 | Redirect from MEM | 21.0 | 54.1 | 2185 | 14862 (+3.7%) |
 | Memories addressed a cycle ahead | 18.9 | 49.1 | 2456 | same |
+| Branch prediction at fetch (static) | 18.3 | 46.8 | 2572 | 14774 (-0.6%) |
+| Per-branch counters | 18.1 | 47.4 | 2493 | same |
 
 Only the redirect costs cycles - one more per taken branch or jump, +3.7%
 over riscv-tests (up to +12% on the jump-heavy `jalr` test). Net of that,
@@ -357,6 +371,13 @@ change costs about 10%: the ALU result on the critical path now also
 addresses data memory. That's the price of memories that are real block
 RAM. (The board build clocks it at 17.25 MHz - see
 [below](#running-on-an-fpga-icebreaker).)
+
+Branch prediction is about cycles, not Fmax - riscv-tests are too short to
+show it, but it takes CoreMark from 0.819 to 1.064 CoreMark/MHz (+30%; see
+[Benchmark](#benchmark-coremark)) for 2-4% of Fmax. Over 8 seeds the
+medians are UP5K 18.9 -> 18.2 MHz and HX8K 48.9 -> 47.8 MHz, so throughput
+is up about 25%. The counters cost no measurable Fmax over the static rule
+alone.
 
 Fmax moves by roughly ±5% with the placer's seed, so the flow pins one
 (`PNR_SEED`, default 1) - the same sources give the same numbers every run,
@@ -425,10 +446,10 @@ The PLL settings live in `board/icebreaker/icebreaker_top.sv` (from
 `icepll`). nextpnr derives the clock it must meet from them, given the
 12 MHz input in `icebreaker.pcf`, so the build fails if the design can't
 make the clock it's actually given. With nextpnr 0.6, seed 1, it makes
-17.7 MHz, using 2243 of 5280 logic cells (42%) and 20 of 30 block RAMs (4
-for the register file, 8 each for the memories). The critical path is the
-ALU result addressing data memory, and picking which of its four block-RAM
-banks to read.
+18.4 MHz, using 2361 of 5280 logic cells (45%) and 21 of 30 block RAMs (4
+for the register file, 1 for the branch predictor, 8 each for the
+memories). The critical path is the ALU result addressing data memory, and
+picking which of its four block-RAM banks to write.
 
 The SoC first ran at the board's plain 12 MHz, with an Fmax of 15.5 MHz.
 Its critical path ran on past the ALU result: deciding from the address's
@@ -467,9 +488,9 @@ SoC in Verilator (~40 s):
 ```
 Correct operation validated. See README.md for run and reporting rules.
 
-PASS: 200 iterations in 244204879 cycles
-CoreMark/MHz: 0.819
-CoreMark:     14.13 at 17.25 MHz
+PASS: 300 iterations in 281959171 cycles
+CoreMark/MHz: 1.064
+CoreMark:     18.35 at 17.25 MHz
 ```
 
 It's the iCEBreaker build's SoC, clocked at the same 17.25 MHz but with
@@ -494,15 +515,32 @@ whole run down:
 
 | Cycles went to | Share |
 |---|---|
-| instructions (1 cycle each) | 61.1% |
-| taken branches (3 cycles each) | 31.0% |
-| `jal` (3 cycles each) | 3.4% |
-| `jalr` (3 cycles each) | 2.8% |
-| load-use stalls (1 cycle each) | 1.7% |
+| instructions (1 cycle each) | 79.4% |
+| mispredicted branches (3 cycles each) | 14.7% |
+| `jalr` (3 cycles each) | 3.7% |
+| load-use stalls (1 cycle each) | 2.2% |
 
-CPI 1.64. A taken branch or a jump redirects fetch from MEM, throwing away
-the 3 instructions fetched behind it, and 62% of branches are taken -
-backward ones (loops) 85% of the time, forward ones 36%.
+CPI 1.26, with 77% of branches predicted right. Each step of branch
+prediction was measured this way:
+
+| | CoreMark/MHz | CPI | Branches predicted right |
+|---|---|---|---|
+| No prediction: every taken branch and jump redirected from MEM | 0.819 | 1.64 | - (62% taken) |
+| Static rule at fetch: backward taken, forward not, `jal` taken | 1.049 | 1.28 | 75.1% |
+| + per-branch 2-bit counters | 1.064 | 1.26 | 77.4% |
+
+Without prediction, taken branches alone took 31% of the cycles. The
+static rule fits CoreMark well: backward branches are taken 85% of the
+time. The counters add little here, and profiling mispredicts per branch
+says why: 90% of what's left are two branches in libgcc's `__mulsi3`, the
+software multiply. One ends the loop (mispredicted once per call); the
+other tests a bit of the multiplier on every iteration - data, not a
+pattern, so no predictor can learn it. On the rest of the code the
+counters remove about 40% of the static rule's mispredicts.
+
+`__mulsi3` is most of the run, in fact: about 30 million iterations of its
+loop of up to 6 instructions. Hardware multiply (the M extension) is the
+next big step for this benchmark, not a better predictor.
 
 ## Background
 
