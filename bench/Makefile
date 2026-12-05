@@ -1,0 +1,62 @@
+# CoreMark on the SoC, in Verilator.
+#
+#   make          build and run it: prints CoreMark's report, then the score
+#                 per MHz and at CLK_HZ
+#
+# The SoC is soc/soc.sv as on the iCEBreaker, but with larger memories
+# (CoreMark's ~13 KB of code doesn't fit the board's block RAM) and clocked
+# at the board's rate. The memories are the same single-cycle synchronous
+# RAMs either way, so the cycle count - and the score per MHz - is what the
+# core would do on the board.
+
+VERILATOR    ?= verilator
+RISCV_PREFIX ?= riscv64-unknown-elf-
+
+BUILD := build
+ROOT  := ..
+
+# The SoC's configuration: the iCEBreaker build's clock and baud, larger
+# memories. DMEM_ORIGIN, where data starts, must match link.ld.
+CLK_HZ      := 17250000
+BAUD        := 115200
+IMEM_DEPTH  := 8192
+DMEM_DEPTH  := 4096
+DMEM_ORIGIN := 80010010
+
+CORE_SOURCES := $(filter-out $(ROOT)/rtl/top.sv,$(wildcard $(ROOT)/rtl/*.sv $(ROOT)/rtl/*/*.sv))
+SOURCES      := bench_top.sv $(wildcard $(ROOT)/soc/*.sv) $(CORE_SOURCES)
+
+# CoreMark: upstream's sources (coremark/, unmodified) and our port (port/).
+# ITERATIONS=0 lets CoreMark pick the count itself, enough for the 10 s
+# (simulated) it requires of a valid run.
+CM_OPT     := -O2
+CM_CFLAGS  := -march=rv32i -mabi=ilp32 $(CM_OPT) -ffreestanding -nostdlib -nostartfiles
+CM_DEFINES := -DITERATIONS=0 -DFLAGS_STR='"$(CM_OPT)"'
+CM_SOURCES := $(ROOT)/soc/sw/crt0.S $(wildcard coremark/*.c) $(wildcard port/*.c)
+CM_DEPS    := $(CM_SOURCES) $(wildcard coremark/*.h port/*.h) $(ROOT)/soc/sw/soc.h link.ld Makefile
+
+.PHONY: all clean
+
+all: $(BUILD)/sim/Vbench_top $(BUILD)/imem.hex
+	@$(BUILD)/sim/Vbench_top
+
+$(BUILD):
+	@mkdir -p $(BUILD)
+
+$(BUILD)/coremark.elf: $(CM_DEPS) | $(BUILD)
+	@$(RISCV_PREFIX)gcc $(CM_CFLAGS) $(CM_DEFINES) -Icoremark -Iport -I$(ROOT)/soc/sw \
+		-T link.ld -o $@ $(CM_SOURCES) -lgcc
+
+$(BUILD)/imem.hex: $(BUILD)/coremark.elf
+	@python3 $(ROOT)/scripts/elf2hex.py $< $(BUILD)/imem.hex $(BUILD)/dmem.hex $(DMEM_ORIGIN)
+
+$(BUILD)/sim/Vbench_top: $(SOURCES) sim_main.cpp Makefile | $(BUILD)
+	@$(VERILATOR) --cc --exe --build -O3 -Wall -Wno-UNUSEDSIGNAL --top-module bench_top \
+		-GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GIMEM_DEPTH=$(IMEM_DEPTH) -GDMEM_DEPTH=$(DMEM_DEPTH) \
+		-GIMEM_INIT='"$(BUILD)/imem.hex"' -GDMEM_INIT='"$(BUILD)/dmem.hex"' \
+		-CFLAGS "-O2 -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD)" -Mdir $(BUILD)/sim \
+		$(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vbench_top > $(BUILD)/sim.log 2>&1 \
+		|| { tail -n 20 $(BUILD)/sim.log; exit 1; }
+
+clean:
+	rm -rf $(BUILD)

@@ -13,7 +13,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim
+.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark
 
 all: test
 
@@ -137,8 +137,14 @@ board-sim:
 board-netlist-sim:
 	@$(MAKE) --no-print-directory -C board/icebreaker netlist-sim
 
+# CoreMark on the SoC, simulated (see bench/Makefile): the score per MHz,
+# and where the cycles go.
+coremark:
+	@$(MAKE) --no-print-directory -C bench
+
 clean:
 	$(MAKE) -C sim clean
 	$(MAKE) -C tests clean
 	$(MAKE) -C synth clean
 	$(MAKE) -C board/icebreaker clean
+	$(MAKE) -C bench clean

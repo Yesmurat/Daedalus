@@ -36,15 +36,23 @@ jobs:
       - name: Simulate the iCEBreaker build (synthesized iCE40 netlist)
         run: make board-netlist-sim
 
+      - name: Run CoreMark on the SoC (simulated)
+        shell: bash
+        run: mkdir -p bench/build && make coremark | tee bench/build/coremark.log
+
       - name: Upload the iCEBreaker bitstream
         uses: actions/upload-artifact@v4
         with:
           name: icebreaker-bitstream
           path: board/icebreaker/build/icebreaker.bin
 
-      - name: Report synthesis area and Fmax
+      - name: Report CoreMark, synthesis area and Fmax
         run: |
           {
+            echo '## CoreMark (simulated, SoC at 17.25 MHz)'
+            echo '```'
+            sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark.log
+            echo '```'
             echo '## iCEBreaker build (SoC + demo firmware, 17.25 MHz via the PLL)'
             echo '```'
             cat board/icebreaker/build/icebreaker.stat

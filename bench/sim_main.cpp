@@ -1,0 +1,148 @@
+// Verilator testbench for CoreMark on the SoC (soc/soc.sv, with larger
+// memories than the iCEBreaker build - see bench/Makefile), wrapped in
+// bench_top.sv for its cycle counters.
+//
+// Holds reset for a few cycles, then plays the host on the UART: decodes the
+// TX line (8N1) and prints what arrives. Stops when CoreMark prints its
+// verdict, then works out the score from the tick (= clock cycle) and
+// iteration counts it printed - exactly, where CoreMark itself (built
+// without floating point) only prints whole iterations per second - and
+// breaks the run's cycles down by where they went.
+//
+// Exits non-zero unless CoreMark validated its results. +MAX_SECONDS=<s>
+// (simulated, default 60) bounds the run.
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <verilated.h>
+#include "Vbench_top.h"
+
+// From the Makefile (-D): the clock rate the SoC is built for, and its baud.
+#ifndef CLK_HZ
+#error "build with -DCLK_HZ=<clock in Hz> (see the Makefile)"
+#endif
+#ifndef BAUD
+#error "build with -DBAUD=<baud rate> (see the Makefile)"
+#endif
+static constexpr uint64_t CLKS_PER_BIT = (CLK_HZ + BAUD / 2) / BAUD;
+
+// The value after "<label> : " on a line of CoreMark's output, or -1.
+static long long field(const std::string& out, const char* label) {
+    size_t at = out.find(label);
+    if (at == std::string::npos) return -1;
+    at = out.find(':', at);
+    if (at == std::string::npos) return -1;
+    return std::strtoll(out.c_str() + at + 1, nullptr, 10);
+}
+
+int main(int argc, char** argv) {
+    VerilatedContext contextp;
+    contextp.commandArgs(argc, argv);
+
+    double max_seconds = 60;
+    std::string arg = contextp.commandArgsPlusMatch("MAX_SECONDS=");
+    if (arg.size() > strlen("+MAX_SECONDS=")) max_seconds = atof(arg.c_str() + strlen("+MAX_SECONDS="));
+    const uint64_t max_cycles = static_cast<uint64_t>(max_seconds * CLK_HZ);
+
+    Vbench_top top{&contextp};
+
+    top.clk = 0;
+    top.rst = 1;
+    top.eval();
+
+    std::string out;  // everything received
+    bool in_frame = false, done = false;
+    uint64_t frame_start = 0, cycle;
+    unsigned bit_index = 0, byte = 0;
+    int prev_tx = 1;
+
+    for (cycle = 0; cycle < max_cycles && !done; cycle++) {
+        if (cycle == 8) top.rst = 0;
+        top.clk = 1;
+        top.eval();
+        top.clk = 0;
+        top.eval();
+
+        // UART receiver: on a falling edge from idle, sample each bit in the
+        // middle of its period.
+        int tx = top.uart_tx_o;
+        if (!in_frame) {
+            if (prev_tx == 1 && tx == 0) {
+                in_frame = true;
+                frame_start = cycle;
+                bit_index = 0;
+                byte = 0;
+            }
+        } else if (cycle == frame_start + CLKS_PER_BIT * (2 * bit_index + 3) / 2) {
+            if (bit_index < 8) {
+                byte |= static_cast<unsigned>(tx) << bit_index++;
+            } else {
+                if (tx != 1) std::printf("[uart] framing error (no stop bit)\n");
+                out += static_cast<char>(byte);
+                std::putchar(static_cast<int>(byte));
+                std::fflush(stdout);
+                in_frame = false;
+                // CoreMark's last line is its verdict.
+                if (byte == '\n' && (out.find("Correct operation validated") != std::string::npos ||
+                                     out.find("Errors detected") != std::string::npos ||
+                                     out.find("Cannot validate") != std::string::npos))
+                    done = true;
+            }
+        }
+        prev_tx = tx;
+    }
+
+    top.final();
+
+    if (!done) {
+        std::printf("\nFAIL: no verdict from CoreMark within %.0f s (%llu cycles)\n", max_seconds,
+                    static_cast<unsigned long long>(cycle));
+        return 1;
+    }
+
+    bool valid = out.find("Correct operation validated") != std::string::npos;
+    long long ticks = field(out, "Total ticks");
+    long long iterations = field(out, "Iterations       ");
+    if (ticks <= 0 || iterations <= 0) {
+        std::printf("\nFAIL: couldn't read CoreMark's tick and iteration counts\n");
+        return 1;
+    }
+
+    const double per_mhz = static_cast<double>(iterations) * 1e6 / static_cast<double>(ticks);
+    std::printf("\n%s: %lld iterations in %lld cycles\n", valid ? "PASS" : "FAIL", iterations, ticks);
+    std::printf("CoreMark/MHz: %.3f\n", per_mhz);
+    std::printf("CoreMark:     %.2f at %.2f MHz\n", per_mhz * CLK_HZ / 1e6, CLK_HZ / 1e6);
+
+    // Where the cycles went, over the whole run (CoreMark's own timing runs,
+    // plus a little start-up and printing).
+    const double total = static_cast<double>(top.cycles);
+    const uint64_t taken = top.br_fwd_taken + top.br_bwd_taken;
+    const uint64_t jumps = top.jal_count + top.jalr_count;
+    const uint64_t branches = taken + top.br_fwd_not + top.br_bwd_not;
+    const uint64_t lost_redirect = 3 * (taken + jumps);
+    const uint64_t instructions = top.cycles - lost_redirect - top.load_use_stalls;
+    auto pct = [&](uint64_t n) { return 100.0 * static_cast<double>(n) / total; };
+    auto row = [&](const char* what, uint64_t n) {
+        std::printf("  %-34s %12llu  %5.1f%%\n", what, static_cast<unsigned long long>(n), pct(n));
+    };
+    std::printf("\nCycles, whole run:                   %12llu\n", static_cast<unsigned long long>(top.cycles));
+    row("instructions (1 cycle each)", instructions);
+    row("taken branches: 3 cycles each", 3 * taken);
+    row("jal: 3 cycles each", 3 * top.jal_count);
+    row("jalr: 3 cycles each", 3 * top.jalr_count);
+    row("load-use stalls: 1 cycle each", top.load_use_stalls);
+    std::printf("CPI: %.3f\n", total / static_cast<double>(instructions));
+    std::printf("Branches: %llu, %.1f%% taken - forward %llu taken / %llu not, "
+                "backward %llu taken / %llu not\n",
+                static_cast<unsigned long long>(branches), 100.0 * taken / branches,
+                static_cast<unsigned long long>(top.br_fwd_taken), static_cast<unsigned long long>(top.br_fwd_not),
+                static_cast<unsigned long long>(top.br_bwd_taken), static_cast<unsigned long long>(top.br_bwd_not));
+    if (top.redirects != taken + jumps) {
+        std::printf("FAIL: counted %llu redirects, but %llu taken branches + jumps\n",
+                    static_cast<unsigned long long>(top.redirects),
+                    static_cast<unsigned long long>(taken + jumps));
+        return 1;
+    }
+    return valid ? 0 : 1;
+}

@@ -15,6 +15,7 @@ independent references: [riscv-tests](https://github.com/riscv-software-src/risc
 | **Verification** | `make test` (riscv-tests), `make rand-test` (riscv-tests from randomized initial state), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature) |
 | **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~1.6K LUT4s + 4 block RAMs), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 18.9 MHz on iCE40 UP5K, 48.8 MHz on HX8K) |
 | **FPGA build** | [iCEBreaker](#running-on-an-fpga-icebreaker) (iCE40 UP5K): a small SoC (block RAM, UART, LEDs, timer) running demo C firmware at 17.25 MHz (PLL) - `make board` (bitstream), `make board-sim`, `make board-netlist-sim` |
+| **Performance** | [CoreMark](#benchmark-coremark): 0.819 CoreMark/MHz (14.1 at the board's 17.25 MHz), CPI 1.64 - `make coremark` |
 | **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench, Yosys, nextpnr, IceStorm - no proprietary tools |
 
 ## Architecture
@@ -74,6 +75,10 @@ soc/                        SoC around the core: memories, UART, LEDs, timer
     - sw/                   demo firmware (C) and its startup code/linker script
 
 board/icebreaker/           iCEBreaker top, pins, board simulation, bitstream build
+
+bench/                      CoreMark on the SoC, simulated, with cycle counters
+    - coremark/             CoreMark's sources (Apache-2.0)
+    - port/                 its port to the SoC
 
 tests/
     - riscv-tests/          official riscv-tests rv32ui sources (BSD-3-Clause)
@@ -453,6 +458,51 @@ open the serial port at 115200 baud. CI builds the bitstream on every push
 and uploads it as the `icebreaker-bitstream` artifact. It hasn't been run on
 real hardware yet - everything above is simulation and nextpnr's timing
 analysis.
+
+## Benchmark (CoreMark)
+
+`make coremark` runs [CoreMark](https://github.com/eembc/coremark) on the
+SoC in Verilator (~40 s):
+
+```
+Correct operation validated. See README.md for run and reporting rules.
+
+PASS: 200 iterations in 244204879 cycles
+CoreMark/MHz: 0.819
+CoreMark:     14.13 at 17.25 MHz
+```
+
+It's the iCEBreaker build's SoC, clocked at the same 17.25 MHz but with
+bigger memories (32 KB IMEM, 16 KB DMEM): CoreMark's 13 KB of code doesn't
+fit the UP5K's block RAM. The memories are the same single-cycle RAM
+either way, so the cycle count is what the core would do on the board.
+CoreMark itself is unmodified (`bench/coremark/`); the port (`bench/port/`)
+times it with the SoC's cycle timer and prints through its UART. It's built
+with GCC 13 at `-O2`, and runs the 10 s (simulated) CoreMark requires for a
+valid result, iteration count chosen by CoreMark itself. CoreMark is
+printed with whole numbers only - formatting floating point would need
+libm, which the bare-metal toolchain lacks - so the testbench works out the
+exact score from the cycle and iteration counts it reports.
+
+RV32I has no multiply instruction, so every multiply is a call to libgcc's
+shift-and-add loop - CoreMark's matrix part does many. Results from cores
+with the M extension aren't comparable.
+
+The testbench also counts pipeline events (through `bench/bench_top.sv`,
+which watches the core's signals without changing it), and breaks the
+whole run down:
+
+| Cycles went to | Share |
+|---|---|
+| instructions (1 cycle each) | 61.1% |
+| taken branches (3 cycles each) | 31.0% |
+| `jal` (3 cycles each) | 3.4% |
+| `jalr` (3 cycles each) | 2.8% |
+| load-use stalls (1 cycle each) | 1.7% |
+
+CPI 1.64. A taken branch or a jump redirects fetch from MEM, throwing away
+the 3 instructions fetched behind it, and 62% of branches are taken -
+backward ones (loops) 85% of the time, forward ones 36%.
 
 ## Background
 

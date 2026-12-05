@@ -9,6 +9,9 @@ synth/build/
 # Board builds (firmware, bitstream, simulations)
 board/*/build/
 
+# CoreMark build and simulation
+bench/build/
+
 # Generated test artifacts (assembled/linked/hex-converted from tests/)
 tests/build/
 tests/build-arch/
