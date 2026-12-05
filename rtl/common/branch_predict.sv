@@ -63,8 +63,14 @@ module branch_predict #(
     // The counter table
     logic [1:0] table_mem [ENTRIES];
 
+    // Zero at configuration. Formal verification (riscv-formal) leaves it
+    // out, so the table starts with arbitrary contents there: what it
+    // predicts must never affect what the core computes - as after a reset
+    // on the board, which leaves the table as it was.
+`ifndef RISCV_FORMAL
     initial
         for (int i = 0; i < ENTRIES; i++) table_mem[i] = 2'b00;
+`endif
 
     always_ff @(posedge clk) counter <= table_mem[fetch_addr[IW+1:2]];
 

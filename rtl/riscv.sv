@@ -32,6 +32,27 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic [31:0] ResultW,
     output logic [31:0] PCPlus4W
 
+`ifdef RISCV_FORMAL
+    ,
+    // RISC-V Formal Interface, formal builds only (see datapath.sv, formal/)
+    output logic        rvfi_valid,
+    output logic [63:0] rvfi_order,
+    output logic [31:0] rvfi_insn,
+    output logic [4:0]  rvfi_rs1_addr,
+    output logic [4:0]  rvfi_rs2_addr,
+    output logic [31:0] rvfi_rs1_rdata,
+    output logic [31:0] rvfi_rs2_rdata,
+    output logic [4:0]  rvfi_rd_addr,
+    output logic [31:0] rvfi_rd_wdata,
+    output logic [31:0] rvfi_pc_rdata,
+    output logic [31:0] rvfi_pc_wdata,
+    output logic [31:0] rvfi_mem_addr,
+    output logic [3:0]  rvfi_mem_rmask,
+    output logic [3:0]  rvfi_mem_wmask,
+    output logic [31:0] rvfi_mem_rdata,
+    output logic [31:0] rvfi_mem_wdata
+`endif
+
 );
 
     // Control signals
@@ -139,6 +160,26 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
         .ResultW         ( ResultW         ),
         .PCPlus4W        ( PCPlus4W        )
+
+`ifdef RISCV_FORMAL
+        ,
+        .rvfi_valid      ( rvfi_valid      ),
+        .rvfi_order      ( rvfi_order      ),
+        .rvfi_insn       ( rvfi_insn       ),
+        .rvfi_rs1_addr   ( rvfi_rs1_addr   ),
+        .rvfi_rs2_addr   ( rvfi_rs2_addr   ),
+        .rvfi_rs1_rdata  ( rvfi_rs1_rdata  ),
+        .rvfi_rs2_rdata  ( rvfi_rs2_rdata  ),
+        .rvfi_rd_addr    ( rvfi_rd_addr    ),
+        .rvfi_rd_wdata   ( rvfi_rd_wdata   ),
+        .rvfi_pc_rdata   ( rvfi_pc_rdata   ),
+        .rvfi_pc_wdata   ( rvfi_pc_wdata   ),
+        .rvfi_mem_addr   ( rvfi_mem_addr   ),
+        .rvfi_mem_rmask  ( rvfi_mem_rmask  ),
+        .rvfi_mem_wmask  ( rvfi_mem_wmask  ),
+        .rvfi_mem_rdata  ( rvfi_mem_rdata  ),
+        .rvfi_mem_wdata  ( rvfi_mem_wdata  )
+`endif
 
     );
 

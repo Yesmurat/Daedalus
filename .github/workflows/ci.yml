@@ -13,13 +13,20 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3 yosys nextpnr-ice40 fpga-icestorm
+          sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3 python3-click yosys nextpnr-ice40 fpga-icestorm
+
+      - name: Fetch riscv-formal and SymbiYosys (submodules)
+        run: git submodule update --init --depth 1 vendor/riscv-formal vendor/sby
 
       - name: Run RV32I test suite
         run: make test
 
       - name: Run RV32I test suite from randomized initial state
         run: make rand-test
+
+      - name: Formal verification (riscv-formal)
+        shell: bash
+        run: mkdir -p formal/build && make formal | tee formal/build/summary.txt
 
       - name: Synthesize with Yosys and run the test suite on the netlist
         run: make synth-test
@@ -49,6 +56,10 @@ jobs:
       - name: Report CoreMark, synthesis area and Fmax
         run: |
           {
+            echo '## Formal verification (riscv-formal, depth 25)'
+            echo '```'
+            tail -n 1 formal/build/summary.txt
+            echo '```'
             echo '## CoreMark (simulated, SoC at 17.25 MHz)'
             echo '```'
             sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark.log

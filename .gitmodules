@@ -2,3 +2,11 @@
 	path = vendor/spike
 	url = https://github.com/riscv-software-src/riscv-isa-sim.git
 	shallow = true
+[submodule "vendor/riscv-formal"]
+	path = vendor/riscv-formal
+	url = https://github.com/YosysHQ/riscv-formal.git
+	shallow = true
+[submodule "vendor/sby"]
+	path = vendor/sby
+	url = https://github.com/YosysHQ/sby.git
+	shallow = true

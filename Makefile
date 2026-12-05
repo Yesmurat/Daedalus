@@ -13,7 +13,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark
+.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark formal
 
 all: test
 
@@ -142,9 +142,17 @@ board-netlist-sim:
 coremark:
 	@$(MAKE) --no-print-directory -C bench
 
+# Formal verification with riscv-formal (see formal/Makefile): every RV32I
+# instruction against the ISA spec, plus register, PC, ordering and
+# liveness consistency, up to a bounded depth. Needs the vendor/riscv-formal
+# and vendor/sby submodules.
+formal:
+	@$(MAKE) --no-print-directory -C formal
+
 clean:
 	$(MAKE) -C sim clean
 	$(MAKE) -C tests clean
 	$(MAKE) -C synth clean
 	$(MAKE) -C board/icebreaker clean
 	$(MAKE) -C bench clean
+	$(MAKE) -C formal clean

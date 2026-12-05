@@ -66,6 +66,28 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic [31:0] ResultW, // value written back to RdW
     output logic [31:0] PCPlus4W // PC of the retiring instr + 4
 
+`ifdef RISCV_FORMAL
+    ,
+    // RISC-V Formal Interface (riscv-formal's RVFI), formal builds only:
+    // each instruction as it retires from WB - see the end of this module.
+    output logic        rvfi_valid,
+    output logic [63:0] rvfi_order,
+    output logic [31:0] rvfi_insn,
+    output logic [4:0]  rvfi_rs1_addr,
+    output logic [4:0]  rvfi_rs2_addr,
+    output logic [31:0] rvfi_rs1_rdata,
+    output logic [31:0] rvfi_rs2_rdata,
+    output logic [4:0]  rvfi_rd_addr,
+    output logic [31:0] rvfi_rd_wdata,
+    output logic [31:0] rvfi_pc_rdata,
+    output logic [31:0] rvfi_pc_wdata,
+    output logic [31:0] rvfi_mem_addr,
+    output logic [3:0]  rvfi_mem_rmask,
+    output logic [3:0]  rvfi_mem_wmask,
+    output logic [31:0] rvfi_mem_rdata,
+    output logic [31:0] rvfi_mem_wdata
+`endif
+
 );
 
     // Which byte lanes a store writes: funct3 gives the width (sb/sh/sw),
@@ -486,5 +508,94 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .y  ( ResultW    )
 
     );
+
+`ifdef RISCV_FORMAL
+    // ----------------------------------------------------------------
+    // RVFI: a record per instruction, built up as it goes down the pipeline
+    // and reported as it leaves WB. It reports what the core actually did -
+    // the operand values after forwarding, the next PC as the core worked
+    // it out - and riscv-formal checks that against the ISA spec, and each
+    // instruction against the next (see formal/). The record's valid bit
+    // follows the pipeline's own squashes: an instruction flushed in ID
+    // (validD), turned into a bubble entering EX (FlushE: a load-use stall
+    // or a redirect), or squashed in EX by a redirect from MEM never
+    // retires.
+
+    // Which bytes a load reads, as store_byte_enable does for stores.
+    function automatic logic [3:0] load_byte_mask(input logic [2:0] funct3,
+                                                  input logic [1:0] byte_addr);
+        case (funct3[1:0])
+            2'b00:   load_byte_mask = 4'b0001 << byte_addr;             // lb, lbu
+            2'b01:   load_byte_mask = byte_addr[1] ? 4'b1100 : 4'b0011; // lh, lhu
+            default: load_byte_mask = 4'b1111;                          // lw
+        endcase
+    endfunction
+
+    logic        rvfi_valid_E, rvfi_valid_M;
+    logic [31:0] rvfi_insn_E, rvfi_insn_M;
+    logic [31:0] rvfi_pc_M, rvfi_pc_wdata_M;
+    logic [31:0] rvfi_rs1_rdata_M, rvfi_rs2_rdata_M;
+    logic [31:0] rvfi_mem_addr_M, rvfi_mem_wdata_M;
+    logic [3:0]  rvfi_mem_rmask_M, rvfi_mem_wmask_M;
+
+    // EX: the next PC as the core resolves it, and the memory access.
+    logic        is_load_E;
+    logic [31:0] rvfi_pc_wdata_E, rvfi_mem_wdata_E;
+
+    assign is_load_E       = (ResultSrcE == 2'b01);
+    assign rvfi_pc_wdata_E = (JumpE | (BranchE & branchTakenE)) ? PCTargetE : PCPlus4E;
+
+    always_comb begin
+        case (funct3E[1:0]) // the store data in every lane it can land in, as dmem.sv writes it
+            2'b00:   rvfi_mem_wdata_E = {4{WriteDataE[7:0]}};
+            2'b01:   rvfi_mem_wdata_E = {2{WriteDataE[15:0]}};
+            default: rvfi_mem_wdata_E = WriteDataE;
+        endcase
+    end
+
+    always_ff @(posedge clk) begin
+
+        // ID -> EX
+        rvfi_valid_E <= ~clr & validD & ~FlushE;
+        rvfi_insn_E  <= InstrD;
+
+        // EX -> MEM
+        rvfi_valid_M     <= ~clr & rvfi_valid_E & ~PCSrcM;
+        rvfi_insn_M      <= rvfi_insn_E;
+        rvfi_pc_M        <= PCE;
+        rvfi_pc_wdata_M  <= rvfi_pc_wdata_E;
+        rvfi_rs1_rdata_M <= SrcAE_input1;
+        rvfi_rs2_rdata_M <= WriteDataE;
+        rvfi_mem_addr_M  <= (is_load_E | MemWriteE) ? {ALUResultE[31:2], 2'b00} : 32'b0;
+        rvfi_mem_rmask_M <= is_load_E ? load_byte_mask(funct3E, ALUResultE[1:0]) : 4'b0;
+        rvfi_mem_wmask_M <= MemWriteE ? DMemBEE : 4'b0;
+        rvfi_mem_wdata_M <= MemWriteE ? rvfi_mem_wdata_E : 32'b0;
+
+        // MEM -> WB
+        rvfi_valid     <= ~clr & rvfi_valid_M;
+        rvfi_insn      <= rvfi_insn_M;
+        rvfi_pc_rdata  <= rvfi_pc_M;
+        rvfi_pc_wdata  <= rvfi_pc_wdata_M;
+        rvfi_rs1_rdata <= rvfi_rs1_rdata_M;
+        rvfi_rs2_rdata <= rvfi_rs2_rdata_M;
+        rvfi_mem_addr  <= rvfi_mem_addr_M;
+        rvfi_mem_rmask <= rvfi_mem_rmask_M;
+        rvfi_mem_wmask <= rvfi_mem_wmask_M;
+        rvfi_mem_wdata <= rvfi_mem_wdata_M;
+        rvfi_mem_rdata <= (rvfi_mem_rmask_M != 4'b0) ? RD_data : 32'b0;
+
+        // Retirement order
+        if (clr)             rvfi_order <= 64'd0;
+        else if (rvfi_valid) rvfi_order <= rvfi_order + 64'd1;
+
+    end
+
+    // WB: the register write. Registers x0 reads as zero in, and is never
+    // written - RVFI reports both as register 0, value 0.
+    assign rvfi_rs1_addr = rvfi_insn[19:15];
+    assign rvfi_rs2_addr = rvfi_insn[24:20];
+    assign rvfi_rd_addr  = (RegWriteW && RdW != 5'd0) ? RdW : 5'd0;
+    assign rvfi_rd_wdata = (RegWriteW && RdW != 5'd0) ? ResultW : 32'b0;
+`endif
 
 endmodule

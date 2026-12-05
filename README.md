@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A 5-stage in-order RV32I core written in SystemVerilog, checked against three
-independent references: [riscv-tests](https://github.com/riscv-software-src/riscv-tests), [riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test) and [Spike](https://github.com/riscv-software-src/riscv-isa-sim).
+independent references: [riscv-tests](https://github.com/riscv-software-src/riscv-tests), [riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test) and [Spike](https://github.com/riscv-software-src/riscv-isa-sim) - and formally verified against the ISA spec with [riscv-formal](https://github.com/YosysHQ/riscv-formal).
 
 | | |
 |---|---|
@@ -12,8 +12,8 @@ independent references: [riscv-tests](https://github.com/riscv-software-src/risc
 | **Pipeline** | 5-stage pipeline (IF / ID / EX / MEM / WB), forwarding + load-use hazard stalling, branch prediction at fetch (static rule + per-branch 2-bit counters), mispredicts redirected from MEM, register file in block RAM |
 | **Privileged modes** | None - no CSRs, traps, or interrupts |
 | **Misaligned accesses** | Not supported |
-| **Verification** | `make test` (riscv-tests), `make rand-test` (riscv-tests from randomized initial state), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature) |
-| **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~1.8K LUT4s + 5 block RAMs), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 18.4 MHz on iCE40 UP5K, 47.3 MHz on HX8K) |
+| **Verification** | `make test` (riscv-tests), `make rand-test` (riscv-tests from randomized initial state), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature), `make formal` ([riscv-formal](#formal-verification): every RV32I instruction against the spec, plus register, PC, ordering and liveness checks) |
+| **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~1.6K LUT4s + 5 block RAMs), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 18.3 MHz on iCE40 UP5K, 47.2 MHz on HX8K) |
 | **FPGA build** | [iCEBreaker](#running-on-an-fpga-icebreaker) (iCE40 UP5K): a small SoC (block RAM, UART, LEDs, timer) running demo C firmware at 17.25 MHz (PLL) - `make board` (bitstream), `make board-sim`, `make board-netlist-sim` |
 | **Performance** | [CoreMark](#benchmark-coremark): 1.064 CoreMark/MHz (18.4 at the board's 17.25 MHz), CPI 1.26 - `make coremark` |
 | **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench, Yosys, nextpnr, IceStorm - no proprietary tools |
@@ -101,8 +101,12 @@ scripts/
     - arch_test_diff.py     riscv-arch-test signature comparison against Spike
     - pnr_report.py         nextpnr timing/utilization report -> plain-text summary
 
+formal/                     riscv-formal setup: checks config, wrapper around the core
+
 vendor/
     - spike/                Spike submodule (BSD-3-Clause)
+    - riscv-formal/         riscv-formal submodule (ISC)
+    - sby/                  SymbiYosys submodule, pinned to match Yosys 0.33 (ISC)
 ```
 
 ## Running the tests
@@ -278,6 +282,95 @@ corrupt. Only `rv32i_m/I` is vendored - see
 scope, what's left out and why, and why it's pinned to an older,
 lighter-weight version of the framework.
 
+## Formal verification
+
+The test suites check the programs someone wrote. `make formal` uses
+[riscv-formal](https://github.com/YosysHQ/riscv-formal) to prove the core
+correct for *every* program and every memory content, up to 25 cycles
+from reset:
+
+```
+causal_ch0               PASS       9s
+...
+insn_jalr_ch0            PASS      10s
+...
+reg_ch0                  PASS      50s
+unique_ch0               PASS       8s
+45 passed, 0 failed
+```
+
+Built with `RISCV_FORMAL` defined, the core reports each instruction as it
+retires through riscv-formal's trace port (RVFI, at the end of
+`rtl/datapath.sv`): the instruction, the register values it read, what it
+wrote, its PC and next PC, its memory access. It reports what the core
+actually did - operands after forwarding, the next PC as the core worked it
+out - and the checks hold that against the spec:
+
+- **37 instruction checks**, one per RV32I instruction (all but `fence`,
+  `ecall`, `ebreak`): given the values the core says it read, did it write
+  what the spec says, go where the spec says, access the memory the spec
+  says?
+- **`reg`**: every register read returns the last value written to it -
+  this is what checks forwarding, the load-use stall and the register
+  file's bypass.
+- **`pc_fwd` / `pc_bwd`**: each instruction starts where the one before it
+  said execution would go next - branch prediction and mispredict recovery.
+- **`unique`, `causal`, `causal_mem`**: each instruction retires once, in
+  order, and nothing reads a register or memory before an earlier
+  instruction has written it.
+- **`liveness`, `hang`**: the pipeline never deadlocks.
+
+The instruction and data buses are left to the solver - they can carry any
+value on any cycle - and state the reset doesn't set (register file,
+branch predictor, pipeline data registers) starts arbitrary: a predictor in
+any state must never change what the core computes. The trace port isn't
+there in any other build, so synthesis and Fmax are unaffected.
+
+Where the spec says an instruction traps, the core, which has no traps,
+can't pass, so `formal/wrapper.sv` assumes software never does it: loads
+and stores not aligned to their size, and jumps or branches to an address
+that isn't a multiple of 4 - misaligned accesses are listed as unsupported
+at the top. That's the only constraint on what the core is given.
+
+**What it found:** `jalr` didn't clear bit 0 of its target, which the ISA
+requires. Fetch ignores the low address bits, so the right instruction
+still arrived, but the PC kept the odd value and every PC+4, branch target
+and return address after it was off by one. No test hit it: compilers
+practically never generate an odd `jalr` target. The first run failed 8
+checks on it; the fix is one gate.
+
+**Does it catch bugs?** Each of these, put in by hand, fails the check you'd
+expect, and only that:
+
+| Bug put in | Caught by |
+|---|---|
+| WB-to-EX forwarding for rs1 removed | `reg` |
+| The `jal` result stall reverted (wrong value forwarded from MEM) | `reg` |
+| Register-file write bypass removed | `reg` |
+| Mispredicted branches always recovering to the target | `pc_fwd` |
+| A deadlock: the stall bubble keeping its `ResultSrc`, so `lw x5, 0(x5)` stalls forever | `hang`, `liveness` |
+| `add` wrong for one combination of two operand bits | `insn_add`, `insn_addi` |
+
+It's bounded model checking: a proof up to 25 cycles, not for every length
+of run. About 20 instructions can retire ahead of the one checked, against
+the 4 the pipeline can make interact, which leaves a wide margin; the
+checks pass at 30 too. The full run takes about a minute on 16 cores (the
+`reg` check is most of it, and its cost roughly triples every 5 cycles of
+depth) and runs in CI.
+
+Tooling, all open source: riscv-formal and
+[SymbiYosys](https://github.com/YosysHQ/sby) as submodules
+(`git submodule update --init vendor/riscv-formal vendor/sby`), sby pinned
+to the release matching apt's Yosys 0.33 and run straight from its source
+(it needs Python's `click`: `sudo apt install python3-click`). The engine is
+ABC's `bmc3`, which ships with Yosys. Ubuntu's `boolector` package is a
+2012 release too old for Yosys's SMT front end, and Z3 took over 10 minutes
+on a single check that ABC does in seconds.
+
+When a check fails, `make -C formal trace C=<check>` turns ABC's
+counterexample into a waveform (`.../checks/<check>/engine_0/trace.vcd`),
+replayed in Yosys's simulator.
+
 ## Synthesis
 
 `make synth` runs the core through [Yosys](https://github.com/YosysHQ/yosys)
@@ -291,7 +384,7 @@ With Yosys 0.33 (what Ubuntu 24.04 and CI ship):
 
 | | iCE40 | Generic |
 |---|---|---|
-| Logic | 1762 `SB_LUT4` + 215 `SB_CARRY` | 6819 gates (3456 of them `$_MUX_`) |
+| Logic | 1604 `SB_LUT4` + 184 `SB_CARRY` | 6821 gates (3456 of them `$_MUX_`) |
 | Flip-flops | 728 | 2282 |
 | Block RAM | 5 `SB_RAM40_4K` (the register file, the branch predictor's counters) | - |
 
@@ -334,10 +427,10 @@ With nextpnr 0.6 and Yosys 0.33 (Ubuntu 24.04 / CI), seed 1:
 
 | | UP5K (`sg48`) | HX8K (`ct256`) |
 |---|---|---|
-| Fmax | 18.4 MHz | 47.3 MHz |
-| Logic cells | 2493 / 5280 (47%) | 2493 / 7680 (32%) |
+| Fmax | 18.3 MHz | 47.2 MHz |
+| Logic cells | 2624 / 5280 (50%) | 2624 / 7680 (34%) |
 | Block RAM | 5 / 30 | 5 / 32 |
-| Critical path | 54.5 ns, 57% routing | 21.1 ns, 60% routing |
+| Critical path | 54.7 ns, 59% routing | 21.2 ns, 58% routing |
 
 The critical path is EX: the WB result through the forwarding and operand
 muxes into the ALU and on to EX/MEM (UP5K), or into the branch compare and
@@ -446,7 +539,7 @@ The PLL settings live in `board/icebreaker/icebreaker_top.sv` (from
 `icepll`). nextpnr derives the clock it must meet from them, given the
 12 MHz input in `icebreaker.pcf`, so the build fails if the design can't
 make the clock it's actually given. With nextpnr 0.6, seed 1, it makes
-18.4 MHz, using 2361 of 5280 logic cells (45%) and 21 of 30 block RAMs (4
+17.5 MHz, using 2396 of 5280 logic cells (45%) and 21 of 30 block RAMs (4
 for the register file, 1 for the branch predictor, 8 each for the
 memories). The critical path is the ALU result addressing data memory, and
 picking which of its four block-RAM banks to write.

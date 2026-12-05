@@ -12,6 +12,9 @@ board/*/build/
 # CoreMark build and simulation
 bench/build/
 
+# Formal verification (riscv-formal checks and their logs)
+formal/build/
+
 # Generated test artifacts (assembled/linked/hex-converted from tests/)
 tests/build/
 tests/build-arch/
