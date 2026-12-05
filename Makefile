@@ -13,7 +13,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark formal
+.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark formal asic asic-test
 
 all: test
 
@@ -149,6 +149,15 @@ coremark:
 formal:
 	@$(MAKE) --no-print-directory -C formal
 
+# RTL to GDSII in SkyWater SKY130 with OpenROAD-flow-scripts, in Docker
+# (see asic/Makefile): the core as a hard macro, then riscv-tests on the
+# routed netlist. `make -C asic drc lvs` for the sign-off checks.
+asic:
+	@$(MAKE) --no-print-directory -C asic
+
+asic-test:
+	@$(MAKE) --no-print-directory -C asic test
+
 clean:
 	$(MAKE) -C sim clean
 	$(MAKE) -C tests clean
@@ -156,3 +165,4 @@ clean:
 	$(MAKE) -C board/icebreaker clean
 	$(MAKE) -C bench clean
 	$(MAKE) -C formal clean
+	$(MAKE) -C asic clean

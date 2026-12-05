@@ -17,6 +17,9 @@ SYNTH_BUILD_DIR := obj_dir_synth
 NETLIST         := ../synth/build/riscv_netlist.v
 NETLIST_SOURCES := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/imem.sv $(RTL_DIR)/memory/dmem.sv \
                    netlist_wrapper.sv $(NETLIST)
+# Extra Verilator flags for the netlist build (asic/Makefile's gate-level
+# test passes some for its standard-cell netlist).
+NETLIST_VFLAGS  ?=
 
 # Randomized-initial-state variant (`make rand-test`): every flip-flop and
 # memory word starts as a value chosen at random per run (+verilator+seed)
@@ -57,7 +60,7 @@ $(RAND_BUILD_DIR)/Vtop: $(RTL_SOURCES) sim_main.cpp
 # branch predictor's table, whose read is registered (Yosys's `check`
 # finds no loop). The warning is about simulation speed, not correctness.
 $(SYNTH_BUILD_DIR)/Vtop: $(NETLIST_SOURCES) sim_main.cpp
-	$(VERILATOR) --cc --exe --build --trace -Wno-UNOPTFLAT \
+	$(VERILATOR) --cc --exe --build --trace -Wno-UNOPTFLAT $(NETLIST_VFLAGS) \
 		--top-module $(TOP) \
 		-Mdir $(SYNTH_BUILD_DIR) \
 		$(NETLIST_SOURCES) \

@@ -15,6 +15,10 @@ bench/build/
 # Formal verification (riscv-formal checks and their logs)
 formal/build/
 
+# ASIC flow (OpenROAD-flow-scripts runs) and its gate-level simulation
+asic/build/
+sim/obj_dir_asic/
+
 # Generated test artifacts (assembled/linked/hex-converted from tests/)
 tests/build/
 tests/build-arch/

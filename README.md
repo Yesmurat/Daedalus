@@ -15,6 +15,7 @@ independent references: [riscv-tests](https://github.com/riscv-software-src/risc
 | **Verification** | `make test` (riscv-tests), `make rand-test` (riscv-tests from randomized initial state), `make spike-check` (Spike, retirement trace), `make arch-test-check` (riscv-arch-test, signature), `make formal` ([riscv-formal](#formal-verification): every RV32I instruction against the spec, plus register, PC, ordering and liveness checks) |
 | **Synthesis** | `make synth` ([Yosys](https://github.com/YosysHQ/yosys): generic + iCE40, ~1.6K LUT4s + 5 block RAMs), `make synth-test` (riscv-tests on the gate-level netlist), `make pnr` ([nextpnr](https://github.com/YosysHQ/nextpnr): 18.3 MHz on iCE40 UP5K, 47.2 MHz on HX8K) |
 | **FPGA build** | [iCEBreaker](#running-on-an-fpga-icebreaker) (iCE40 UP5K): a small SoC (block RAM, UART, LEDs, timer) running demo C firmware at 17.25 MHz (PLL) - `make board` (bitstream), `make board-sim`, `make board-netlist-sim` |
+| **ASIC** | [SkyWater SKY130](#asic-flow-skywater-sky130) with [OpenROAD-flow-scripts](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts): RTL to a DRC/LVS-clean GDSII at 133 MHz, 0.28 mm² - `make asic`, `make asic-test` (riscv-tests on the routed netlist) |
 | **Performance** | [CoreMark](#benchmark-coremark): 1.064 CoreMark/MHz (18.4 at the board's 17.25 MHz), CPI 1.26 - `make coremark` |
 | **Toolchain** | [Verilator](https://verilator.org/) + a small C++ testbench, Yosys, nextpnr, IceStorm - no proprietary tools |
 
@@ -100,8 +101,11 @@ scripts/
     - spike_diff.py         retirement-trace comparison against Spike
     - arch_test_diff.py     riscv-arch-test signature comparison against Spike
     - pnr_report.py         nextpnr timing/utilization report -> plain-text summary
+    - asic_report.py        OpenROAD-flow-scripts metrics -> plain-text summary
 
 formal/                     riscv-formal setup: checks config, wrapper around the core
+
+asic/                       RTL to GDSII in SkyWater SKY130 (OpenROAD-flow-scripts, in Docker)
 
 vendor/
     - spike/                Spike submodule (BSD-3-Clause)
@@ -572,6 +576,102 @@ open the serial port at 115200 baud. CI builds the bitstream on every push
 and uploads it as the `icebreaker-bitstream` artifact. It hasn't been run on
 real hardware yet - everything above is simulation and nextpnr's timing
 analysis.
+
+## ASIC flow (SkyWater SKY130)
+
+`make asic` takes the core from RTL to GDSII in
+[SkyWater SKY130](https://github.com/google/skywater-pdk), an open 130 nm
+process, with
+[OpenROAD-flow-scripts](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts)
+(ORFS): Yosys synthesis onto the `sky130hd` standard cells, then OpenROAD's
+floorplan, placement, clock tree, routing and timing repair, and KLayout
+for the final GDS and the sign-off checks. ORFS runs in Docker - its image
+pinned by digest, plus KLayout, which it doesn't ship (`asic/Dockerfile`) -
+so Docker is the only thing to install.
+
+```
+make asic                 # RTL -> GDSII, then the summary below (~10 min)
+make -C asic drc lvs      # sign-off checks on the GDS (~2 min each)
+make asic-test            # riscv-tests on the routed netlist
+```
+
+As with `make pnr`, it's the core alone, as a hard macro: its memory buses
+are pins, and the register file and the branch predictor's table are
+flip-flops.
+
+```
+================================================================
+=  SKY130 (sky130hd), OpenROAD-flow-scripts                    =
+=                                                              =
+=  Clock target:   7.5 ns (133.3 MHz)                          =
+=  Timing:         setup slack +0.10 ns, hold slack +0.34 ns   =
+=  Fmax:           135.2 MHz                                   =
+=  Cells:          14387 standard cells, 2282 flip-flops       =
+=  Cell area:      125,077 um^2 in 271,241 um^2 of core (46%)  =
+=  Power:          28.5 mW (default activity)                  =
+=  DRC:            clean                                       =
+=  LVS:            netlists match                              =
+================================================================
+```
+
+The die is 0.52 x 0.52 mm. Over 90% of the power goes to the 2282
+flip-flops and the clock tree that drives them - about 1500 of the flip-flops
+are the register file and the predictor's table, which a real chip would put
+in SRAM.
+
+![The routed core](asic/layout.webp)
+
+**Speed.** ORFS works only as hard as the clock it's given
+(`CLOCK_PERIOD=<ns>`): asked for less than the design can do, it stops once
+timing is met. A sweep, each point a full run:
+
+| Clock asked for | Setup slack after routing | Reached |
+|---|---|---|
+| 10 ns | +0.17 ns | met |
+| 8 ns | -0.04 ns | 124 MHz |
+| 7.5 ns | -0.05 ns | 132 MHz |
+| 7 ns | -0.11 ns | 141 MHz |
+| 6 ns | -0.93 ns | 144 MHz |
+| **7.5 ns, 0.15 ns margin** | **+0.10 ns** | **met: 135 MHz** |
+| 7.2 ns, 0.15 ns margin | -0.10 ns | 137 MHz |
+
+Every target first missed by a few tens of picoseconds: timing repair
+stopped at zero slack, and detailed routing took a little back. Telling it
+to aim 0.15 ns past zero (`SETUP_SLACK_MARGIN` in `asic/config.mk`) closes
+7.5 ns, the default. The critical path is the FPGA's: the WB result through
+the forwarding mux and the ALU's adder to the data memory address pin,
+which has to leave a fifth of the cycle for the SRAM (`asic/constraint.sdc`).
+
+**Checks.** Each one was also given a deliberate fault, to see that it
+can fail:
+
+- **DRC** (KLayout, ORFS's sky130hd deck): clean. The deck checks the metal
+  and via layers and the manufacturing grid; the front-end rules are off, as
+  the standard cells come pre-verified. A met1 spacing violation added to
+  the GDS was caught (`m1.2`).
+- **LVS** (KLayout): the GDS's transistors match the routed netlist.
+  Cross-wiring two gates in the netlist made it fail.
+- **Equivalence** (run by ORFS): the netlist after resizing and after
+  routing is logically identical to the synthesized one. Antenna checks
+  find no violations after the router's diode insertion.
+- **Gate-level simulation** (`make asic-test`): the routed netlist, with
+  simulation models Yosys builds from the cells' Liberty file, runs all 40
+  riscv-tests in the same testbench as `make test`, with identical cycle
+  counts. Flipping one XOR gate in the netlist's PC+4 adder failed 3 tests.
+  Flipping one in the branch predictor failed none - only the cycle counts
+  changed, as formal verification says it must.
+
+The predictor's table had an `initial` block zeroing it, for the FPGA. ASIC
+flip-flops have no power-up value, so synthesis drops it, and the table
+starts with whatever it holds - which formal verification already showed
+can't affect results.
+
+What it isn't, yet: timing is the typical corner only (25 °C, 1.8 V), and
+power uses ORFS's default switching activity rather than a simulated one.
+ORFS's KLayout decks aren't the full SKY130 sign-off set that shuttle
+tapeouts run (Magic DRC and Netgen LVS on the complete PDK); and the
+memories, as SRAM macros, are the step to a complete block. It's not in
+CI: the image is 7 GB and a run takes about ten minutes.
 
 ## Benchmark (CoreMark)
 
