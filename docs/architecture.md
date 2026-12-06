@@ -58,7 +58,9 @@ Mostly to get the clock up - each measured, see
   stall freezes the whole pipeline: every pipeline register, the multiplier
   and the divider hold, so the access waiting in EX, and the load result
   due in MEM, wait together. With the stalls tied low, as in the SoC, the
-  cycle counts are unchanged.
+  cycle counts are unchanged. `cache/` puts instruction and data caches on
+  these ports, over a slow main memory ([cache/README.md](../cache/README.md);
+  what they cost, [performance.md](performance.md#with-caches)).
 - **Multiply is pipelined over EX and MEM** (`rtl/common/multiplier.sv`):
   EX forms four 16x16 partial products (shallow multipliers in an ASIC, DSP
   blocks on an iCE40) and the `mulh`/`mulhsu` sign correction; MEM adds

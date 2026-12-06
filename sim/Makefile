@@ -28,13 +28,25 @@ NETLIST_VFLAGS  ?=
 # most pipeline datapath fields deliberately aren't reset.
 RAND_BUILD_DIR := obj_dir_rand
 
-.PHONY: all synth rand clean
+# Cached variant (`make cache-test`): the core behind instruction and data
+# caches and a latency-model main memory (cache/), one build per cache
+# configuration - sizes are parameters; the memory's latency is a plusarg.
+ICACHE ?= 4096
+DCACHE ?= 4096
+LINE   ?= 16
+WB     ?= 4
+CACHE_BUILD_DIR := obj_dir_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)
+CACHE_SOURCES   := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) $(wildcard ../cache/*.sv)
+
+.PHONY: all synth rand cache clean
 
 all: $(BUILD_DIR)/Vtop
 
 synth: $(SYNTH_BUILD_DIR)/Vtop
 
 rand: $(RAND_BUILD_DIR)/Vtop
+
+cache: $(CACHE_BUILD_DIR)/Vtop
 
 $(BUILD_DIR)/Vtop: $(RTL_SOURCES) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wall \
@@ -55,6 +67,16 @@ $(RAND_BUILD_DIR)/Vtop: $(RTL_SOURCES) sim_main.cpp
 		--exe sim_main.cpp \
 		-o Vtop
 
+$(CACHE_BUILD_DIR)/Vtop: $(CACHE_SOURCES) sim_main.cpp
+	$(VERILATOR) --cc --exe --build --trace -Wall \
+		-Wno-UNUSEDSIGNAL \
+		--top-module cache_top --prefix Vtop \
+		-GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) \
+		-Mdir $(CACHE_BUILD_DIR) \
+		$(addprefix -I,$(RTL_INCDIRS)) $(CACHE_SOURCES) \
+		--exe sim_main.cpp \
+		-o Vtop
+
 # UNOPTFLAT: Verilator follows the flattened netlist's vectors whole, and
 # sees a loop through IMemAddr that isn't one bit by bit - it feeds the
 # branch predictor's table, whose read is registered (Yosys's `check`
@@ -68,4 +90,4 @@ $(SYNTH_BUILD_DIR)/Vtop: $(NETLIST_SOURCES) sim_main.cpp
 		-o Vtop
 
 clean:
-	rm -rf $(BUILD_DIR) $(SYNTH_BUILD_DIR) $(RAND_BUILD_DIR)
+	rm -rf $(BUILD_DIR) $(SYNTH_BUILD_DIR) $(RAND_BUILD_DIR) obj_dir_cache_*

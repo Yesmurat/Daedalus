@@ -35,6 +35,9 @@ jobs:
       - name: Run RV32IM test suite with memories stalling at random
         run: make stall-test
 
+      - name: Run the test suite through caches, and the caches under random traffic
+        run: make cache-test
+
       - name: Formal verification (riscv-formal)
         shell: bash
         run: mkdir -p formal/build && make formal | tee formal/build/summary.txt
@@ -58,6 +61,10 @@ jobs:
         shell: bash
         run: mkdir -p bench/build && make coremark | tee bench/build/coremark.log
 
+      - name: Run CoreMark on the SoC with caches (simulated)
+        shell: bash
+        run: make coremark-cache | tee bench/build/coremark-cache.log
+
       - name: Upload the iCEBreaker bitstream
         uses: actions/upload-artifact@v4
         with:
@@ -74,6 +81,10 @@ jobs:
             echo '## CoreMark (simulated, SoC at 16.875 MHz)'
             echo '```'
             sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark.log
+            echo '```'
+            echo '## CoreMark with 4 KB caches, 10-cycle memory (simulated)'
+            echo '```'
+            sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark-cache.log
             echo '```'
             echo '## iCEBreaker build (SoC + demo firmware, 16.875 MHz via the PLL)'
             echo '```'

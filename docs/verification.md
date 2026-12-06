@@ -7,6 +7,7 @@ Independent checks, all open source, all but Spike in CI:
 | [riscv-tests](#riscv-tests) | 48 self-checking test programs (40 base integer, 8 M) | `make test` |
 | [Randomized initial state](#randomized-initial-state) | the same, with every unreset flop and RAM word random | `make rand-test` |
 | [Slow memory](#slow-memory) | the same, with both memories stalling at random | `make stall-test` |
+| [Caches](#caches) | the same through caches; the caches alone under random traffic | `make cache-test` |
 | [Spike](#spike) | the full retirement trace against the reference simulator | `make spike-check` |
 | [riscv-arch-test](#riscv-arch-test) | 39 signature tests (base integer + M) against Spike | `make arch-test-check` |
 | [riscv-formal](#formal-verification) | every instruction against the ISA spec, for every program, to 25 cycles, and with stalling memory | `make formal` |
@@ -79,6 +80,57 @@ seed 3: 48/48 PASS with 30% memory stalls
 It also passes at 75%. EX/MEM not holding during a data stall fails 46 or
 47 of the 48 tests; decode not getting a bubble during an instruction stall
 fails 43 to 46.
+
+## Caches
+
+`make cache-test` checks the caches ([cache/README.md](../cache/README.md))
+two ways. First the riscv-tests, on the core behind them, in five
+configurations chosen to reach the corners - lines evicted all the time,
+a write buffer of one entry, memory from 1 to 20 cycles, random delays per
+request:
+
+```
+I$  4096 B, D$  4096 B, 16 B lines, 4-entry buffer, latency 10+0 : 48/48 PASS
+I$    64 B, D$    64 B, 16 B lines, 1-entry buffer, latency  3+20: 48/48 PASS
+I$   128 B, D$    64 B, 32 B lines, 2-entry buffer, latency  1+0 : 48/48 PASS
+I$    32 B, D$    32 B,  8 B lines, 1-entry buffer, latency 20+10: 48/48 PASS
+I$  1024 B, D$   256 B, 16 B lines, 8-entry buffer, latency  1+5 : 48/48 PASS
+```
+
+Programs only reach so many of a cache's corners, so then the memory system
+alone (`sim/cache/cache_main.cpp`): driven the way the core drives it, but
+far harder - fetches that jump and get redirected mid-miss, loads and
+stores of every width packed into a small window that wanders, so lines
+conflict, get evicted, and are refilled while writes to them still wait in
+the buffer. Every instruction and loaded word is checked against a model
+of memory, and a stall that lasts 2000 cycles is a deadlock. A million
+cycles in each of five cache configurations and four memory timings, about
+9 million accesses, in 13 seconds:
+
+```
+I$  4096 B, D$  4096 B, 16 B lines, 4-entry buffer, latency  1+0 : PASS: 560565 fetches, 185166 loads, 139306 stores checked
+...
+I$  1024 B, D$   512 B, 16 B lines, 8-entry buffer, latency 20+5 : PASS: 124233 fetches, 17436 loads, 12888 stores checked
+```
+
+Planted bugs:
+
+| Bug | riscv-tests (of 5 configurations) | Random traffic (of 20 runs) |
+|---|---|---|
+| A store hit not forwarded to the load right behind it | fail 4-5 tests in each | 19 fail |
+| Line fills not waiting for buffered writes to their line | fail 3 in each | 19 fail |
+| No pause after an instruction fill (old tag and data read as a hit) | fail 1 test, in 1 | 20 fail |
+| No pause after a data fill | fail 10 in each | 20 fail (deadlock) |
+| Store hits not updating the line | fail 5 in each | 20 fail |
+| The arbiter sending read data to the wrong cache | fail 10 in each | 20 fail |
+| The data cache's lookup not held during a stall | fail 9-10 in each | 20 fail |
+
+The pause after an instruction fill shows why the random test is there:
+without it the cache mostly just refills a line twice, and returns a wrong
+instruction only when a redirect lands, mid-fill, on another address in the
+same line slot - which the riscv-tests do once. The testbench's first
+version missed the last bug: while stalled, it showed the cache the access
+just taken, not the one behind it as the frozen pipeline does.
 
 ## Spike
 

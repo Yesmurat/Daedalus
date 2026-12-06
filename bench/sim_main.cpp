@@ -120,7 +120,8 @@ int main(int argc, char** argv) {
     const uint64_t taken = top.br_fwd_taken + top.br_bwd_taken;
     const uint64_t branches = taken + top.br_fwd_not + top.br_bwd_not;
     const uint64_t lost_redirect = 3 * (top.mispredicts + top.jalr_count);
-    const uint64_t instructions = top.cycles - lost_redirect - top.load_use_stalls - top.div_stalls;
+    const uint64_t mem_stalls = top.icache_bubbles + top.dcache_load_stalls + top.dcache_store_stalls;
+    const uint64_t instructions = top.cycles - lost_redirect - top.load_use_stalls - top.div_stalls - mem_stalls;
     auto pct = [&](uint64_t n) { return 100.0 * static_cast<double>(n) / total; };
     auto row = [&](const char* what, uint64_t n) {
         std::printf("  %-34s %12llu  %5.1f%%\n", what, static_cast<unsigned long long>(n), pct(n));
@@ -131,7 +132,15 @@ int main(int argc, char** argv) {
     row("jalr: 3 cycles each", 3 * top.jalr_count);
     row("load-use stalls: 1 cycle each", top.load_use_stalls);
     row("divides: 33 stall cycles each", top.div_stalls);
+    if (mem_stalls) { // with caches
+        row("instruction-cache misses", top.icache_bubbles);
+        row("data-cache load misses", top.dcache_load_stalls);
+        row("write buffer full", top.dcache_store_stalls);
+    }
     std::printf("CPI: %.3f\n", total / static_cast<double>(instructions));
+    if (mem_stalls)
+        std::printf("Misses per 1000 instructions: instruction cache %.2f, data cache %.2f\n",
+                    1000.0 * top.icache_misses / instructions, 1000.0 * top.dcache_misses / instructions);
     std::printf("Branches: %llu, %.1f%% taken, %.1f%% predicted right - forward %llu taken / %llu not, "
                 "backward %llu taken / %llu not\n",
                 static_cast<unsigned long long>(branches), 100.0 * taken / branches,

@@ -12,10 +12,11 @@ all with open-source tools.
 |---|---|
 | **ISA** | RV32IM. No CSRs, traps or interrupts; no misaligned accesses |
 | **Pipeline** | IF / ID / EX / MEM / WB with forwarding, branch prediction at fetch, 2-cycle multiplier, 34-cycle divider |
-| **Performance** | 2.751 CoreMark/MHz, CPI 1.16 |
+| **Memory** | ports that can stall; direct-mapped instruction and data caches (write-through, with a write buffer) in front of a slow main memory, as an option |
+| **Performance** | 2.751 CoreMark/MHz, CPI 1.16; 2.477 with 4 KB caches and 10-cycle memory |
 | **ASIC** | SKY130: 128 MHz, 0.40 mm², DRC/LVS clean |
-| **FPGA** | iCE40 UP5K 17.8 MHz, HX8K 43.3 MHz; runs on an iCEBreaker at 16.875 MHz |
-| **Verification** | 48 riscv-tests, 39 riscv-arch-tests, Spike trace comparison, 106 riscv-formal checks (53 with single-cycle memories, 53 with stalling memory), gate-level simulation of every netlist |
+| **FPGA** | iCE40 UP5K 17.2 MHz, HX8K 42.2 MHz; runs on an iCEBreaker at 16.875 MHz |
+| **Verification** | 48 riscv-tests, 39 riscv-arch-tests, Spike trace comparison, 106 riscv-formal checks (53 with single-cycle memories, 53 with stalling memory), randomized cache tests, gate-level simulation of every netlist |
 
 ## Architecture
 
@@ -62,6 +63,7 @@ Tested on Ubuntu 24.04, as in CI.
 | `make test` | riscv-tests (48) in Verilator | seconds |
 | `make rand-test` | the same from randomized initial state | seconds |
 | `make stall-test` | the same with both memories stalling at random | seconds |
+| `make cache-test` | the same through caches, in five configurations; then the caches under random traffic | ~1 min |
 | `make spike-check` | retirement trace vs. Spike (builds Spike first) | minutes |
 | `make arch-test-check` | riscv-arch-test signatures vs. Spike | ~1 min |
 | `make formal` | riscv-formal: 53 checks, twice: single-cycle and stalling memory | ~4 min |
@@ -70,6 +72,7 @@ Tested on Ubuntu 24.04, as in CI.
 | `make pnr` | nextpnr place and route, iCE40 UP5K and HX8K | ~1 min |
 | `make board-sim` / `board` / `board-netlist-sim` | iCEBreaker: simulation, bitstream, netlist simulation | seconds to ~5 min |
 | `make coremark` | CoreMark on the SoC | ~40 s |
+| `make coremark-cache` / `cache-sweep` | CoreMark with caches / against cache size and memory latency | ~1 min / ~4 min |
 | `make asic` / `asic-test` | SKY130 RTL to GDSII / riscv-tests on the routed netlist (needs Docker) | ~10 min |
 
 ## Documentation
@@ -78,16 +81,18 @@ Tested on Ubuntu 24.04, as in CI.
 - [docs/verification.md](docs/verification.md) - every check, how it works, and the bugs planted to prove it catches them
 - [docs/fpga.md](docs/fpga.md) - synthesis, place and route, what each design change did to Fmax, the iCEBreaker build
 - [docs/asic.md](docs/asic.md) - the SKY130 flow, timing, sign-off checks
-- [docs/performance.md](docs/performance.md) - CoreMark, where the cycles go, each optimization step
+- [docs/performance.md](docs/performance.md) - CoreMark, where the cycles go, each optimization step, what caches cost
+- [cache/README.md](cache/README.md) - the caches, the memory bus and the memory model
 
 ## Repository layout
 
 ```
 rtl/            the core: riscv.sv, datapath, control, pipeline registers, multiplier, divider
-sim/            Verilator testbench (RTL and netlists); sim/mdu/ tests the multiplier/divider
+sim/            Verilator testbench (RTL and netlists); sim/mdu/, sim/cache/ test the multiplier/divider and caches
 tests/          vendored riscv-tests (rv32ui, rv32um) and riscv-arch-test (I, M), test environment
 formal/         riscv-formal configuration and wrapper
 synth/          Yosys synthesis and nextpnr place and route
+cache/          instruction and data caches, memory bus arbiter, latency-model main memory
 soc/            SoC around the core (memories, UART, LEDs, timer) and demo firmware
 board/          iCEBreaker build
 bench/          CoreMark and its port to the SoC

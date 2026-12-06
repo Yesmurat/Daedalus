@@ -2,6 +2,10 @@
 #
 #   make          build and run it: prints CoreMark's report, then the score
 #                 per MHz and at CLK_HZ
+#   make cached   the same on the SoC with caches (cache/cached_soc.sv):
+#                 ICACHE=<bytes> DCACHE=<bytes> LINE=<bytes> WB=<entries>
+#                 MEMLAT=<cycles> (defaults 4096, 4096, 16, 4, 10)
+#   make sweep    CoreMark against cache size and memory latency (a table)
 #
 # The SoC is soc/soc.sv as on the iCEBreaker, but with larger memories
 # (CoreMark's ~12 KB of code doesn't fit the board's block RAM) and clocked
@@ -24,7 +28,16 @@ DMEM_DEPTH  := 4096
 DMEM_ORIGIN := 80010010
 
 CORE_SOURCES := $(filter-out $(ROOT)/rtl/top.sv,$(wildcard $(ROOT)/rtl/*.sv $(ROOT)/rtl/*/*.sv))
-SOURCES      := bench_top.sv $(wildcard $(ROOT)/soc/*.sv) $(CORE_SOURCES)
+SOURCES      := bench_top.sv $(wildcard $(ROOT)/soc/*.sv) $(wildcard $(ROOT)/cache/*.sv) $(CORE_SOURCES)
+
+# The cached SoC's configuration; one simulator per cache configuration,
+# the memory latency given at run time
+ICACHE ?= 4096
+DCACHE ?= 4096
+LINE   ?= 16
+WB     ?= 4
+MEMLAT ?= 10
+CACHE_SIM := $(BUILD)/sim_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)
 
 # CoreMark: upstream's sources (coremark/, unmodified) and our port (port/).
 # ITERATIONS=0 lets CoreMark pick the count itself, enough for the 10 s
@@ -35,10 +48,16 @@ CM_DEFINES := -DITERATIONS=0 -DFLAGS_STR='"$(CM_OPT)"'
 CM_SOURCES := $(ROOT)/soc/sw/crt0.S $(wildcard coremark/*.c) $(wildcard port/*.c)
 CM_DEPS    := $(CM_SOURCES) $(wildcard coremark/*.h port/*.h) $(ROOT)/soc/sw/soc.h link.ld Makefile
 
-.PHONY: all clean
+.PHONY: all cached sweep clean
 
 all: $(BUILD)/sim/Vbench_top $(BUILD)/imem.hex
 	@$(BUILD)/sim/Vbench_top
+
+cached: $(CACHE_SIM)/Vbench_top $(BUILD)/imem.hex
+	@$(CACHE_SIM)/Vbench_top +MEMLAT=$(MEMLAT)
+
+sweep: $(BUILD)/imem.hex
+	@python3 $(ROOT)/scripts/cache_sweep.py
 
 $(BUILD):
 	@mkdir -p $(BUILD)
@@ -57,6 +76,15 @@ $(BUILD)/sim/Vbench_top: $(SOURCES) sim_main.cpp Makefile | $(BUILD)
 		-CFLAGS "-O2 -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD)" -Mdir $(BUILD)/sim \
 		$(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vbench_top > $(BUILD)/sim.log 2>&1 \
 		|| { tail -n 20 $(BUILD)/sim.log; exit 1; }
+
+$(CACHE_SIM)/Vbench_top: $(SOURCES) sim_main.cpp Makefile | $(BUILD)
+	@$(VERILATOR) --cc --exe --build -O3 -Wall -Wno-UNUSEDSIGNAL --top-module bench_top \
+		-GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GIMEM_DEPTH=$(IMEM_DEPTH) -GDMEM_DEPTH=$(DMEM_DEPTH) \
+		-GIMEM_INIT='"$(BUILD)/imem.hex"' -GDMEM_INIT='"$(BUILD)/dmem.hex"' \
+		-GCACHED=1 -GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) \
+		-CFLAGS "-O2 -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD)" -Mdir $(CACHE_SIM) \
+		$(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vbench_top > $(CACHE_SIM).log 2>&1 \
+		|| { tail -n 20 $(CACHE_SIM).log; exit 1; }
 
 clean:
 	rm -rf $(BUILD)

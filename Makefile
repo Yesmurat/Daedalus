@@ -13,7 +13,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark formal asic asic-test mdu-test stall-test
+.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark formal asic asic-test mdu-test stall-test cache-test coremark-cache cache-sweep
 
 all: test
 
@@ -94,6 +94,36 @@ stall-test: sim tests
 	done; \
 	exit $$fail
 
+# riscv-tests on the core behind caches (cache/): instruction and data
+# caches, a write buffer and a latency-model main memory - then the memory
+# system alone, under random traffic (sim/cache/cache_main.cpp). Each
+# configuration is <icache bytes>:<dcache bytes>:<line bytes>:<write-buffer
+# entries>:<memory latency>:<random extra latency per request>. Besides a
+# typical one, tiny caches (lines evicted all the time, a one-entry buffer),
+# a jittery memory, long lines, and memory as fast as a cycle.
+CACHE_CONFIGS ?= 4096:4096:16:4:10:0 64:64:16:1:3:20 128:64:32:2:1:0 32:32:8:1:20:10 1024:256:16:8:1:5
+
+cache-test: tests
+	@fail=0; \
+	for c in $(CACHE_CONFIGS); do \
+	  set -- $$(echo $$c | tr : ' '); \
+	  $(MAKE) -s -C sim cache ICACHE=$$1 DCACHE=$$2 LINE=$$3 WB=$$4 >/dev/null || exit 1; \
+	  pass=0; \
+	  for t in $(TESTS); do \
+	    if out=$$(sim/obj_dir_cache_$$1_$$2_$$3_$$4/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 \
+	              +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex 2>&1); then \
+	      pass=$$((pass + 1)); \
+	    else \
+	      fail=1; echo "$$c: $$out"; \
+	    fi; \
+	  done; \
+	  printf "I\$$ %5s B, D\$$ %5s B, %2s B lines, %d-entry buffer, latency %2s+%-2s: %d/%d PASS\n" \
+	    $$1 $$2 $$3 $$4 $$5 $$6 $$pass $(words $(TESTS)); \
+	done; \
+	echo "Randomized memory-system test (sim/cache):"; \
+	$(MAKE) -s --no-print-directory -C sim/cache || fail=1; \
+	exit $$fail
+
 # Yosys synthesis of the core: generic and iCE40 area reports in
 # synth/build/*.stat, plus the gate-level netlist synth-test runs.
 synth:
@@ -163,6 +193,16 @@ board-netlist-sim:
 # and where the cycles go.
 coremark:
 	@$(MAKE) --no-print-directory -C bench
+
+# The same on the SoC with caches (cache/cached_soc.sv): ICACHE, DCACHE,
+# LINE, WB and MEMLAT pass through (see bench/Makefile).
+coremark-cache:
+	@$(MAKE) --no-print-directory -C bench cached
+
+# CoreMark against cache size and memory latency: a table (~4 min on 16
+# cores; scripts/cache_sweep.py).
+cache-sweep:
+	@$(MAKE) --no-print-directory -C bench sweep
 
 # Formal verification with riscv-formal (see formal/Makefile): every RV32I
 # instruction against the ISA spec, plus register, PC, ordering and
