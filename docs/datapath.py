@@ -148,7 +148,7 @@ wire([(112, 420), (112, 468), (176, 468)], EARLY)
 text(116, 464, "PCF_new", 8.5, EARLY)
 wire([(156, 488), (176, 488)])
 dot(156, 488)
-box(244, 440, 100, 80, "Instruction\ncache", "or single-cycle\nRAM", dashed=True)
+box(244, 440, 100, 80, "Instruction\ncache", dashed=True)
 wire([im_out, (244, 478)], EARLY)
 text(197, 474, "IMemAddr", 8.5, EARLY)
 
@@ -356,7 +356,7 @@ text(1154, 845, "start: DivE·!RedirectM", 8, CTRL)
 
 # data memory, addressed from EX by its own adder: rs1 + imm
 DM = (1320, 372, 90, 84)
-box(*DM, "Data\ncache", "or single-\ncycle RAM", dashed=True, size=10)
+box(*DM, "Data\ncache", dashed=True, size=10)
 adder(1060, 376)
 dot(886, 430)
 wire([(886, 430), (886, 386), (1060, 386)])
