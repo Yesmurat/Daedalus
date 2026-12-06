@@ -270,19 +270,10 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    // The register file reads synchronously (as a RAM), so it's addressed a
-    // cycle ahead: with the source fields of the instruction entering ID
-    // next, which is the one on the fetch bus unless ID is stalled.
-    logic [4:0] ReadA1, ReadA2;
-    assign ReadA1 = StallD ? Rs1D : RD_instr[19:15];
-    assign ReadA2 = StallD ? Rs2D : RD_instr[24:20];
-
     regfile regfile_inst (
 
         .clk ( clk       ),
         .we3 ( RegWriteW ),
-        .ra1 ( ReadA1    ),
-        .ra2 ( ReadA2    ),
         .a1  ( Rs1D      ),
         .a2  ( Rs2D      ),
         .a3  ( RdW       ),

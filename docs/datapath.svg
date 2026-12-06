@@ -77,23 +77,8 @@
 <path d="M 584,277 L 800,277" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <path d="M 560,290 L 560,338 L 744,338 L 744,600 L 660,600 L 660,620" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <rect x="606" y="378" width="120" height="168" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 560,380 L 576,389 L 576,401 L 560,410 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 568.0,375.5 L 568.0,384.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 560,416 L 576,425 L 576,437 L 560,446 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 568.0,411.5 L 568.0,420.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 568,383 L 568,419" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 576,395.0 L 606,395" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
-<path d="M 576,431.0 L 606,431" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
-<circle cx="372" cy="478" r="2.6" fill="#111111"/>
-<path d="M 372,478 L 372,360 L 520,360 L 520,388 L 560,388" fill="none" stroke="#ffffff" stroke-width="5.3"/>
-<path d="M 372,478 L 372,360 L 520,360 L 520,388 L 560,388" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
-<path d="M 520,388 L 520,424 L 560,424" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
-<path d="M 466,402 L 560,402" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 466,438 L 560,438" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="490" cy="402" r="2.6" fill="#111111"/>
-<circle cx="500" cy="438" r="2.6" fill="#111111"/>
-<path d="M 490,402 L 490,458 L 606,458" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 500,438 L 500,474 L 606,474" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 466,402 L 490,402 L 490,458 L 606,458" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 466,438 L 500,438 L 500,474 L 606,474" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
 <path d="M 726,415 L 800,415" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
 <path d="M 726,495 L 800,495" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
 <rect x="606" y="620" width="100" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
@@ -254,8 +239,6 @@
 <circle cx="125" cy="526" r="2.6" fill="#1f5fbf"/>
 <path d="M 433,920 L 433,850" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <path d="M 441,920 L 441,850" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<circle cx="433" cy="906" r="2.6" fill="#1f5fbf"/>
-<path d="M 433,906 L 548,906 L 548,372 L 568,372 L 568,383" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
 <path d="M 784,920 L 784,700 L 800,700" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <path d="M 792,920 L 792,716 L 800,716" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <path d="M 803,920 L 803,850" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
@@ -339,22 +322,13 @@
 <text x="564" y="335" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ImmSrcD</text>
 <text x="666.0" y="454.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Register</text>
 <text x="666.0" y="467.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">File</text>
-<text x="666.0" y="480.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">synchronous read,</text>
-<text x="666.0" y="491.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">2-level write bypass</text>
-<text x="563" y="391" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
-<text x="563" y="405" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
-<text x="572.0" y="380.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">StallD</text>
-<text x="563" y="427" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
-<text x="563" y="441" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
-<text x="572.0" y="416.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
-<text x="610" y="398" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RA1</text>
-<text x="610" y="434" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RA2</text>
+<text x="666.0" y="480.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">read in ID,</text>
+<text x="666.0" y="491.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">write-first bypass</text>
 <text x="610" y="461" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A1</text>
 <text x="610" y="477" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A2</text>
 <text x="610" y="503" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A3</text>
 <text x="610" y="527" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WD3</text>
 <text x="722" y="541" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WE3</text>
-<text x="378" y="355" font-size="8.5" fill="#d9822b" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD_instr[19:15], [24:20]: read a cycle early</text>
 <text x="471" y="399" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Rs1D [19:15]</text>
 <text x="471" y="435" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Rs2D [24:20]</text>
 <text x="730" y="411" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD1</text>
@@ -511,7 +485,7 @@
 <text x="1316" y="914" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdM, RegWriteM</text>
 <text x="86" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">data</text>
 <text x="186" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">control</text>
-<text x="306" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">addressed a cycle ahead: skips a pipeline register, latched by the memory / register file itself</text>
+<text x="306" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">addressed a cycle ahead: skips a pipeline register, latched by the memory itself</text>
 <text x="936" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">outside the core: the memories are the SoC's (or the testbench's)</text>
 <text x="40" y="1044" font-size="9.5" fill="#555555" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Signal names are the RTL's (rtl/datapath.sv, rtl/control/hazard.sv). Reset, validD and the RVFI trace port are left out.</text>
 </svg>

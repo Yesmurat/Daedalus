@@ -10,11 +10,10 @@ only really covers for words - and the changes below.
 Every pipeline register, mux and unit is in the RTL under the same name
 (`rtl/datapath.sv`, `rtl/control/`); black is data, blue is control. The
 orange paths are what's most different from the textbook figure: they skip
-a pipeline register because the block at their end latches them itself.
+a pipeline register because the memory at their end latches them itself.
 The instruction memory is addressed with the PC the fetch register will
-hold next (`IMemAddr`), the register file with the instruction still on the
-fetch bus, and the data memory straight from EX (`DMemAddrE`) - each a
-cycle ahead, so all three can be synchronous RAM (SRAM macros, or a
+hold next (`IMemAddr`), and the data memory straight from EX (`DMemAddrE`)
+- each a cycle ahead, so both can be synchronous RAM (SRAM macros, or a
 cache's arrays). Likewise the multiplier's partial products and the
 divider's result cross EX/MEM in the units' own registers. Long feedback paths - the redirect to fetch, the
 predictor update, forwarding, writeback - run around the outside. The
@@ -49,10 +48,11 @@ Mostly to get the clock up.
   later, to the target or back to PC+4: 3 cycles, flushing IF, ID and EX.
 - **Flushes clear as little as possible**: a valid bit in IF/ID, and only
   the control fields of a bubble in ID/EX and EX/MEM.
-- **The register file reads synchronously**, so it can be a RAM macro (the
-  SKY130 flow builds it from flip-flops for now). It's addressed from the
-  instruction on the fetch bus a cycle early, with two levels of write
-  bypass, and isn't reset (RISC-V allows x1-x31 to power up undefined).
+- **The register file is 31 registers of flip-flops**, read in ID with a
+  write-first bypass from WB, and not reset (RISC-V allows x1-x31 to power
+  up undefined). It used to read synchronously, a cycle early, so an FPGA
+  could put it in block RAM; in SKY130 that only added 100 flip-flops and
+  a second bypass level (about 5,000 µm²).
 - **Memories are addressed a cycle ahead**, so they can be synchronous SRAM:
   instruction memory gets the next PC, and data memory is read and written
   from EX (`IMemAddr`, `DMemAddrE`, ...), so load data arrives in MEM as

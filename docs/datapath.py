@@ -5,10 +5,9 @@ signal for signal as in rtl/ (signal names are the RTL's).
     python3 docs/datapath.py      # rewrites docs/datapath.svg
 
 Black is data, blue is control. Orange marks the paths that skip a pipeline
-register because the memory or register file at their end latches them
-itself: the instruction memory is addressed with the next PC, the register
-file from the instruction still on the fetch bus, and the data memory from
-EX - all a cycle ahead, so each can be synchronous RAM.
+register because the memory at their end latches them itself: the
+instruction memory is addressed with the next PC and the data memory from
+EX - both a cycle ahead, so each can be synchronous RAM.
 """
 import os
 
@@ -217,27 +216,14 @@ wire([(560, 290), (560, 338), (744, 338), (744, 600), (660, 600), (660, 620)], C
 text(564, 335, "ImmSrcD", 8.5, CTRL)
 
 RF = (606, 378, 120, 168)
-box(*RF, "Register\nFile", "synchronous read,\n2-level write bypass")
-ra1 = mux(560, 380, 410, [(388, "0"), (402, "1")], "StallD", "top", w=16)
-ra2 = mux(560, 416, 446, [(424, "0"), (438, "1")], "", "top", w=16)
-wire([(568, 383), (568, 419)], CTRL, arrow=False)
-wire([ra1, (RF[0], 395)], EARLY)
-wire([ra2, (RF[0], 431)], EARLY)
-for yy, s in ((398, "RA1"), (434, "RA2"), (461, "A1"), (477, "A2"), (503, "A3"), (527, "WD3")):
+box(*RF, "Register\nFile", "read in ID,\nwrite-first bypass")
+for yy, s in ((461, "A1"), (477, "A2"), (503, "A3"), (527, "WD3")):
     text(RF[0] + 4, yy, s, 8)
 text(RF[0] + RF[2] - 4, RF[1] + RF[3] - 5, "WE3", 8, anchor="end")
-dot(372, R_INSTR)
-wire([(372, R_INSTR), (372, 360), (520, 360), (520, 388), (560, 388)], EARLY, halo=True)
-wire([(520, 388), (520, 424), (560, 424)], EARLY)
-text(378, 355, "RD_instr[19:15], [24:20]: read a cycle early", 8.5, EARLY)
-wire([(466, 402), (560, 402)])
-wire([(466, 438), (560, 438)])
+wire([(466, 402), (490, 402), (490, 458), (RF[0], 458)])
+wire([(466, 438), (500, 438), (500, 474), (RF[0], 474)])
 text(471, 399, "Rs1D [19:15]", 8)
 text(471, 435, "Rs2D [24:20]", 8)
-dot(490, 402)
-dot(500, 438)
-wire([(490, 402), (490, 458), (RF[0], 458)])
-wire([(500, 438), (500, 474), (RF[0], 474)])
 wire([(RF[0] + RF[2], 415), (IDEX, 415)])
 lab(RF[0] + RF[2] + 4, 414, "RD1")
 wire([(RF[0] + RF[2], 495), (IDEX, 495)])
@@ -479,8 +465,6 @@ wire([(433, HZ), (433, BOT)], CTRL)
 wire([(441, HZ), (441, BOT)], CTRL)
 text(429, HZ - 6, "StallD", 8.5, CTRL, anchor="end")
 text(445, 862, "FlushD", 8.5, CTRL)
-dot(433, 906, CTRL)
-wire([(433, 906), (548, 906), (548, 372), (568, 372), (568, 383)], CTRL, arrow=False)
 wire([(784, HZ), (784, 700), (IDEX, 700)], CTRL)
 wire([(792, HZ), (792, 716), (IDEX, 716)], CTRL)
 text(778, 697, "ForwardAD", 8.5, CTRL, anchor="end")
@@ -511,7 +495,7 @@ text(86, LY + 4, "data", 10)
 wire([(140, LY), (180, LY)], CTRL)
 text(186, LY + 4, "control", 10)
 wire([(260, LY), (300, LY)], EARLY)
-text(306, LY + 4, "addressed a cycle ahead: skips a pipeline register, latched by the memory / register file itself", 10)
+text(306, LY + 4, "addressed a cycle ahead: skips a pipeline register, latched by the memory itself", 10)
 emit(f'<rect x="900" y="{LY - 7}" width="30" height="14" fill="#ffffff" stroke="{DATA}" stroke-width="1.5" stroke-dasharray="5,3"/>')
 text(936, LY + 4, "outside the core: the memories are the SoC's (or the testbench's)", 10)
 text(40, LY + 26, "Signal names are the RTL's (rtl/datapath.sv, rtl/control/hazard.sv). Reset, validD and the RVFI trace port are left out.", 9.5, "#555555")
