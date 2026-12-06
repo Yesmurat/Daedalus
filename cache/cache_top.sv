@@ -12,6 +12,8 @@ module cache_top #(
     parameter int    LINE_BYTES   = 16,
     parameter bit    WRITE_BACK   = 1'b1, // data cache policy; else write-through
     parameter int    WB_DEPTH     = 4,
+    parameter int    ICACHE_WAYS  = 4,
+    parameter int    DCACHE_WAYS  = 2,
     parameter int    MEM_LATENCY  = 10, // +MEMLAT=<cycles> overrides it
 
     // Main memory: the uncached test top's sizes (rtl/memory/imem.sv,
@@ -83,6 +85,8 @@ module cache_top #(
         .LINE_BYTES   ( LINE_BYTES   ),
         .WRITE_BACK   ( WRITE_BACK   ),
         .WB_DEPTH     ( WB_DEPTH     ),
+        .ICACHE_WAYS  ( ICACHE_WAYS  ),
+        .DCACHE_WAYS  ( DCACHE_WAYS  ),
         .MEM_LATENCY  ( MEM_LATENCY  ),
         .IMEM_DEPTH   ( IMEM_DEPTH   ),
         .DMEM_DEPTH   ( DMEM_DEPTH   )

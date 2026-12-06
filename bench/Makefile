@@ -5,7 +5,9 @@
 #   make cached   the same on the SoC with caches (cache/cached_soc.sv):
 #                 ICACHE=<bytes> DCACHE=<bytes> LINE=<bytes> MEMLAT=<cycles>
 #                 (defaults 4096, 4096, 16, 10); WBACK=0 for a write-through
-#                 data cache, with a WB=<entries> write buffer (default 4)
+#                 data cache, with a WB=<entries> write buffer (default 4);
+#                 IWAYS=<n> DWAYS=<n> ways (1, 2 or 4; defaults 4 and 2), or
+#                 WAYS=<n> for both
 #   make sweep    CoreMark against cache size and memory latency (a table)
 #
 # The SoC is soc/soc.sv with memories big enough for CoreMark (~12 KB of
@@ -37,9 +39,11 @@ ICACHE ?= 4096
 DCACHE ?= 4096
 LINE   ?= 16
 WB     ?= 4
+IWAYS  ?= $(or $(WAYS),4)
+DWAYS  ?= $(or $(WAYS),2)
 WBACK  ?= 1
 MEMLAT ?= 10
-CACHE_SIM := $(BUILD)/sim_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)
+CACHE_SIM := $(BUILD)/sim_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWAYS)_$(DWAYS)
 
 # CoreMark: upstream's sources (coremark/, unmodified) and our port (port/).
 # ITERATIONS=0 lets CoreMark pick the count itself, enough for the 10 s
@@ -84,6 +88,7 @@ $(CACHE_SIM)/Vbench_top: $(SOURCES) sim_main.cpp Makefile | $(BUILD)
 		-GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GIMEM_DEPTH=$(IMEM_DEPTH) -GDMEM_DEPTH=$(DMEM_DEPTH) \
 		-GIMEM_INIT='"$(BUILD)/imem.hex"' -GDMEM_INIT='"$(BUILD)/dmem.hex"' \
 		-GCACHED="1'b1" -GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) \
+		-GICACHE_WAYS=$(IWAYS) -GDCACHE_WAYS=$(DWAYS) \
 		-GWRITE_BACK="1'b$(WBACK)" \
 		-CFLAGS "-O2 -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD)" -Mdir $(CACHE_SIM) \
 		$(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vbench_top > $(CACHE_SIM).log 2>&1 \

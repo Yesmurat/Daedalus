@@ -9,8 +9,9 @@ protocol is at the top of `rtl/riscv.sv`), with no change to the core.
 
 | File | |
 |---|---|
-| `icache.sv` | direct-mapped instruction cache |
-| `dcache.sv` | direct-mapped data cache: write-back, or write-through with a write buffer |
+| `icache.sv` | set-associative instruction cache |
+| `dcache.sv` | set-associative data cache: write-back, or write-through with a write buffer |
+| `cache_lru.sv` | least-recently-used replacement, for both |
 | `mem_arbiter.sv` | shares the memory bus between the two |
 | `mainmem.sv` | main memory: a latency model (simulation only) |
 | `memsys.sv` | all four, wired to the core's memory ports |
@@ -19,11 +20,19 @@ protocol is at the top of `rtl/riscv.sv`), with no change to the core.
 
 ## The caches
 
-Both are direct-mapped, sized by parameters: `BYTES` (a power of two), in
-lines of `LINE_BYTES` (8 or more). They keep the memories' timing: the
-data, tag and valid arrays are read with the address the core gives a cycle
-ahead, synchronously, and the tag is compared the next cycle - so the
-arrays can be SRAM.
+Both are set-associative, sized by parameters: `BYTES` (a power of two),
+in lines of `LINE_BYTES` (8 or more), in `WAYS` ways (1, 2 or 4; 1 is
+direct-mapped). The SoC's are 4 KB, the instruction cache 4-way and the
+data cache 2-way (`ICACHE_WAYS`, `DCACHE_WAYS`). They keep the memories'
+timing: every way's data, tag and valid arrays are read with the address
+the core gives a cycle ahead, synchronously, and the tags are compared the
+next cycle, the hit selecting its way's word - so the arrays can be SRAM.
+
+A miss fills the least recently used way (`cache_lru.sv`), or an invalid
+one if the set has one. Each set ranks its ways, 0 the most recent; a hit,
+or a fill completing, makes its way rank 0 and ages the ways that were more
+recent. The data cache picks the victim when it sees the miss and keeps it
+(`way_q`) through the write-back and the fill.
 
 - **Instruction cache.** A miss stalls fetch and reads the line. If a
   mispredict redirects fetch meanwhile, the fill still completes, and the
@@ -79,9 +88,12 @@ separate instruction and data memories, so `req_inst` picks the array.
 
 ## Tests
 
-`make cache-test` runs the riscv-tests through the caches in eight
-configurations, both data-cache policies - from 4 KB caches to 32-byte ones,
-memory from 1 to 20 cycles with random delays - and then the memory system
-alone under random traffic (`sim/cache/cache_main.cpp`): millions of
-fetches, loads and stores, driven as the core drives them, each checked
-against a model of memory. See [docs/verification.md](../docs/verification.md#caches).
+`make cache-test` runs the riscv-tests through the caches in fifteen
+configurations, both data-cache policies - from 4 KB caches to 32-byte
+ones, direct-mapped to 4-way, memory from 1 to 20 cycles with random delays
+- and then the memory system alone under random traffic
+(`sim/cache/cache_main.cpp`): millions of fetches, loads and stores, driven
+as the core drives them, each checked against a model of memory. Last, the
+replacement policy alone against a model of LRU (`sim/cache/lru_main.cpp`),
+since a wrong victim only makes a cache slower, never wrong. See
+[docs/verification.md](../docs/verification.md#caches).

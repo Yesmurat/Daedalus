@@ -111,28 +111,33 @@ stall-test: sim tests
 # system alone, under random traffic (sim/cache/cache_main.cpp). Each
 # configuration is <icache bytes>:<dcache bytes>:<line bytes>:<write-buffer
 # entries>:<memory latency>:<random extra latency per request>:<wb|wt, the
-# data cache's write-back or write-through>. Besides a typical one, tiny
-# caches (lines evicted all the time, a one-entry buffer), a jittery memory,
-# long lines, and memory as fast as a cycle.
-CACHE_CONFIGS ?= 4096:4096:16:4:10:0:wb 64:64:16:1:3:20:wb 128:64:32:2:1:0:wb 32:32:8:1:20:10:wb \
-                 1024:256:16:8:1:5:wb 4096:4096:16:4:10:0:wt 64:64:16:1:3:20:wt 32:32:8:1:20:10:wt
+# data cache's write-back or write-through>:<instruction-cache ways>:<data-
+# cache ways>. Besides the default (4 KB, 4-way and 2-way), tiny caches
+# (lines evicted all the time, a one-entry buffer), a jittery memory, long
+# lines, memory as fast as a cycle, direct-mapped caches, and 2- and 4-way
+# caches of two sets, where replacement decides almost every miss.
+CACHE_CONFIGS ?= 4096:4096:16:4:10:0:wb:4:2 4096:4096:16:4:10:0:wt:4:2 \
+                 4096:4096:16:4:10:0:wb:1:1 64:64:16:1:3:20:wb:1:1 128:64:32:2:1:0:wb:1:1 32:32:8:1:20:10:wb:1:1 \
+                 1024:256:16:8:1:5:wb:1:1 4096:4096:16:4:10:0:wt:1:1 64:64:16:1:3:20:wt:1:1 32:32:8:1:20:10:wt:1:1 \
+                 64:64:16:1:3:20:wb:2:2 128:128:16:2:1:5:wb:4:4 64:64:8:1:20:10:wb:4:4 \
+                 4096:4096:16:4:10:0:wt:4:4 128:64:16:1:3:20:wt:2:2
 
 cache-test: tests
 	@fail=0; \
 	for c in $(CACHE_CONFIGS); do \
-	  set -- $$(echo $$c | sed 's/:wb$$/:1/; s/:wt$$/:0/' | tr : ' '); \
-	  $(MAKE) -s -C sim cache ICACHE=$$1 DCACHE=$$2 LINE=$$3 WB=$$4 WBACK=$$7 >/dev/null || exit 1; \
+	  set -- $$(echo $$c | sed 's/:wb:/:1:/; s/:wt:/:0:/' | tr : ' '); \
+	  $(MAKE) -s -C sim cache ICACHE=$$1 DCACHE=$$2 LINE=$$3 WB=$$4 WBACK=$$7 IWAYS=$$8 DWAYS=$$9 >/dev/null || exit 1; \
 	  pass=0; \
 	  for t in $(TESTS); do \
-	    if out=$$(sim/obj_dir_cache_$$1_$$2_$$3_$$4_$$7/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 +MAX_CYCLES=5000000 \
+	    if out=$$(sim/obj_dir_cache_$$1_$$2_$$3_$$4_$$7_$$8_$$9/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 +MAX_CYCLES=5000000 \
 	              +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
 	    else \
 	      fail=1; echo "$$c: $$out"; \
 	    fi; \
 	  done; \
-	  printf "I\$$ %5s B, D\$$ %5s B %s, %2s B lines, %d-entry buffer, latency %2s+%-2s: %d/%d PASS\n" \
-	    $$1 $$2 $$(echo $$c | sed 's/.*:wb$$/write-back/; s/.*:wt$$/write-through/') $$3 $$4 $$5 $$6 $$pass $(words $(TESTS)); \
+	  printf "I\$$ %5s B, D\$$ %5s B %s, %d/%d-way, %2s B lines, %d-entry buffer, latency %2s+%-2s: %d/%d PASS\n" \
+	    $$1 $$2 $$(echo $$c | sed 's/.*:wb:.*/write-back/; s/.*:wt:.*/write-through/') $$8 $$9 $$3 $$4 $$5 $$6 $$pass $(words $(TESTS)); \
 	done; \
 	echo "Randomized memory-system test (sim/cache):"; \
 	$(MAKE) -s --no-print-directory -C sim/cache || fail=1; \

@@ -7,7 +7,7 @@ Independent checks, all open source, all but Spike in CI:
 | [riscv-tests](#riscv-tests) | 67 self-checking test programs: 40 base integer, 8 M, 14 machine-mode, 5 interrupt | `make test` |
 | [Randomized initial state](#randomized-initial-state) | the same, with every unreset flop and RAM word random | `make rand-test` |
 | [Slow memory](#slow-memory) | the same, with both memories stalling at random | `make stall-test` |
-| [Caches](#caches) | the same through caches; the caches alone under random traffic | `make cache-test` |
+| [Caches](#caches) | the same through caches; the caches alone under random traffic; their replacement policy against a model | `make cache-test` |
 | [Spike](#spike) | the full retirement trace against the reference simulator | `make spike-check` |
 | [riscv-arch-test](#riscv-arch-test) | 39 signature tests (base integer + M) against Spike | `make arch-test-check` |
 | [riscv-formal](#formal-verification) | every instruction against the ISA spec, for every program, to 25 cycles, and with stalling memory | `make formal` |
@@ -124,16 +124,17 @@ fails 43 to 46.
 ## Caches
 
 `make cache-test` checks the caches ([cache/README.md](../cache/README.md))
-two ways. First the riscv-tests, on the core behind them, in eight
+three ways. First the riscv-tests, on the core behind them, in fifteen
 configurations of both data-cache policies, chosen to reach the corners -
 lines evicted all the time, a write buffer of one entry, memory from 1 to 20
-cycles, random delays per request:
+cycles, random delays per request, direct-mapped to 4-way, and 2- and
+4-way caches of only two sets, where replacement decides almost every miss:
 
 ```
-I$  4096 B, D$  4096 B write-back, 16 B lines, 4-entry buffer, latency 10+0 : 48/48 PASS
-I$    64 B, D$    64 B write-back, 16 B lines, 1-entry buffer, latency  3+20: 48/48 PASS
+I$  4096 B, D$  4096 B write-back, 4/2-way, 16 B lines, 4-entry buffer, latency 10+0 : 67/67 PASS
+I$  4096 B, D$  4096 B write-back, 1/1-way, 16 B lines, 4-entry buffer, latency 10+0 : 67/67 PASS
 ...
-I$    32 B, D$    32 B write-through,  8 B lines, 1-entry buffer, latency 20+10: 48/48 PASS
+I$   128 B, D$    64 B write-through, 2/2-way, 16 B lines, 1-entry buffer, latency  3+20: 67/67 PASS
 ```
 
 Programs only reach so many of a cache's corners, so then the memory system
@@ -143,17 +144,25 @@ stores of every width packed into a small window that wanders, so lines
 conflict, get evicted dirty and are read back, or are refilled while writes
 to them still wait in the buffer. Every instruction and loaded word is
 checked against a model of memory, and a stall that lasts 2000 cycles is a
-deadlock. A million cycles in each of nine cache configurations and four
-memory timings - 36 runs, 9 million accesses, in seconds:
+deadlock. A million cycles in each of sixteen cache configurations and four
+memory timings - 64 runs, 16 million accesses, in seconds:
 
 ```
-I$  4096 B, D$  4096 B write-back   , 16 B lines, 4-entry buffer, latency  1+0 : PASS: 502736 fetches, 109797 loads, 82279 stores checked
+I$  4096 B, D$  4096 B write-back   , 4/2-way, 16 B lines, 4-entry buffer, latency  1+0 : PASS: 507926 fetches, 110453 loads, 83362 stores checked
 ...
-I$  1024 B, D$   512 B write-through, 16 B lines, 8-entry buffer, latency 20+5 : PASS: 124233 fetches, 17436 loads, 12888 stores checked
+I$   128 B, D$   128 B write-through, 4/4-way, 16 B lines, 2-entry buffer, latency 20+5 : PASS: 48026 fetches, 15220 loads, 11333 stores checked
 ```
 
-Planted bugs - how many of the eight riscv-tests configurations fail, and
-how many of the 36 random runs (16 write-back, 20 write-through):
+A wrong replacement choice can't make a cache return a wrong value - only
+miss more - so neither of those would notice one. The third check is the
+replacement policy alone (`cache/cache_lru.sv`, `sim/cache/lru_main.cpp`):
+random hits, fills and invalid ways, and every cycle the victim it names
+checked against a model of least-recently-used - a million cycles each for
+2 and 4 ways, from 2 sets to 64.
+
+Planted bugs, from before the caches had ways - how many of the eight
+riscv-tests configurations of the time failed, and how many of the 36
+random runs (16 write-back, 20 write-through):
 
 | Bug | riscv-tests | Random traffic |
 |---|---|---|
@@ -178,6 +187,27 @@ line twice, and returns a wrong instruction only when a redirect lands,
 mid-fill, on another address in the same line slot. The testbench's first
 version missed the lookup bug: while stalled, it showed the cache the
 access just taken, not the one behind it as the frozen pipeline does.
+
+Planted in the set-associative caches - against the fifteen riscv-tests
+configurations (seven with more than one way) and the 64 random runs (28
+with ways), and the replacement unit test:
+
+| Bug | riscv-tests | Random traffic | Replacement test |
+|---|---|---|---|
+| Instruction fills always written into way 0 | 7 | 28 | - |
+| Instruction hits always read from way 0 | 7 | 28 | - |
+| A store hit written into the victim way, not the one it hit | 4 | 28 | - |
+| Eviction checking the dirty bit of the way that hit, not the victim's (write-back) | 0 of 4 | 16 of 16 | - |
+| A written-back line sent with way 0's tag (write-back) | 0 of 4 | 16 of 16 | - |
+| An invalid way not chosen before the least recently used | - | - | fails |
+| Ways more recent than the touched one not aged | - | - | fails |
+
+As with the direct-mapped caches, the riscv-tests never evict a dirty line,
+so the write-back bugs pass them. One bug passes everything: an instruction
+cache that never tells the replacement unit about its hits evicts by fill
+order instead - correct, only slower: CoreMark 2.717 instead of 2.721 with
+2-way caches. The unit test checks the policy, not each cache's use of it;
+that shows only in the performance numbers.
 
 ## Spike
 

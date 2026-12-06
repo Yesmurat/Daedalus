@@ -11,8 +11,8 @@ and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 |---|---|
 | **ISA** | RV32IM + Zicsr + Zicntr, machine mode: CSRs, exceptions, timer/software/external interrupts |
 | **Pipeline** | IF / ID / EX / MEM / WB with forwarding, branch prediction at fetch, 2-cycle multiplier, 34-cycle divider |
-| **Memory** | split L1: direct-mapped 4 KB instruction and data caches (write-back, or write-through with a write buffer) over one main memory bus; or single-cycle RAM |
-| **Performance** | 2.637 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.21); 2.750 with single-cycle memory |
+| **Memory** | split L1: 4 KB instruction (4-way) and data (2-way) caches, LRU, write-back or write-through with a write buffer, over one main memory bus; or single-cycle RAM |
+| **Performance** | 2.728 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.17); 2.750 with single-cycle memory |
 | **ASIC** | SKY130, the core: 137 MHz, 0.41 mm², DRC/LVS clean |
 | **Verification** | 62 riscv-tests, 5 interrupt tests, 39 riscv-arch-tests, Spike trace comparison, 184 riscv-formal checks (92 with single-cycle memories, 92 with stalling memory), randomized cache tests, gate-level simulation of every netlist |
 

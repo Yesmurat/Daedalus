@@ -31,9 +31,9 @@ The core's two memory ports can stall (`IMemStall`, `DMemStall`). Behind
 them, the SoC (`cache/cached_soc.sv`) has split L1 caches over one main
 memory:
 
-- **Instruction cache** (`icache.sv`): direct-mapped, 4 KB of 16-byte lines
-  by default. A miss holds fetch while the line is read.
-- **Data cache** (`dcache.sv`): direct-mapped, 4 KB. Write-back by default:
+- **Instruction cache** (`icache.sv`): 4 KB of 16-byte lines, 4-way
+  set-associative by default. A miss holds fetch while the line is read.
+- **Data cache** (`dcache.sv`): 4 KB, 2-way. Write-back by default:
   a miss that would evict a dirty line writes it back first. Or
   write-through, with stores queued in a write buffer. A miss freezes the
   pipeline.
@@ -44,12 +44,17 @@ memory:
   first word 10 cycles after the request by default, then one a cycle.
 - **Peripherals** (`0x4000_0000`) bypass the data cache.
 
+A miss replaces the least recently used way (`cache_lru.sv`). Ways are a
+parameter (1, 2 or 4): direct-mapped caches lost 4% of CoreMark at 4 KB,
+mostly to data misses from lines competing for the same slot, which two
+ways remove.
+
 The caches read their arrays with the address the core gives a cycle
 ahead, as the plain RAMs do, so the arrays can be SRAM - the orange paths
 in the datapath figure feed them. Or the ports get single-cycle RAM and
 never stall (`soc/soc.sv`): the core on its own. `make cache-test` and
 `make coremark-cache` use the caches, `make test` and `make coremark` the
-plain RAMs. CoreMark: 2.637 per MHz with the caches, 2.750 without
+plain RAMs. CoreMark: 2.728 per MHz with the caches, 2.750 without
 ([performance.md](performance.md)). Sizes, policy and memory latency are
 parameters; the details are in [cache/README.md](../cache/README.md), and
 the figure is drawn by `docs/memory.py`.

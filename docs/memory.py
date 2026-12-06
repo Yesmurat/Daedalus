@@ -76,10 +76,10 @@ for x, s in ((95, "Core"), (455, "L1 caches"), (785, "Bus"), (1110, "Main memory
 CORE = (30, 70, 130, 480)
 box(*CORE, "riscv", "rtl/riscv.sv", fill="#e8eef7")
 IC = (350, 70, 210, 140)
-box(*IC, "Instruction cache", "icache.sv: direct-mapped,\nICACHE_BYTES in LINE_BYTES lines;\n"
-    "tag, valid and data read\nwith IMemAddr, a cycle ahead")
+box(*IC, "Instruction cache", "icache.sv: ICACHE_WAYS-way (4),\nICACHE_BYTES in LINE_BYTES lines;\n"
+    "every way read with IMemAddr,\na cycle ahead; LRU replacement")
 DC = (350, 250, 210, 180)
-box(*DC, "Data cache", "dcache.sv: direct-mapped;\nWRITE_BACK: dirty lines,\nwritten back before a refill;\n"
+box(*DC, "Data cache", "dcache.sv: DCACHE_WAYS-way (2),\nLRU; WRITE_BACK: dirty lines,\nwritten back before a refill;\n"
     "else write-through, stores\nqueued in a WB_DEPTH-entry\nwrite buffer")
 IO = (350, 480, 210, 70)
 box(*IO, "Peripherals", "soc_io.sv: uncached\n(0x4000_0000: UART, timer, ...)")
@@ -158,7 +158,7 @@ text(MX - 6, 462, "m_resp_data: a read's line, a word per cycle, to both caches"
 notes = [
     "The core is unchanged: its memory ports can stall (IMemStall holds fetch; DMemStall freezes the pipeline), so the caches sit where single-cycle",
     "RAM sits in the plain SoC (soc/soc.sv). A line write's words follow its request on wdata, one per cycle; a write has no response.",
-    "Sizes and policy are parameters: make coremark-cache / cache-test take ICACHE, DCACHE, LINE, WBACK, WB and MEMLAT.",
+    "Sizes, ways and policy are parameters: make coremark-cache takes ICACHE, DCACHE, LINE, IWAYS, DWAYS, WBACK, WB and MEMLAT.",
 ]
 for i, n in enumerate(notes):
     text(30, 612 + 15 * i, n, 9.5, "#444444")

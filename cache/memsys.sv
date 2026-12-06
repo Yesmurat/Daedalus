@@ -9,6 +9,8 @@ module memsys #(
     parameter int LINE_BYTES   = 16,
     parameter bit WRITE_BACK   = 1'b1, // data cache policy; else write-through
     parameter int WB_DEPTH     = 4,    //   with this write buffer
+    parameter int ICACHE_WAYS  = 4,    // 1, 2 or 4
+    parameter int DCACHE_WAYS  = 2,
     parameter int MEM_LATENCY  = 10,
     parameter int IMEM_DEPTH   = 8192, // main memory, words
     parameter int DMEM_DEPTH   = 4096,
@@ -43,7 +45,7 @@ module memsys #(
     logic [31:0] m_req_addr, m_req_wdata, m_resp_data;
     logic [3:0]  m_req_be;
 
-    icache #(.BYTES(ICACHE_BYTES), .LINE_BYTES(LINE_BYTES)) ic (
+    icache #(.BYTES(ICACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WAYS(ICACHE_WAYS)) ic (
 
         .clk        ( clk          ),
         .rst        ( rst          ),
@@ -58,7 +60,8 @@ module memsys #(
 
     );
 
-    dcache #(.BYTES(DCACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WRITE_BACK(WRITE_BACK), .WB_DEPTH(WB_DEPTH)) dc (
+    dcache #(.BYTES(DCACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WRITE_BACK(WRITE_BACK), .WB_DEPTH(WB_DEPTH),
+             .WAYS(DCACHE_WAYS)) dc (
 
         .clk        ( clk          ),
         .rst        ( rst          ),

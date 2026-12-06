@@ -3,15 +3,15 @@
 `make coremark-cache` runs [CoreMark](https://github.com/eembc/coremark) in
 Verilator on the SoC with its memory hierarchy (`cache/cached_soc.sv`,
 [the memory system](architecture.md#memory-system)): 4 KB instruction and
-data caches with 16-byte lines, the data cache write-back, over a main
-memory that takes 10 cycles to answer, a write keeping it busy as long
-(~1 min):
+data caches with 16-byte lines - the instruction cache 4-way, the data
+cache 2-way and write-back - over a main memory that takes 10 cycles to
+answer, a write keeping it busy as long (~1 min):
 
 ```
 Correct operation validated. See README.md for run and reporting rules.
 
-PASS: 600 iterations in 227553518 cycles
-CoreMark/MHz: 2.637
+PASS: 600 iterations in 219934057 cycles
+CoreMark/MHz: 2.728
 ```
 
 `make coremark` (~40 s) runs it with single-cycle memory instead - the SoC
@@ -36,33 +36,56 @@ Where the cycles go:
 
 | Cycles went to | Share |
 |---|---|
-| instructions | 82.6% |
-| load-use stalls | 7.9% |
-| mispredicted branches | 3.7% |
-| data-cache misses | 2.4% |
+| instructions | 85.4% |
+| load-use stalls | 8.2% |
+| mispredicted branches | 3.8% |
 | `jalr` | 1.7% |
-| instruction-cache misses | 1.7% |
+| instruction-cache misses | 0.8% |
+| data-cache misses | 0.0% |
 
-CPI 1.21, 4% slower than single-cycle memory (2.750). Per 1000
-instructions the caches miss 1.4 times each, and 0.64 dirty lines are written back. A clean miss
-costs about 16 cycles - 10 to the first word, 3 more for the rest of the
-line, a cycle to settle, sometimes a wait for the bus - and one that evicts
-a dirty line about twice that.
+CPI 1.17, 0.8% slower than single-cycle memory (2.750). The instruction
+cache misses 0.63 times per 1000 instructions. The data cache misses only
+the first time each line is touched - 3,459 misses in the whole run - and
+never writes a dirty line back. A miss costs about 16 cycles: 10 to the
+first word, 3 more for the rest of the line, a cycle to settle, sometimes a
+wait for the bus.
 
-`make cache-sweep` (`scripts/cache_sweep.py`) maps it out, both caches the
-same size:
+### Associativity
+
+CoreMark/MHz at 10-cycle memory, both caches the same size and
+associativity (`WAYS=<n>`), and the default - 4-way instructions, 2-way
+data:
+
+| Caches (each) | direct-mapped | 2-way | 4-way | 4-way I, 2-way D |
+|---|---|---|---|---|
+| 1 KB | 2.386 | 2.475 | 2.574 | 2.564 |
+| 2 KB | 2.598 | 2.650 | 2.656 | 2.657 |
+| 4 KB | 2.637 | 2.721 | 2.728 | **2.728** |
+| 8 KB | 2.720 | 2.750 | 2.750 | 2.750 |
+
+Direct-mapped 4 KB caches lost 4%: data misses took 2.4% of the cycles,
+instruction misses 1.7%, and 0.64 dirty lines per 1000 instructions went
+back to memory, each doubling its miss's cost. Two ways remove the data
+misses but the first touches - lines that had been evicting each other
+from the same slot - and four ways take the instruction misses from 0.84 to
+0.63 per 1000. Past two ways the data cache gains nothing (4-way data:
+2.721 with a 2-way instruction cache), so it stays 2-way. The smaller the
+cache, the more the ways matter: at 1 KB four ways win 8%.
+
+`make cache-sweep` (`scripts/cache_sweep.py`) maps the default against
+size and memory latency:
 
 | Caches (each) | latency 1 | latency 5 | latency 10 | latency 20 |
 |---|---|---|---|---|
-| 1 KB | 2.597 | 2.499 | 2.386 | 2.189 |
-| 2 KB | 2.690 | 2.648 | 2.598 | 2.503 |
-| 4 KB | 2.706 | 2.675 | 2.637 | 2.564 |
-| 8 KB | 2.738 | 2.730 | 2.720 | 2.701 |
+| 1 KB | 2.676 | 2.625 | 2.564 | 2.451 |
+| 2 KB | 2.713 | 2.688 | 2.657 | 2.597 |
+| 4 KB | 2.741 | 2.735 | 2.728 | 2.713 |
+| 8 KB | 2.750 | 2.750 | 2.750 | 2.750 |
 | 16 KB | 2.750 | 2.750 | 2.750 | 2.750 |
 
-At 16 KB CoreMark fits: misses are only the first touch of each line, and
-it runs as fast as on single-cycle RAM at any latency. 1 KB caches lose 20%
-at 20 cycles.
+From 8 KB CoreMark fits: misses are only the first touch of each line, and
+it runs as fast as on single-cycle RAM at any latency. 1 KB caches lose 11%
+at 20 cycles (direct-mapped ones lost 20%).
 
 ### Write-back against write-through
 
@@ -71,25 +94,25 @@ memory through a 4-entry write buffer:
 
 | Caches (each) | latency 1 | latency 5 | latency 10 | latency 20 |
 |---|---|---|---|---|
-| 1 KB | 2.614 | 2.519 | 2.245 | 1.754 |
-| 2 KB | 2.701 | 2.661 | 2.441 | 1.974 |
-| 4 KB | 2.717 | 2.687 | 2.476 | 2.015 |
-| 8 KB | 2.738 | 2.727 | 2.532 | 2.085 |
+| 1 KB | 2.685 | 2.635 | 2.411 | 1.943 |
+| 2 KB | 2.715 | 2.686 | 2.479 | 2.022 |
+| 4 KB | 2.741 | 2.733 | 2.540 | 2.092 |
+| 8 KB | 2.750 | 2.747 | 2.560 | 2.116 |
 | 16 KB | 2.750 | 2.747 | 2.560 | 2.116 |
 
 Every store keeps the memory busy for the full latency, so at 10 cycles and
-more the buffer fills and the pipeline waits on it: 6.6% of the cycles at
-4 KB and 10 cycles, more than both caches' misses. Even 16 KB caches lose
+more the buffer fills and the pipeline waits on it: 6.8% of the cycles at
+4 KB and 10 cycles, eight times both caches' misses. Even 16 KB caches lose
 23% at 20 cycles. Write-back sends memory only the lines evicted dirty -
-0.64 per 1000 instructions at 4 KB - and wins from 10 cycles up. At 1 and 5
-cycles write-through is slightly ahead, up to 4 KB: there a store miss
-costs it nothing, while write-back fetches the line.
+none, at 4 KB - and wins from 10 cycles up. At 1 and 5 cycles the two are
+within 0.4%; write-through is slightly ahead only with the smallest caches,
+where a store miss costs it nothing while write-back fetches the line.
 
 How long a write keeps the memory busy is a modeling choice; the default
 is the simplest memory, one access at a time. If it took writes in one
 cycle (`--write 1`, a controller with its own write queue), write-through
-would come close to write-back - 2.605 at 4 KB and 20 cycles - and
-write-back would gain at most 1.7%.
+would match write-back - 2.713 at 4 KB and 20 cycles - and write-back
+would gain at most 1.0%.
 
 ## The core alone
 
