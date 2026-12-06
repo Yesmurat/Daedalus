@@ -9,7 +9,7 @@
 #   make report    the summary again (timing, area, power, DRC/LVS)
 #   make clean
 #
-#   CLOCK_PERIOD=<ns>   the clock to close timing at (default 8.2: 122 MHz)
+#   CLOCK_PERIOD=<ns>   the clock to close timing at (default 7.3: 137 MHz)
 #
 # Needs Docker; the first run builds the image (ORFS plus KLayout, see
 # Dockerfile). Results land in build/results/sky130hd/daedalus/<variant>/,
@@ -21,7 +21,7 @@ ROOT  := $(abspath ..)
 IMAGE := daedalus-orfs
 BUILD := build
 
-DEFAULT_PERIOD := 8.2
+DEFAULT_PERIOD := 7.3
 CLOCK_PERIOD   ?= $(DEFAULT_PERIOD)
 VARIANT        := $(if $(filter $(DEFAULT_PERIOD),$(CLOCK_PERIOD)),base,p$(CLOCK_PERIOD))
 RESULTS      := $(BUILD)/results/sky130hd/daedalus/$(VARIANT)

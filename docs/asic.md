@@ -22,20 +22,20 @@ file and branch predictor are flip-flops.
 ================================================================
 =  SKY130 (sky130hd), OpenROAD-flow-scripts                    =
 =                                                              =
-=  Clock target:   8.2 ns (122.0 MHz)                          =
-=  Timing:         setup slack +0.11 ns, hold slack +0.37 ns   =
-=  Fmax:           123.6 MHz                                   =
-=  Cells:          24011 standard cells, 2895 flip-flops       =
-=  Cell area:      212,001 um^2 in 449,381 um^2 of core (47%)  =
-=  Power:          39.9 mW (default activity)                  =
+=  Clock target:   7.3 ns (137.0 MHz)                          =
+=  Timing:         setup slack +0.09 ns, hold slack +0.40 ns   =
+=  Fmax:           138.7 MHz                                   =
+=  Cells:          21451 standard cells, 2476 flip-flops       =
+=  Cell area:      192,364 um^2 in 411,057 um^2 of core (47%)  =
+=  Power:          38.8 mW (default activity)                  =
 =  DRC:            clean                                       =
 =  LVS:            netlists match                              =
 ================================================================
 ```
 
-The die is 0.67 x 0.67 mm. About 80% of the power is flip-flops and their
-clock tree - 1500 of the flip-flops are the register file and predictor,
-which a real chip would put in SRAM.
+The die is 0.65 x 0.65 mm. About 80% of the power is flip-flops and their
+clock tree - half the flip-flops are the register file (992) and the
+predictor's table (256), which a real chip would put in SRAM.
 
 ![The routed core](../asic/layout.webp)
 
@@ -57,16 +57,29 @@ Each point a full run:
 | + traps | 7.8 / 8.0 / 8.2 ns, 0.25 ns margin | -0.37 / -0.14 / -0.12 ns | 122 / 123 / 120 MHz |
 | + traps | 7.8 / 8.0 ns, denser placement (50%) | -0.45 / -0.16 ns | 121 / 123 MHz |
 | + traps | 8.0 ns, 0.5 ns margin | -0.26 ns | 121 MHz |
-| + traps | **8.2 ns, 0.5 ns margin** | **+0.11 ns** | **met (124 MHz)** |
+| + traps | 8.2 ns, 0.5 ns margin | +0.11 ns | met (124 MHz) |
+| + forwarding from registers, address adder | 7.8 ns | +0.40 ns | met (135 MHz) |
+| + flip-flop register file, 128-counter predictor, parallel target adders | 7.8 / 7.5 / 7.4 ns | +0.45 / +0.16 / +0.15 ns | met (136 / 136 / 138 MHz) |
+| same | **7.3 ns** | **+0.09 ns** | **met (139 MHz)** |
+| same | 7.2 ns | -0.01 ns | 139 MHz |
 
 Timing repair aims 0.5 ns past zero (`SETUP_SLACK_MARGIN`,
 `asic/config.mk`), since detailed routing takes back some - about 0.4 ns
-now. The critical path is WB result, forwarding mux and ALU adder to the
-data-memory address pin, which leaves a fifth of the cycle for the SRAM
-(`asic/constraint.sdc`). The M extension made the core 50% bigger (14,387
-to 21,819 cells), the wires longer, and the clock 4% slower. The CSRs and
-trap logic added another fifth (to about 24,000 cells, 2,895 flip-flops),
-and cost 6%: the critical path is the same, it just has further to go.
+now. The M extension made the core 50% bigger (14,387 to 21,819 cells),
+the wires longer, and the clock 4% slower. The CSRs and trap logic added
+another fifth (to about 24,000 cells, 2,895 flip-flops), and cost 6%.
+
+Until then the critical path ran from WB's result mux, through forwarding
+and the ALU's operand muxes and adder, to the data-memory address pin -
+which must leave a fifth of the cycle for the SRAM (`asic/constraint.sdc`).
+Taking WB's mux off it (forwarding one-hot, straight from MEM/WB) and
+giving the address its own adder won back 0.4 ns; reworking what was
+built for FPGA block RAM - the register file reading a cycle early, a
+256-counter predictor - and adding fetch's two possible targets in
+parallel made the core 9% smaller and closed 7.3 ns. Now no one path
+stands out: within 0.3 ns of the worst are the forwarded operands into the
+multiplier's partial products, the data address, the next fetch address
+(instruction in, address out, in one cycle) and the branch target.
 
 ## Checks
 
@@ -80,7 +93,7 @@ Each also shown to fail on a planted fault:
 - **Equivalence** (ORFS): the netlist after resizing and after routing is
   identical to the synthesized one. No antenna violations.
 - **Gate-level simulation** (`make asic-test`): the routed netlist, with
-  models Yosys builds from the cells' Liberty file, runs all 48 riscv-tests
+  models Yosys builds from the cells' Liberty file, runs all 67 tests
   with the RTL's cycle counts. A flipped XOR in the PC+4 adder fails 3
   tests; one in the branch predictor fails none and only changes cycle
   counts, as formal verification says it must.

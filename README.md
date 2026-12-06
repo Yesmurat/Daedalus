@@ -12,8 +12,8 @@ and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 | **ISA** | RV32IM + Zicsr + Zicntr, machine mode: CSRs, exceptions, timer/software/external interrupts |
 | **Pipeline** | IF / ID / EX / MEM / WB with forwarding, branch prediction at fetch, 2-cycle multiplier, 34-cycle divider |
 | **Memory** | ports that can stall; direct-mapped instruction and data caches (write-back, or write-through with a write buffer) in front of a slow main memory, as an option |
-| **Performance** | 2.751 CoreMark/MHz, CPI 1.16; 2.638 with 4 KB caches and 10-cycle memory |
-| **ASIC** | SKY130: 122 MHz, 0.45 mm², DRC/LVS clean |
+| **Performance** | 2.750 CoreMark/MHz, CPI 1.16; 2.637 with 4 KB caches and 10-cycle memory |
+| **ASIC** | SKY130: 137 MHz, 0.41 mm², DRC/LVS clean |
 | **Verification** | 62 riscv-tests, 5 interrupt tests, 39 riscv-arch-tests, Spike trace comparison, 184 riscv-formal checks (92 with single-cycle memories, 92 with stalling memory), randomized cache tests, gate-level simulation of every netlist |
 
 ## Architecture
@@ -31,9 +31,9 @@ flowchart LR
 
 The classic Harris & Harris pipeline, reworked for speed: branches are
 predicted at fetch (a static rule plus per-branch 2-bit counters),
-forwarding selects are computed a stage early, the register file and
-memories read synchronously, addressed a cycle ahead, the multiplier
-is split over EX and MEM, and the divider is iterative. Details in
+forwarding selects are computed a stage early and are one-hot, the
+memories are addressed a cycle ahead, the multiplier is split over EX and
+MEM, and the divider is iterative. Details in
 [docs/architecture.md](docs/architecture.md).
 
 ## Quick start
