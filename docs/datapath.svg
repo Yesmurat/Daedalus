@@ -30,7 +30,7 @@
 <path d="M 112,420 L 112,468 L 176,468" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
 <path d="M 156,488 L 176,488" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
 <circle cx="156" cy="488" r="2.6" fill="#111111"/>
-<rect x="244" y="440" width="100" height="80" fill="#ffffff" stroke="#111111" stroke-width="1.5" stroke-dasharray="5,3"/>
+<rect x="244" y="440" width="100" height="80" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
 <path d="M 194,478.0 L 244,478" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
 <path d="M 230,556 L 256,570 L 256,598 L 230,612 L 230,591.0 L 237,584.0 L 230,577.0 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
 <path d="M 156,570 L 230,570" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
@@ -168,7 +168,7 @@
 <path d="M 1150,780 L 1250,780" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
 <path d="M 1150,827 L 1250,827" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
 <path d="M 1090,846 L 1090,920" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<rect x="1320" y="372" width="90" height="84" fill="#ffffff" stroke="#111111" stroke-width="1.5" stroke-dasharray="5,3"/>
+<rect x="1320" y="372" width="90" height="84" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
 <path d="M 1060,376 L 1086,390 L 1086,418 L 1060,432 L 1060,411.0 L 1067,404.0 L 1060,397.0 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
 <circle cx="886" cy="430" r="2.6" fill="#111111"/>
 <path d="M 886,430 L 886,386 L 1060,386" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
@@ -251,7 +251,6 @@
 <path d="M 40,1018 L 80,1018" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
 <path d="M 140,1018 L 180,1018" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <path d="M 260,1018 L 300,1018" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
-<rect x="900" y="1011" width="30" height="14" fill="#ffffff" stroke="#111111" stroke-width="1.5" stroke-dasharray="5,3"/>
 <text x="260" y="26" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Fetch</text>
 <text x="620" y="26" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Decode</text>
 <text x="1030" y="26" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Execute</text>
@@ -483,7 +482,6 @@
 <text x="1316" y="914" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdM, RegWriteM</text>
 <text x="86" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">data</text>
 <text x="186" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">control</text>
-<text x="306" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">addressed a cycle ahead: skips a pipeline register, latched by the memory itself</text>
-<text x="936" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">outside the core: the caches (see memory.svg), or single-cycle RAM</text>
+<text x="306" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">addressed a cycle ahead: skips a pipeline register, latched by the cache itself</text>
 <text x="40" y="1044" font-size="9.5" fill="#555555" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Signal names are the RTL's (rtl/datapath.sv, rtl/control/hazard.sv). Reset, validD and the RVFI trace port are left out.</text>
 </svg>

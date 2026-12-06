@@ -10,12 +10,12 @@ only really covers for words - and the changes below.
 Every pipeline register, mux and unit is in the RTL under the same name
 (`rtl/datapath.sv`, `rtl/control/`); black is data, blue is control. The
 orange paths are what's most different from the textbook figure: they skip
-a pipeline register because the memory at their end latches them itself.
-The instruction memory is addressed with the PC the fetch register will
-hold next (`IMemAddr`), and the data memory straight from EX (`DMemAddrE`)
-- each a cycle ahead, so both can be synchronous RAM (SRAM macros, or a
-cache's arrays). Likewise the multiplier's partial products and the
-divider's result cross EX/MEM in the units' own registers. Long feedback paths - the redirect to fetch, the
+a pipeline register because the cache at their end latches them itself.
+The instruction cache is addressed with the PC the fetch register will
+hold next (`IMemAddr`), and the data cache straight from EX (`DMemAddrE`)
+- each a cycle ahead, so their arrays can be synchronous RAM. Likewise the
+multiplier's partial products and the divider's result cross EX/MEM in the
+units' own registers. Long feedback paths - the redirect to fetch, the
 predictor update, forwarding, writeback - run around the outside. The
 figure is drawn by `docs/datapath.py`; rerun it after changing the RTL.
 
