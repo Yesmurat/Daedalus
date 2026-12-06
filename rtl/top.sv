@@ -1,4 +1,5 @@
-// top module combines riscv with data and instruction memories
+// Test top: the core with instruction and data memories, and the SoC's
+// peripherals (soc/soc_io.sv) for the timer and interrupts. Simulation only.
 
 module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
@@ -32,6 +33,10 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // memory (see riscv.sv for the protocol). Default 0: no stalls.
     int unsigned istall_pct = 0, dstall_pct = 0;
     logic        IMemStall, DMemStall;
+    logic [31:0] dmem_rd, io_rd;
+    logic        io_sel_q;
+    logic [63:0] mtime;
+    logic        irq_timer, irq_software, irq_external;
 
     initial begin
         void'($value$plusargs("ISTALL=%d", istall_pct));
@@ -53,6 +58,10 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RD_data    ( RD_data    ),
         .IMemStall  ( IMemStall  ),
         .DMemStall  ( DMemStall  ),
+        .irq_software ( irq_software ),
+        .irq_timer    ( irq_timer    ),
+        .irq_external ( irq_external ),
+        .mtime        ( mtime        ),
         .IMemAddr   ( IMemAddr   ),
         .DMemAddrE  ( DMemAddrE  ),
         .DMemReadE  ( DMemReadE  ),
@@ -87,8 +96,34 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .byteEnable ( DMemBEE    ),
         .a          ( DMemAddrE  ),
         .wd         ( DMemWDataE ),
-        .rd         ( RD_data    )
+        .rd         ( dmem_rd    )
 
     );
+
+    // The SoC's peripherals: a store to one also writes a DMEM word, as in
+    // the SoC (dmem decodes only its low address bits), which the test
+    // programs don't use.
+    /* verilator lint_off PINCONNECTEMPTY */
+    soc_io io (
+
+        .clk          ( clk          ),
+        .rst          ( clr          ),
+        .take         ( ~DMemStall   ),
+        .write        ( DMemWriteE   ),
+        .addr         ( DMemAddrE    ),
+        .wdata        ( DMemWDataE   ),
+        .sel_q        ( io_sel_q     ),
+        .rd           ( io_rd        ),
+        .leds         (              ),
+        .uart_tx_o    (              ),
+        .mtime        ( mtime        ),
+        .irq_timer    ( irq_timer    ),
+        .irq_software ( irq_software ),
+        .irq_external ( irq_external )
+
+    );
+    /* verilator lint_on PINCONNECTEMPTY */
+
+    assign RD_data = io_sel_q ? io_rd : dmem_rd;
 
 endmodule

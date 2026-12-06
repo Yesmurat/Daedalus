@@ -2,7 +2,15 @@
 # tests/riscv-tests/isa/rv32ui/ (see tests/Makefile for the vendoring/build
 # rules), so there's a single source of truth instead of a hand-maintained
 # list that can drift out of sync.
-TESTS := $(basename $(notdir $(wildcard tests/riscv-tests/isa/rv32ui/*.S tests/riscv-tests/isa/rv32um/*.S)))
+# rv32mi's breakpoint and pmpaddr test optional extensions this core leaves
+# out: debug triggers (Sdtrig) and physical memory protection.
+UNSUPPORTED := breakpoint pmpaddr
+TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard tests/riscv-tests/isa/rv32ui/*.S tests/riscv-tests/isa/rv32um/*.S tests/riscv-tests/isa/rv32mi/*.S tests/irq/*.S))))
+
+# Our interrupt tests (tests/irq/) use the SoC's timer and interrupt
+# registers, which Spike doesn't have: spike-check leaves them out.
+IRQ_TESTS   := $(basename $(notdir $(wildcard tests/irq/*.S)))
+SPIKE_TESTS := $(filter-out $(IRQ_TESTS),$(TESTS))
 
 # Base rv32i_m/I integer suite vendored under
 # tests/riscv-arch-test/riscv-test-suite/rv32i_m/I/src/ (see
@@ -13,9 +21,13 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark formal asic asic-test mdu-test stall-test cache-test coremark-cache cache-sweep
+.PHONY: all print-tests sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark formal asic asic-test mdu-test stall-test cache-test coremark-cache cache-sweep
 
 all: test
+
+# The test programs `make test` runs, for other flows (asic/Makefile)
+print-tests:
+	@echo $(TESTS)
 
 sim:
 	$(MAKE) -C sim
@@ -83,7 +95,7 @@ stall-test: sim tests
 	for s in $(RAND_SEEDS); do \
 	  pass=0; \
 	  for t in $(TESTS); do \
-	    if out=$$(sim/obj_dir/Vtop +verilator+seed+$$s +ISTALL=$(STALL_PCT) +DSTALL=$(STALL_PCT) \
+	    if out=$$(sim/obj_dir/Vtop +verilator+seed+$$s +ISTALL=$(STALL_PCT) +DSTALL=$(STALL_PCT) +MAX_CYCLES=5000000 \
 	              +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
 	    else \
@@ -112,7 +124,7 @@ cache-test: tests
 	  $(MAKE) -s -C sim cache ICACHE=$$1 DCACHE=$$2 LINE=$$3 WB=$$4 WBACK=$$7 >/dev/null || exit 1; \
 	  pass=0; \
 	  for t in $(TESTS); do \
-	    if out=$$(sim/obj_dir_cache_$$1_$$2_$$3_$$4_$$7/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 \
+	    if out=$$(sim/obj_dir_cache_$$1_$$2_$$3_$$4_$$7/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 +MAX_CYCLES=5000000 \
 	              +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
 	    else \
@@ -150,7 +162,7 @@ synth-test: synth tests
 # --log-commits output for the identical binary.
 spike-check: sim tests spike
 	@fail=0; \
-	for t in $(TESTS); do \
+	for t in $(SPIKE_TESTS); do \
 	  SIM_TRACE=tests/build/$$t.trace.log \
 	    sim/obj_dir/Vtop +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex >/dev/null; \
 	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/spike_diff.py tests/build/$$t.elf tests/build/$$t.trace.log 2>&1) || fail=1; \

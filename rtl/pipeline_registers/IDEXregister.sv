@@ -19,6 +19,10 @@ module IDEXregister (
     input  logic        jumpRegD,
     input  logic        MulD,
     input  logic        DivD,
+    input  logic        CsrD,       // a CSR instruction
+    input  logic        MretD,
+    input  logic        ExcD,       // an exception raised in ID...
+    input  logic [3:0]  ExcCauseD,  //   its mcause
 
     // EX stage control signals
     output logic        RegWriteE,
@@ -34,6 +38,11 @@ module IDEXregister (
     output logic        jumpRegE,
     output logic        MulE,
     output logic        DivE,
+    output logic        ValidE,     // an instruction, not a bubble
+    output logic        CsrE,
+    output logic        MretE,
+    output logic        ExcE,
+    output logic [3:0]  ExcCauseE,
 
     // Datapath inputs & outputs
     input  logic [31:0] RD1,
@@ -88,6 +97,10 @@ module IDEXregister (
             JumpE      <= 1'b0;
             BranchE    <= 1'b0;
             DivE       <= 1'b0;
+            ValidE     <= 1'b0;
+            CsrE       <= 1'b0;
+            MretE      <= 1'b0;
+            ExcE       <= 1'b0;
 
         end else begin
 
@@ -98,6 +111,10 @@ module IDEXregister (
             JumpE      <= JumpD;
             BranchE    <= BranchD;
             DivE       <= DivD;
+            ValidE     <= 1'b1;
+            CsrE       <= CsrD;
+            MretE      <= MretD;
+            ExcE       <= ExcD;
 
         end
 
@@ -120,6 +137,7 @@ module IDEXregister (
             predTakenE <= predTakenD;
             predCtrE   <= predCtrD;
             MulE       <= MulD;
+            ExcCauseE  <= ExcCauseD;
 
         end
 

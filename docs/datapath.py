@@ -365,7 +365,7 @@ wire([(1150, 827), (EXMEM, 827)])
 text(1156, 824, "result (held)", 8)
 wire([(1090, 846), (1090, HZ)], CTRL)
 text(1094, 862, "DivBusyE", 8.5, CTRL)
-text(1154, 845, "start: DivE·!PCSrcM", 8, CTRL)
+text(1154, 845, "start: DivE·!RedirectM", 8, CTRL)
 
 # data memory, addressed from EX
 DM = (1320, 372, 90, 84)
@@ -408,13 +408,20 @@ text(1414, 776, "MulResultM", 7.5)
 wire([(X2, 827), (1452, 827), (1452, 450), (1474, 450)])
 text(1336, 824, "DivResult", 8)
 wire([mr, (MEMWB, R_MEMRES)])
+# the CSRs and trap logic: a trap, an interrupt or mret redirects fetch too
+box(1338, 150, 130, 54, "CSRs, traps", "csr.sv: exceptions,\ninterrupts, mret", size=10)
+wire([(X2, R_PCSRC), (1272, R_PCSRC), (1272, 192), (1338, 192)], CTRL)
+text(1278, 189, "PCSrcM", 7.5, CTRL)
+wire([(X2, R_TGT), (1280, R_TGT), (1280, 170), (1338, 170)])
+text(1284, 167, "PCTargetM", 7.5)
+text(1412, 220, "ExcM, CsrM, MretM, irq_*", 7.5, CTRL, anchor="middle")
 # redirect back to fetch, along the top
-wire([(X2, R_PCSRC), (1272, R_PCSRC), (1272, 78), (95, 78), (95, 402)], CTRL)
-text(640, 75, "PCSrcM: redirect", 8.5, CTRL)
-wire([(X2, R_TGT), (1280, R_TGT), (1280, 66), (76, 66), (76, 430), (86, 430)])
-text(640, 63, "PCTargetM", 8.5)
-dot(1272, R_PCSRC)
-wire([(1272, R_PCSRC), (1272, HZ)], CTRL)
+wire([(1370, 150), (1370, 78), (95, 78), (95, 402)], CTRL)
+text(640, 75, "RedirectM: mispredict, jalr, trap, mret", 8.5, CTRL)
+wire([(1392, 150), (1392, 66), (76, 66), (76, 430), (86, 430)])
+text(640, 63, "RedirectTargetM", 8.5)
+wire([(1350, 204), (1350, 231), (1290, 231), (1290, HZ)], CTRL)
+text(1294, 712, "RedirectM", 8.5, CTRL)
 for yy, s in ((R_PC4, "PCPlus4M"), (R_IMM, "ImmExtM"), (R_RDX, "RdM")):
     wire([(X2, yy), (MEMWB, yy)])
     lab(X2 + 62, yy - 1, s)
@@ -477,7 +484,6 @@ for x, s in ((250, "IMemStall (instruction memory)"), (1330, "DMemStall (data me
 text(470, HZ - 6, "Rs1D, Rs2D", 8.5, CTRL)
 text(866, HZ - 6, "RdE, RegWriteE, ResultNotALUE", 8.5, CTRL)
 text(1094, HZ - 6, "", 8.5, CTRL)
-text(1276, HZ - 6, "PCSrcM", 8.5, CTRL)
 text(1316, HZ - 6, "RdM, RegWriteM", 8.5, CTRL)
 
 # ================================================================ legend

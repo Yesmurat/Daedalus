@@ -72,9 +72,39 @@ Mostly to get the clock up - each measured, see
   into MEM behind bubbles (`StallE`/`FlushM`); a redirect from an older
   mispredicted branch aborts it.
 
+## Traps and interrupts
+
+Machine mode only, privileged spec 1.12 (`rtl/common/csr.sv`):
+
+- **CSRs**: `mstatus`, `misa`, `mie`, `mip`, `mtvec` (direct or vectored),
+  `mscratch`, `mepc`, `mcause`, `mtval`, the 64-bit `mcycle` and `minstret`,
+  and read-only `cycle`, `time` and `instret` for user code (Zicntr; `time`
+  is the SoC's `mtime`). The hardware performance counters read zero; the
+  ID registers are zero. Any other CSR is illegal, PMP's included.
+- **Exceptions**: illegal instruction, `ecall`, `ebreak`, and misaligned
+  loads, stores and jump targets, which trap rather than being split -
+  software can emulate them in the handler. `mtval` gets the address of a
+  misaligned access or target.
+- **Interrupts**: software, timer and external (`irq_software`,
+  `irq_timer`, `irq_external`, level-sensitive), from the SoC: its machine
+  timer (`mtime`, `mtimecmp`), an `msip` register, and the UART being ready
+  to send (`soc/soc_io.sv`). `wfi` is a no-op, which the spec allows.
+
+Everything is decided in MEM, where the core commits: what's older has
+retired, and nothing younger has had a lasting effect - a store from EX is
+the one thing that could, and it's held off. The instruction in MEM traps
+if it raised an exception on the way (ID's illegal instruction, `ecall` or
+`ebreak`; EX's misaligned access, which then doesn't go to memory, or
+misaligned target) or is a CSR access the core doesn't allow; it's
+replaced by a bubble, and `mepc` gets its PC. An interrupt is taken after
+it instead: it commits, and `mepc` gets the PC it would have gone on to.
+Either way, or for an `mret`, MEM redirects fetch like a mispredict
+(`RedirectM`) and everything younger is squashed. CSR instructions read
+and write in MEM too, so their result comes from MEM, like a load's.
+
 ## Limitations
 
-No CSRs, traps or interrupts, and no misaligned loads, stores or jump
-targets (RISC-V allows leaving them out; formal verification assumes
-software doesn't use them - see
-[verification.md](verification.md#formal-verification)).
+Machine mode only: no user or supervisor mode, so no memory protection
+(PMP) or virtual memory, and no debug triggers. No compressed
+instructions, and no `fence.i`: instruction and data memories are separate,
+so code can't be written at run time.

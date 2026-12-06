@@ -22,18 +22,18 @@ file and branch predictor are flip-flops.
 ================================================================
 =  SKY130 (sky130hd), OpenROAD-flow-scripts                    =
 =                                                              =
-=  Clock target:   7.8 ns (128.2 MHz)                          =
-=  Timing:         setup slack +0.10 ns, hold slack +0.41 ns   =
-=  Fmax:           129.8 MHz                                   =
-=  Cells:          20010 standard cells, 2589 flip-flops       =
-=  Cell area:      188,533 um^2 in 402,602 um^2 of core (47%)  =
-=  Power:          37.5 mW (default activity)                  =
+=  Clock target:   8.2 ns (122.0 MHz)                          =
+=  Timing:         setup slack +0.11 ns, hold slack +0.37 ns   =
+=  Fmax:           123.6 MHz                                   =
+=  Cells:          24011 standard cells, 2895 flip-flops       =
+=  Cell area:      212,001 um^2 in 449,381 um^2 of core (47%)  =
+=  Power:          39.9 mW (default activity)                  =
 =  DRC:            clean                                       =
 =  LVS:            netlists match                              =
 ================================================================
 ```
 
-The die is 0.64 x 0.64 mm. About 80% of the power is flip-flops and their
+The die is 0.67 x 0.67 mm. About 80% of the power is flip-flops and their
 clock tree - 1500 of the flip-flops are the register file and predictor,
 which a real chip would put in SRAM.
 
@@ -53,14 +53,21 @@ Each point a full run:
 | RV32IM | 7.5 ns, denser placement + 0.3 ns margin | -0.15 ns | 131 MHz |
 | RV32IM | 7.8 ns, 0.15 ns margin | +0.05 ns | met (129 MHz) |
 | + memory stalls | 7.8 ns, 0.15 ns margin | -0.06 ns | 127 MHz |
-| + memory stalls | **7.8 ns, 0.25 ns margin** | **+0.17 ns** | **met (131 MHz)** |
+| + memory stalls | 7.8 ns, 0.25 ns margin | +0.17 ns | met (131 MHz) |
+| + traps | 7.8 / 8.0 / 8.2 ns, 0.25 ns margin | -0.37 / -0.14 / -0.12 ns | 122 / 123 / 120 MHz |
+| + traps | 7.8 / 8.0 ns, denser placement (50%) | -0.45 / -0.16 ns | 121 / 123 MHz |
+| + traps | 8.0 ns, 0.5 ns margin | -0.26 ns | 121 MHz |
+| + traps | **8.2 ns, 0.5 ns margin** | **+0.11 ns** | **met (124 MHz)** |
 
-Timing repair aims 0.25 ns past zero (`SETUP_SLACK_MARGIN`,
-`asic/config.mk`), since detailed routing takes back a little. The
+Timing repair aims 0.5 ns past zero (`SETUP_SLACK_MARGIN`,
+`asic/config.mk`), since detailed routing takes back some - about 0.4 ns
+now. The
 critical path is the FPGA's: WB result, forwarding mux and ALU adder to the
 data-memory address pin, which leaves a fifth of the cycle for the SRAM
 (`asic/constraint.sdc`). The M extension made the core 50% bigger (14,387
-to 21,819 cells), the wires longer, and the clock 4% slower.
+to 21,819 cells), the wires longer, and the clock 4% slower. The CSRs and
+trap logic added another fifth (to about 24,000 cells, 2,895 flip-flops),
+and cost 6%: the critical path is the same, it just has further to go.
 
 ## Checks
 

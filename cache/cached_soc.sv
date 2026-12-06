@@ -36,6 +36,9 @@ module cached_soc #(
     logic [31:0] RD_instr, RD_data, cache_rd, io_rd;
     logic        IMemStall, DMemStall, io_e, io_sel_q;
 
+    logic [63:0] mtime;
+    logic        irq_timer, irq_software, irq_external;
+
     riscv core (
 
         .clk        ( clk        ),
@@ -44,6 +47,10 @@ module cached_soc #(
         .RD_data    ( RD_data    ),
         .IMemStall  ( IMemStall  ),
         .DMemStall  ( DMemStall  ),
+        .irq_software ( irq_software ),
+        .irq_timer    ( irq_timer    ),
+        .irq_external ( irq_external ),
+        .mtime        ( mtime        ),
         .IMemAddr   ( IMemAddr   ),
         .DMemAddrE  ( DMemAddrE  ),
         .DMemReadE  ( DMemReadE  ),
@@ -107,7 +114,11 @@ module cached_soc #(
         .sel_q     ( io_sel_q   ),
         .rd        ( io_rd      ),
         .leds      ( leds       ),
-        .uart_tx_o ( uart_tx_o  )
+        .uart_tx_o ( uart_tx_o  ),
+        .mtime        ( mtime        ),
+        .irq_timer    ( irq_timer    ),
+        .irq_software ( irq_software ),
+        .irq_external ( irq_external )
 
     );
 

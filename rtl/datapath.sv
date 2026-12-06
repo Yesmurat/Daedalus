@@ -18,6 +18,11 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic        jumpRegD,
     input  logic        MulD,
     input  logic        DivD,
+    input  logic        CsrD,
+    input  logic        EcallD,
+    input  logic        EbreakD,
+    input  logic        MretD,
+    input  logic        IllegalD,
 
     // Inputs from the hazard unit
     input  logic        StallF,
@@ -35,12 +40,18 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic [31:0] RD_instr,
     input  logic [31:0] RD_data,
 
+    // Interrupt lines (mip) and the SoC's timer (the time CSR)
+    input  logic        irq_software,
+    input  logic        irq_timer,
+    input  logic        irq_external,
+    input  logic [63:0] mtime,
+
     // Memory ports, addressed a cycle ahead so both memories can be
     // synchronous-read (FPGA block RAM): the instruction memory gets the PC
     // IF will hold next cycle, and the data memory is read and written from
     // EX, so load data is ready in MEM. A store writes from EX safely: the
     // only thing that can still cancel it there is a redirect from MEM
-    // (PCSrcM), which is already a flop.
+    // (RedirectM), decided from flops: a mispredict, a trap or mret.
     output logic [31:0] IMemAddr,
     output logic [31:0] DMemAddrE,
     output logic        DMemWriteE,
@@ -63,7 +74,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic [4:0]  Rs2D,
     output logic [4:0]  RdE,
     output logic        RegWriteE,
-    output logic        PCSrcM,
+    output logic        RedirectM,  // fetch is redirected from MEM (see csr.sv)
     output logic        ResultNotALUE,
     output logic        DivBusyE,
     output logic        RegWriteM,
@@ -95,7 +106,19 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic [3:0]  rvfi_mem_rmask,
     output logic [3:0]  rvfi_mem_wmask,
     output logic [31:0] rvfi_mem_rdata,
-    output logic [31:0] rvfi_mem_wdata
+    output logic [31:0] rvfi_mem_wdata,
+    output logic        rvfi_trap,
+    output logic        rvfi_intr,
+    output logic [31:0] rvfi_csr_mstatus_rmask, rvfi_csr_mstatus_wmask, rvfi_csr_mstatus_rdata, rvfi_csr_mstatus_wdata,
+    output logic [31:0] rvfi_csr_mie_rmask, rvfi_csr_mie_wmask, rvfi_csr_mie_rdata, rvfi_csr_mie_wdata,
+    output logic [31:0] rvfi_csr_mtvec_rmask, rvfi_csr_mtvec_wmask, rvfi_csr_mtvec_rdata, rvfi_csr_mtvec_wdata,
+    output logic [31:0] rvfi_csr_mscratch_rmask, rvfi_csr_mscratch_wmask, rvfi_csr_mscratch_rdata, rvfi_csr_mscratch_wdata,
+    output logic [31:0] rvfi_csr_mepc_rmask, rvfi_csr_mepc_wmask, rvfi_csr_mepc_rdata, rvfi_csr_mepc_wdata,
+    output logic [31:0] rvfi_csr_mcause_rmask, rvfi_csr_mcause_wmask, rvfi_csr_mcause_rdata, rvfi_csr_mcause_wdata,
+    output logic [31:0] rvfi_csr_mtval_rmask, rvfi_csr_mtval_wmask, rvfi_csr_mtval_rdata, rvfi_csr_mtval_wdata,
+    output logic [31:0] rvfi_csr_mip_rmask, rvfi_csr_mip_wmask, rvfi_csr_mip_rdata, rvfi_csr_mip_wdata,
+    output logic [63:0] rvfi_csr_mcycle_rmask, rvfi_csr_mcycle_wmask, rvfi_csr_mcycle_rdata, rvfi_csr_mcycle_wdata,
+    output logic [63:0] rvfi_csr_minstret_rmask, rvfi_csr_minstret_wmask, rvfi_csr_minstret_rdata, rvfi_csr_minstret_wdata
 `endif
 
 );
@@ -115,7 +138,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     // PC mux. Fetch goes on to PC+4, or to the target of a branch or jump
     // predicted taken in IF (see branch_predict.sv) - unless a mispredicted
-    // branch or a jalr in MEM redirects it (PCSrcM), which takes priority:
+    // branch, a jalr, a trap or mret in MEM redirects it (RedirectM), which takes priority:
     // everything behind that instruction is on the wrong path.
     logic [31:0] PCPlus4F, PCTargetE, PCTargetM, PCF_new;
     logic        predTakenF;
@@ -136,7 +159,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .taken           ( predTakenF       ),
         .target          ( predTargetF      ),
         .counter         ( predCtrF         ),
-        .update          ( BranchE & ~PCSrcM ),
+        .update          ( BranchE & ~RedirectM ),
         .update_pc       ( PCE              ),
         .update_backward ( ImmExtE[31]      ),
         .update_taken    ( branchTakenE     ),
@@ -156,8 +179,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     mux2 pcmux (
 
         .d0 ( PCNextF   ),
-        .d1 ( PCTargetM ),
-        .s  ( PCSrcM    ),
+        .d1 ( RedirectTargetM ),
+        .s  ( RedirectM       ),
         .y  ( PCF_new   )
 
     );
@@ -268,6 +291,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic       jumpRegE;
     logic       predTakenE;
     logic       MulE, DivE;
+    logic       ValidE, CsrE, MretE, ExcE;
+    logic [3:0] ExcCauseE;
 
     IDEXregister idexreg (
 
@@ -290,6 +315,10 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .jumpRegD    ( jumpRegD     ),
         .MulD        ( MulD         ),
         .DivD        ( DivD         ),
+        .CsrD        ( CsrD         ),
+        .MretD       ( MretD        ),
+        .ExcD        ( IllegalD | EcallD | EbreakD ),
+        .ExcCauseD   ( IllegalD ? 4'd2 : EbreakD ? 4'd3 : 4'd11 ),
 
         // EX stage control signals
         .RegWriteE   ( RegWriteE    ),
@@ -305,6 +334,11 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .jumpRegE    ( jumpRegE     ),
         .MulE        ( MulE         ),
         .DivE        ( DivE         ),
+        .ValidE      ( ValidE       ),
+        .CsrE        ( CsrE         ),
+        .MretE       ( MretE        ),
+        .ExcE        ( ExcE         ),
+        .ExcCauseE   ( ExcCauseE    ),
 
         // Datapath inputs & outputs
         .RD1         ( RD1          ),
@@ -336,10 +370,32 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // predicted. jal never needs one: IF always predicts it, correctly.
     // (Selecting the redirect target here, after the branch compare, places
     // and routes faster than registering the select and picking it in MEM.)
-    logic        PCSrcE;
+    logic        PCSrcE, PCSrcM;
     logic [31:0] RedirectE;
     assign PCSrcE    = (BranchE & (branchTakenE ^ predTakenE)) | (JumpE & jumpRegE);
     assign RedirectE = (BranchE & ~branchTakenE) ? PCPlus4E : PCTargetE;
+
+    // Exceptions found in EX: a load or store to a misaligned address, which
+    // then doesn't access memory, or a jump or branch to one - which traps
+    // only if taken, so that's decided in MEM, from TakenM. ID's (illegal
+    // instruction, ecall, ebreak) come first; they never access memory or
+    // jump. All are taken in MEM (csr.sv).
+    //
+    // Only the addresses' two low bits matter, so they're added on their
+    // own, off the ALU's and target adder's long paths.
+    logic       TakenE, misalignedE, targetMisE, ExcOutE;
+    logic [1:0] addr_lo, target_lo;
+    logic [3:0] ExcCauseOutE;
+
+    assign TakenE       = JumpE | (BranchE & branchTakenE);
+    assign addr_lo      = SrcAE_input1[1:0] + ImmExtE[1:0];
+    assign target_lo    = (jumpRegE ? SrcAE_input1[1:0] : PCE[1:0]) + ImmExtE[1:0];
+    assign misalignedE  = (MemReadE | MemWriteE) &
+                          ((funct3E[1:0] == 2'b01 && addr_lo[0]) ||
+                           (funct3E[1:0] == 2'b10 && addr_lo != 2'b00));
+    assign targetMisE   = (JumpE | BranchE) & target_lo[1];
+    assign ExcOutE      = ExcE | misalignedE;
+    assign ExcCauseOutE = ExcE ? ExcCauseE : MemReadE ? 4'd4 : 4'd6;
     assign ResultNotALUE = |ResultSrcE; // load, PC+4 (jal/jalr) or imm (lui)
 
     mux3 SrcAE_input1mux (
@@ -434,7 +490,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .clk    ( clk                     ),
         .rst    ( clr                     ),
         .hold   ( DMemStall               ),
-        .start  ( DivE & ~PCSrcM & ~clr   ),
+        .start  ( DivE & ~RedirectM & ~clr ),
         .a      ( SrcAE_input1            ),
         .b      ( WriteDataE              ),
         .op     ( funct3E[1:0]            ),
@@ -447,8 +503,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // squashed while a redirect is under way, exactly as EXMEMregister
     // squashes it on entry to MEM, and nothing writes during reset.
     assign DMemAddrE  = ALUResultE;
-    assign DMemWriteE = MemWriteE & ~PCSrcM & ~clr;
-    assign DMemReadE  = MemReadE & ~PCSrcM & ~clr;
+    assign DMemWriteE = MemWriteE & ~misalignedE & ~RedirectM & ~clr;
+    assign DMemReadE  = MemReadE & ~misalignedE & ~RedirectM & ~clr;
     assign DMemWDataE = WriteDataE;
     assign DMemBEE    = store_byte_enable(funct3E, ALUResultE[1:0]);
 
@@ -459,6 +515,9 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     logic [1:0] ResultSrcM;
     logic       MulM, DivM;
+    logic [31:0] CsrResultM;
+    logic       ValidM, CsrM, MretM, ExcM, TakenM, TargetMisM;
+    logic [3:0] ExcCauseM;
 
     logic [1:0] byteAddrM;
     assign byteAddrM = ALUResultM[1:0];
@@ -481,6 +540,14 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .PCSrcE     ( PCSrcE     ),
         .MulE       ( MulE       ),
         .DivE       ( DivE       ),
+        .ValidE     ( ValidE       ),
+        .CsrE       ( CsrE         ),
+        .MretE      ( MretE        ),
+        .ExcE       ( ExcOutE      ),
+        .ExcCauseE  ( ExcCauseOutE ),
+        .TakenE     ( TakenE       ),
+        .TargetMisE ( targetMisE   ),
+        .redirect   ( RedirectM    ),
 
         // MEM stage control signals
         .RegWriteM  ( RegWriteM  ),
@@ -490,10 +557,17 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .PCSrcM     ( PCSrcM     ),
         .MulM       ( MulM       ),
         .DivM       ( DivM       ),
+        .ValidM     ( ValidM     ),
+        .CsrM       ( CsrM       ),
+        .MretM      ( MretM      ),
+        .ExcM       ( ExcM       ),
+        .ExcCauseM  ( ExcCauseM  ),
+        .TakenM     ( TakenM     ),
+        .TargetMisM ( TargetMisM ),
 
         // Datapath inputs & outputs
         .ALUResultE ( ALUResultE ),
-        .WriteDataE ( WriteDataE ),
+        .WriteDataE ( CsrE ? (funct3E[2] ? {27'b0, ImmExtE[16:12]} : SrcAE_input1) : WriteDataE ),
         .RdE        ( RdE        ),
         .ImmExtE    ( ImmExtE    ),
         .PCPlus4E   ( PCPlus4E   ),
@@ -523,7 +597,82 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // or divider's result. Picked here, before MEM/WB, rather than as another
     // input to WB's result mux, which starts the forwarding path.
     logic [31:0] MemResultM;
-    assign MemResultM = MulM ? MulResultM : DivM ? DivResult : load_data;
+    assign MemResultM = CsrM ? CsrResultM : MulM ? MulResultM : DivM ? DivResult : load_data;
+
+    // The CSRs and traps (csr.sv), for the instruction in MEM. A misaligned
+    // access's mtval is its address, a misaligned jump's its target.
+    logic        trapM, intrM, csrRedirectM, targetExcM, excM_all;
+    logic [3:0]  excCauseM;
+    logic [31:0] csrTargetM, excTvalM, RedirectTargetM;
+
+    assign targetExcM = TargetMisM & TakenM; // a taken jump to a misaligned target
+    assign excM_all   = ExcM | targetExcM;
+    assign excCauseM  = targetExcM ? 4'd0 : ExcCauseM;
+    assign excTvalM   = targetExcM                               ? PCTargetM
+                      : (ExcCauseM == 4'd4 || ExcCauseM == 4'd6) ? ALUResultM
+                      :                                            32'b0;
+
+`ifdef RISCV_FORMAL
+    // The CSRs before and after the instruction in MEM, for RVFI
+    logic [31:0] csr_mstatus_r, csr_mstatus_w;
+    logic [31:0] csr_mie_r, csr_mie_w;
+    logic [31:0] csr_mtvec_r, csr_mtvec_w;
+    logic [31:0] csr_mscratch_r, csr_mscratch_w;
+    logic [31:0] csr_mepc_r, csr_mepc_w;
+    logic [31:0] csr_mcause_r, csr_mcause_w;
+    logic [31:0] csr_mtval_r, csr_mtval_w;
+    logic [31:0] csr_mip_r, csr_mip_w;
+    logic [63:0] csr_mcycle_r, csr_mcycle_w;
+    logic [63:0] csr_minstret_r, csr_minstret_w;
+`endif
+
+    csr csr_unit (
+
+        .clk          ( clk                          ),
+        .rst          ( clr                          ),
+        .stall        ( DMemStall                    ),
+        .valid        ( ValidM                       ),
+        .csr          ( CsrM                         ),
+        .addr         ( ImmExtM[11:0]                ),
+        .op           ( funct3M[1:0]                 ),
+        .src_zero     ( ImmExtM[16:12] == 5'd0       ),
+        .operand      ( WriteDataM                   ),
+        .exc          ( excM_all                     ),
+        .exc_cause    ( excCauseM                    ),
+        .exc_tval     ( excTvalM                     ),
+        .mret         ( MretM                        ),
+        .pc           ( PCPlus4M - 32'd4             ),
+        .next_pc      ( TakenM ? PCTargetM : PCPlus4M ),
+        .irq_software ( irq_software                 ),
+        .irq_timer    ( irq_timer                    ),
+        .irq_external ( irq_external                 ),
+        .mtime        ( mtime                        ),
+        .rdata        ( CsrResultM                   ),
+        .redirect     ( csrRedirectM                 ),
+        .target       ( csrTargetM                   ),
+        .trap         ( trapM                        ),
+        .intr         ( intrM                        )
+`ifdef RISCV_FORMAL
+        ,
+        .rvfi_mstatus_r ( csr_mstatus_r ), .rvfi_mstatus_w ( csr_mstatus_w ),
+        .rvfi_mie_r ( csr_mie_r ), .rvfi_mie_w ( csr_mie_w ),
+        .rvfi_mtvec_r ( csr_mtvec_r ), .rvfi_mtvec_w ( csr_mtvec_w ),
+        .rvfi_mscratch_r ( csr_mscratch_r ), .rvfi_mscratch_w ( csr_mscratch_w ),
+        .rvfi_mepc_r ( csr_mepc_r ), .rvfi_mepc_w ( csr_mepc_w ),
+        .rvfi_mcause_r ( csr_mcause_r ), .rvfi_mcause_w ( csr_mcause_w ),
+        .rvfi_mtval_r ( csr_mtval_r ), .rvfi_mtval_w ( csr_mtval_w ),
+        .rvfi_mip_r ( csr_mip_r ), .rvfi_mip_w ( csr_mip_w ),
+        .rvfi_mcycle_r ( csr_mcycle_r ), .rvfi_mcycle_w ( csr_mcycle_w ),
+        .rvfi_minstret_r ( csr_minstret_r ), .rvfi_minstret_w ( csr_minstret_w )
+`endif
+
+    );
+
+    // A trap or mret goes ahead of a mispredict's redirect (the instruction
+    // in MEM can be a misaligned taken branch, or one followed by an
+    // interrupt).
+    assign RedirectM       = PCSrcM | csrRedirectM;
+    assign RedirectTargetM = csrRedirectM ? csrTargetM : PCTargetM;
 
     // ----------------------------------------------------------------
     // Register file writeback (WB) stage
@@ -537,6 +686,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .clk        ( clk        ),
         .clr        ( clr        ),
         .en         ( ~StallW    ),
+        .bubble     ( trapM      ),
 
         // MEM stage control signals
         .RegWriteM  ( RegWriteM  ),
@@ -594,7 +744,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         endcase
     endfunction
 
-    logic        rvfi_valid_E, rvfi_valid_M, rvfi_valid_W;
+    logic        rvfi_valid_E, rvfi_valid_M, rvfi_valid_W, rvfi_intr_next;
     logic [31:0] rvfi_insn_E, rvfi_insn_M;
     logic [31:0] rvfi_pc_M, rvfi_pc_wdata_M;
     logic [31:0] rvfi_rs1_rdata_M, rvfi_rs2_rdata_M;
@@ -642,7 +792,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         // the data memory stalls)
         if (clr) rvfi_valid_M <= 1'b0;
         else if (!StallM) begin
-            rvfi_valid_M     <= rvfi_valid_E & ~PCSrcM & ~FlushM;
+            rvfi_valid_M     <= rvfi_valid_E & ~RedirectM & ~FlushM;
             rvfi_insn_M      <= rvfi_insn_E;
             rvfi_pc_M        <= PCE;
             rvfi_pc_wdata_M  <= rvfi_pc_wdata_E;
@@ -658,14 +808,36 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         if (clr) rvfi_valid_W <= 1'b0;
         else if (!StallW) begin
             rvfi_valid_W   <= rvfi_valid_M;
+            rvfi_trap      <= trapM;
+            rvfi_intr_next <= intrM;
+            rvfi_csr_mip_rdata <= csr_mip_r;
+            rvfi_csr_mip_wdata <= csr_mip_w;
+            rvfi_csr_mstatus_rdata <= csr_mstatus_r;
+            rvfi_csr_mstatus_wdata <= csr_mstatus_w;
+            rvfi_csr_mie_rdata <= csr_mie_r;
+            rvfi_csr_mie_wdata <= csr_mie_w;
+            rvfi_csr_mtvec_rdata <= csr_mtvec_r;
+            rvfi_csr_mtvec_wdata <= csr_mtvec_w;
+            rvfi_csr_mscratch_rdata <= csr_mscratch_r;
+            rvfi_csr_mscratch_wdata <= csr_mscratch_w;
+            rvfi_csr_mepc_rdata <= csr_mepc_r;
+            rvfi_csr_mepc_wdata <= csr_mepc_w;
+            rvfi_csr_mcause_rdata <= csr_mcause_r;
+            rvfi_csr_mcause_wdata <= csr_mcause_w;
+            rvfi_csr_mtval_rdata <= csr_mtval_r;
+            rvfi_csr_mtval_wdata <= csr_mtval_w;
+            rvfi_csr_mcycle_rdata <= csr_mcycle_r;
+            rvfi_csr_mcycle_wdata <= csr_mcycle_w;
+            rvfi_csr_minstret_rdata <= csr_minstret_r;
+            rvfi_csr_minstret_wdata <= csr_minstret_w;
             rvfi_insn      <= rvfi_insn_M;
             rvfi_pc_rdata  <= rvfi_pc_M;
-            rvfi_pc_wdata  <= rvfi_pc_wdata_M;
+            rvfi_pc_wdata  <= (trapM || (MretM && csrRedirectM)) ? csrTargetM : rvfi_pc_wdata_M;
             rvfi_rs1_rdata <= rvfi_rs1_rdata_M;
             rvfi_rs2_rdata <= rvfi_rs2_rdata_M;
             rvfi_mem_addr  <= rvfi_mem_addr_M;
-            rvfi_mem_rmask <= rvfi_mem_rmask_M;
-            rvfi_mem_wmask <= rvfi_mem_wmask_M;
+            rvfi_mem_rmask <= trapM ? 4'b0 : rvfi_mem_rmask_M;
+            rvfi_mem_wmask <= trapM ? 4'b0 : rvfi_mem_wmask_M;
             rvfi_mem_wdata <= rvfi_mem_wdata_M;
             rvfi_mem_rdata <= (rvfi_mem_rmask_M != 4'b0) ? RD_data : 32'b0;
         end
@@ -673,12 +845,39 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         // Retirement order
         if (clr)             rvfi_order <= 64'd0;
         else if (rvfi_valid) rvfi_order <= rvfi_order + 64'd1;
+        // The first instruction of a trap handler (rvfi_intr) is the one
+        // retiring after an instruction that trapped or was followed by an
+        // interrupt.
+        if (clr)             rvfi_intr <= 1'b0;
+        else if (rvfi_valid) rvfi_intr <= rvfi_trap | rvfi_intr_next;
 
     end
 
     // An instruction can sit in WB for several cycles while the data memory
     // stalls; it retires - is reported - in the cycle it leaves.
     assign rvfi_valid = rvfi_valid_W & ~StallW;
+
+    // CSRs: each instruction's before and after (csr.sv), whole
+    assign rvfi_csr_mstatus_rmask = '1;
+    assign rvfi_csr_mstatus_wmask = '1;
+    assign rvfi_csr_mie_rmask = '1;
+    assign rvfi_csr_mie_wmask = '1;
+    assign rvfi_csr_mtvec_rmask = '1;
+    assign rvfi_csr_mtvec_wmask = '1;
+    assign rvfi_csr_mscratch_rmask = '1;
+    assign rvfi_csr_mscratch_wmask = '1;
+    assign rvfi_csr_mepc_rmask = '1;
+    assign rvfi_csr_mepc_wmask = '1;
+    assign rvfi_csr_mcause_rmask = '1;
+    assign rvfi_csr_mcause_wmask = '1;
+    assign rvfi_csr_mtval_rmask = '1;
+    assign rvfi_csr_mtval_wmask = '1;
+    assign rvfi_csr_mip_rmask = '1;
+    assign rvfi_csr_mip_wmask = '1;
+    assign rvfi_csr_mcycle_rmask = '1;
+    assign rvfi_csr_mcycle_wmask = '1;
+    assign rvfi_csr_minstret_rmask = '1;
+    assign rvfi_csr_minstret_wmask = '1;
 
     // WB: the register write. Registers x0 reads as zero in, and is never
     // written - RVFI reports both as register 0, value 0.

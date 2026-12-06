@@ -7,6 +7,14 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic [31:0] RD_instr,
     input  logic [31:0] RD_data,
 
+    // Interrupts, level-sensitive (mip.MSIP, MTIP, MEIP - see csr.sv), and
+    // the SoC's machine timer, which the time CSR reads. Interrupts are
+    // taken between instructions, in MEM, when enabled.
+    input  logic        irq_software,
+    input  logic        irq_timer,
+    input  logic        irq_external,
+    input  logic [63:0] mtime,
+
     // Memory ports, addressed a cycle ahead for synchronous-read (block)
     // RAMs - see datapath.sv - with a stall from each memory for when it
     // can't answer in a cycle (a cache miss, slow memory):
@@ -65,7 +73,19 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic [3:0]  rvfi_mem_rmask,
     output logic [3:0]  rvfi_mem_wmask,
     output logic [31:0] rvfi_mem_rdata,
-    output logic [31:0] rvfi_mem_wdata
+    output logic [31:0] rvfi_mem_wdata,
+    output logic        rvfi_trap,
+    output logic        rvfi_intr,
+    output logic [31:0] rvfi_csr_mstatus_rmask, rvfi_csr_mstatus_wmask, rvfi_csr_mstatus_rdata, rvfi_csr_mstatus_wdata,
+    output logic [31:0] rvfi_csr_mie_rmask, rvfi_csr_mie_wmask, rvfi_csr_mie_rdata, rvfi_csr_mie_wdata,
+    output logic [31:0] rvfi_csr_mtvec_rmask, rvfi_csr_mtvec_wmask, rvfi_csr_mtvec_rdata, rvfi_csr_mtvec_wdata,
+    output logic [31:0] rvfi_csr_mscratch_rmask, rvfi_csr_mscratch_wmask, rvfi_csr_mscratch_rdata, rvfi_csr_mscratch_wdata,
+    output logic [31:0] rvfi_csr_mepc_rmask, rvfi_csr_mepc_wmask, rvfi_csr_mepc_rdata, rvfi_csr_mepc_wdata,
+    output logic [31:0] rvfi_csr_mcause_rmask, rvfi_csr_mcause_wmask, rvfi_csr_mcause_rdata, rvfi_csr_mcause_wdata,
+    output logic [31:0] rvfi_csr_mtval_rmask, rvfi_csr_mtval_wmask, rvfi_csr_mtval_rdata, rvfi_csr_mtval_wdata,
+    output logic [31:0] rvfi_csr_mip_rmask, rvfi_csr_mip_wmask, rvfi_csr_mip_rdata, rvfi_csr_mip_wdata,
+    output logic [63:0] rvfi_csr_mcycle_rmask, rvfi_csr_mcycle_wmask, rvfi_csr_mcycle_rdata, rvfi_csr_mcycle_wdata,
+    output logic [63:0] rvfi_csr_minstret_rmask, rvfi_csr_minstret_wmask, rvfi_csr_minstret_rdata, rvfi_csr_minstret_wdata
 `endif
 
 );
@@ -90,7 +110,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic       StallD, FlushD;
     logic       FlushE;
     logic [1:0] ForwardAD, ForwardBD;
-    logic       PCSrcM;
+    logic       RedirectM;
 
     // The datapath's store and writeback strobes, before they're reported
     // (see the ports above)
@@ -106,13 +126,12 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [2:0] funct3;
     logic       jumpRegD;
     logic       MulD, DivD;
+    logic       CsrD, EcallD, EbreakD, MretD, IllegalD;
     logic       StallE, StallM, StallW, FlushM, DivBusyE;
 
     controller c (
 
-        .op          ( InstrD[6:0]   ),
-        .funct3      ( InstrD[14:12] ),
-        .funct7      ( InstrD[31:25] ),
+        .instr       ( InstrD        ),
 
         .RegWriteD   ( RegWriteD     ),
         .ResultSrcD  ( ResultSrcD    ),
@@ -127,7 +146,12 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .funct3D     ( funct3        ),
         .jumpRegD    ( jumpRegD      ),
         .MulD        ( MulD          ),
-        .DivD        ( DivD          )
+        .DivD        ( DivD          ),
+        .CsrD        ( CsrD          ),
+        .EcallD      ( EcallD        ),
+        .EbreakD     ( EbreakD       ),
+        .MretD       ( MretD         ),
+        .IllegalD    ( IllegalD      )
 
     );
 
@@ -151,6 +175,15 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .jumpRegD        ( jumpRegD        ),
         .MulD            ( MulD            ),
         .DivD            ( DivD            ),
+        .CsrD            ( CsrD            ),
+        .EcallD          ( EcallD          ),
+        .EbreakD         ( EbreakD         ),
+        .MretD           ( MretD           ),
+        .IllegalD        ( IllegalD        ),
+        .irq_software    ( irq_software    ),
+        .irq_timer       ( irq_timer       ),
+        .irq_external    ( irq_external    ),
+        .mtime           ( mtime           ),
 
         // Inputs from the hazard unit
         .StallF          ( StallF          ),
@@ -186,7 +219,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .Rs1D            ( Rs1D            ),
         .Rs2D            ( Rs2D            ),
         .RegWriteE       ( RegWriteE       ),
-        .PCSrcM          ( PCSrcM          ),
+        .RedirectM       ( RedirectM       ),
         .ResultNotALUE   ( ResultNotALUE   ),
         .DivBusyE        ( DivBusyE        ),
         .RegWriteM       ( RegWriteM       ),
@@ -215,7 +248,29 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .rvfi_mem_rmask  ( rvfi_mem_rmask  ),
         .rvfi_mem_wmask  ( rvfi_mem_wmask  ),
         .rvfi_mem_rdata  ( rvfi_mem_rdata  ),
-        .rvfi_mem_wdata  ( rvfi_mem_wdata  )
+        .rvfi_mem_wdata  ( rvfi_mem_wdata  ),
+        .rvfi_trap       ( rvfi_trap       ),
+        .rvfi_intr       ( rvfi_intr       ),
+        .rvfi_csr_mstatus_rmask ( rvfi_csr_mstatus_rmask ), .rvfi_csr_mstatus_wmask ( rvfi_csr_mstatus_wmask ),
+        .rvfi_csr_mstatus_rdata ( rvfi_csr_mstatus_rdata ), .rvfi_csr_mstatus_wdata ( rvfi_csr_mstatus_wdata ),
+        .rvfi_csr_mie_rmask ( rvfi_csr_mie_rmask ), .rvfi_csr_mie_wmask ( rvfi_csr_mie_wmask ),
+        .rvfi_csr_mie_rdata ( rvfi_csr_mie_rdata ), .rvfi_csr_mie_wdata ( rvfi_csr_mie_wdata ),
+        .rvfi_csr_mtvec_rmask ( rvfi_csr_mtvec_rmask ), .rvfi_csr_mtvec_wmask ( rvfi_csr_mtvec_wmask ),
+        .rvfi_csr_mtvec_rdata ( rvfi_csr_mtvec_rdata ), .rvfi_csr_mtvec_wdata ( rvfi_csr_mtvec_wdata ),
+        .rvfi_csr_mscratch_rmask ( rvfi_csr_mscratch_rmask ), .rvfi_csr_mscratch_wmask ( rvfi_csr_mscratch_wmask ),
+        .rvfi_csr_mscratch_rdata ( rvfi_csr_mscratch_rdata ), .rvfi_csr_mscratch_wdata ( rvfi_csr_mscratch_wdata ),
+        .rvfi_csr_mepc_rmask ( rvfi_csr_mepc_rmask ), .rvfi_csr_mepc_wmask ( rvfi_csr_mepc_wmask ),
+        .rvfi_csr_mepc_rdata ( rvfi_csr_mepc_rdata ), .rvfi_csr_mepc_wdata ( rvfi_csr_mepc_wdata ),
+        .rvfi_csr_mcause_rmask ( rvfi_csr_mcause_rmask ), .rvfi_csr_mcause_wmask ( rvfi_csr_mcause_wmask ),
+        .rvfi_csr_mcause_rdata ( rvfi_csr_mcause_rdata ), .rvfi_csr_mcause_wdata ( rvfi_csr_mcause_wdata ),
+        .rvfi_csr_mtval_rmask ( rvfi_csr_mtval_rmask ), .rvfi_csr_mtval_wmask ( rvfi_csr_mtval_wmask ),
+        .rvfi_csr_mtval_rdata ( rvfi_csr_mtval_rdata ), .rvfi_csr_mtval_wdata ( rvfi_csr_mtval_wdata ),
+        .rvfi_csr_mip_rmask ( rvfi_csr_mip_rmask ), .rvfi_csr_mip_wmask ( rvfi_csr_mip_wmask ),
+        .rvfi_csr_mip_rdata ( rvfi_csr_mip_rdata ), .rvfi_csr_mip_wdata ( rvfi_csr_mip_wdata ),
+        .rvfi_csr_mcycle_rmask ( rvfi_csr_mcycle_rmask ), .rvfi_csr_mcycle_wmask ( rvfi_csr_mcycle_wmask ),
+        .rvfi_csr_mcycle_rdata ( rvfi_csr_mcycle_rdata ), .rvfi_csr_mcycle_wdata ( rvfi_csr_mcycle_wdata ),
+        .rvfi_csr_minstret_rmask ( rvfi_csr_minstret_rmask ), .rvfi_csr_minstret_wmask ( rvfi_csr_minstret_wmask ),
+        .rvfi_csr_minstret_rdata ( rvfi_csr_minstret_rdata ), .rvfi_csr_minstret_wdata ( rvfi_csr_minstret_wdata )
 `endif
 
     );
@@ -226,7 +281,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .Rs2D            ( Rs2D            ),
         .RdE             ( RdE             ),
         .RegWriteE       ( RegWriteE       ),
-        .PCSrcM          ( PCSrcM          ),
+        .RedirectM       ( RedirectM       ),
         .ResultNotALUE   ( ResultNotALUE   ),
         .RdM             ( RdM             ),
         .RegWriteM       ( RegWriteM       ),

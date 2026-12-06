@@ -12,9 +12,17 @@
 //   0x4000_0000  LEDS     R/W  leds output (low LED_BITS bits)
 //   0x4000_0004  UART     W: send the low byte (dropped while busy)
 //                         R: bit 0 = transmitter busy
-//   0x4000_0008  TIMER    R    clock cycles since reset
+//   0x4000_0008  TIMER    R    clock cycles since reset (mtime's low word)
 //   0x4000_000C  CLK_HZ   R    the clock frequency, so firmware can time
 //                              itself without hard-coding it
+//   0x4001_0000  MTIME, MTIMEH        R/W  the machine timer: clock cycles
+//   0x4001_0008  MTIMECMP, MTIMECMPH  R/W  timer interrupt when mtime >= this
+//   0x4002_0000  MSIP     R/W  bit 0: software interrupt
+//   0x4002_0004  IRQ_EN   R/W  bit 0: external interrupt when the UART is
+//                              ready to send
+//
+// (soc_io.sv has the peripherals; their banks are 64 KB apart so DMEM's
+// first 4 words are all their stores alias to.)
 //
 // A load from either returns its data in MEM, the cycle after EX, as the
 // core expects (see riscv.sv): DMEM because it reads synchronously, the
@@ -45,6 +53,9 @@ module soc #(
     logic [3:0]  DMemBEE;
     logic [31:0] RD_instr, RD_data;
 
+    logic [63:0] mtime;
+    logic        irq_timer, irq_software, irq_external;
+
     riscv core (
 
         .clk        ( clk        ),
@@ -53,6 +64,10 @@ module soc #(
         .RD_data    ( RD_data    ),
         .IMemStall  ( 1'b0       ), // block RAM: always answers in a cycle
         .DMemStall  ( 1'b0       ),
+        .irq_software ( irq_software ),
+        .irq_timer    ( irq_timer    ),
+        .irq_external ( irq_external ),
+        .mtime        ( mtime        ),
         .IMemAddr   ( IMemAddr   ),
         .DMemAddrE  ( DMemAddrE  ),
         .DMemWriteE ( DMemWriteE ),
@@ -121,7 +136,11 @@ module soc #(
         .sel_q     ( io_sel_q   ),
         .rd        ( io_rd      ),
         .leds      ( leds       ),
-        .uart_tx_o ( uart_tx_o  )
+        .uart_tx_o ( uart_tx_o  ),
+        .mtime        ( mtime        ),
+        .irq_timer    ( irq_timer    ),
+        .irq_software ( irq_software ),
+        .irq_external ( irq_external )
 
     );
 

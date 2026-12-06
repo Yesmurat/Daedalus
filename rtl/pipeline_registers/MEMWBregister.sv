@@ -4,6 +4,7 @@ module MEMWBregister (
     input  logic        clk,
     input  logic        clr,
     input  logic        en,    // 0 = hold: the data memory is stalling (see hazard.sv)
+    input  logic        bubble, // the instruction in MEM traps: it doesn't write back
 
     // MEM stage control signals
     input  logic        RegWriteM,
@@ -43,7 +44,7 @@ module MEMWBregister (
 
         end else if (en) begin
 
-            RegWriteW  <= RegWriteM;
+            RegWriteW  <= RegWriteM & ~bubble;
             ResultSrcW <= ResultSrcM;
 
             ALUResultW <= ALUResultM;

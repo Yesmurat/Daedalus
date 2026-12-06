@@ -51,6 +51,13 @@ module rvfi_wrapper (
     wire DMemStall = 1'b0;
 `endif
 
+    // Interrupts and the timer: anything, any cycle - the solver picks when
+    // each interrupt line rises and falls.
+    (* keep *) `rvformal_rand_reg        irq_software;
+    (* keep *) `rvformal_rand_reg        irq_timer;
+    (* keep *) `rvformal_rand_reg        irq_external;
+    (* keep *) `rvformal_rand_reg [63:0] mtime;
+
     /* verilator lint_off PINCONNECTEMPTY */
     riscv #(.RESET_VECTOR(32'h80000000)) uut (
 
@@ -60,6 +67,10 @@ module rvfi_wrapper (
         .RD_data        ( RD_data        ),
         .IMemStall      ( IMemStall      ),
         .DMemStall      ( DMemStall      ),
+        .irq_software   ( irq_software   ),
+        .irq_timer      ( irq_timer      ),
+        .irq_external   ( irq_external   ),
+        .mtime          ( mtime          ),
 
         .IMemAddr       (                ),
         .DMemAddrE      (                ),
@@ -92,55 +103,80 @@ module rvfi_wrapper (
         .rvfi_mem_rmask ( rvfi_mem_rmask ),
         .rvfi_mem_wmask ( rvfi_mem_wmask ),
         .rvfi_mem_rdata ( rvfi_mem_rdata ),
-        .rvfi_mem_wdata ( rvfi_mem_wdata )
+        .rvfi_mem_wdata ( rvfi_mem_wdata ),
+        .rvfi_trap      ( rvfi_trap      ),
+        .rvfi_intr      ( rvfi_intr      ),
+        .rvfi_csr_mstatus_rmask ( rvfi_csr_mstatus_rmask ), .rvfi_csr_mstatus_wmask ( rvfi_csr_mstatus_wmask ),
+        .rvfi_csr_mstatus_rdata ( rvfi_csr_mstatus_rdata ), .rvfi_csr_mstatus_wdata ( rvfi_csr_mstatus_wdata ),
+        .rvfi_csr_mie_rmask ( rvfi_csr_mie_rmask ), .rvfi_csr_mie_wmask ( rvfi_csr_mie_wmask ),
+        .rvfi_csr_mie_rdata ( rvfi_csr_mie_rdata ), .rvfi_csr_mie_wdata ( rvfi_csr_mie_wdata ),
+        .rvfi_csr_mtvec_rmask ( rvfi_csr_mtvec_rmask ), .rvfi_csr_mtvec_wmask ( rvfi_csr_mtvec_wmask ),
+        .rvfi_csr_mtvec_rdata ( rvfi_csr_mtvec_rdata ), .rvfi_csr_mtvec_wdata ( rvfi_csr_mtvec_wdata ),
+        .rvfi_csr_mscratch_rmask ( rvfi_csr_mscratch_rmask ), .rvfi_csr_mscratch_wmask ( rvfi_csr_mscratch_wmask ),
+        .rvfi_csr_mscratch_rdata ( rvfi_csr_mscratch_rdata ), .rvfi_csr_mscratch_wdata ( rvfi_csr_mscratch_wdata ),
+        .rvfi_csr_mepc_rmask ( rvfi_csr_mepc_rmask ), .rvfi_csr_mepc_wmask ( rvfi_csr_mepc_wmask ),
+        .rvfi_csr_mepc_rdata ( rvfi_csr_mepc_rdata ), .rvfi_csr_mepc_wdata ( rvfi_csr_mepc_wdata ),
+        .rvfi_csr_mcause_rmask ( rvfi_csr_mcause_rmask ), .rvfi_csr_mcause_wmask ( rvfi_csr_mcause_wmask ),
+        .rvfi_csr_mcause_rdata ( rvfi_csr_mcause_rdata ), .rvfi_csr_mcause_wdata ( rvfi_csr_mcause_wdata ),
+        .rvfi_csr_mtval_rmask ( rvfi_csr_mtval_rmask ), .rvfi_csr_mtval_wmask ( rvfi_csr_mtval_wmask ),
+        .rvfi_csr_mtval_rdata ( rvfi_csr_mtval_rdata ), .rvfi_csr_mtval_wdata ( rvfi_csr_mtval_wdata ),
+        .rvfi_csr_mip_rmask ( rvfi_csr_mip_rmask ), .rvfi_csr_mip_wmask ( rvfi_csr_mip_wmask ),
+        .rvfi_csr_mip_rdata ( rvfi_csr_mip_rdata ), .rvfi_csr_mip_wdata ( rvfi_csr_mip_wdata ),
+        .rvfi_csr_mcycle_rmask ( rvfi_csr_mcycle_rmask ), .rvfi_csr_mcycle_wmask ( rvfi_csr_mcycle_wmask ),
+        .rvfi_csr_mcycle_rdata ( rvfi_csr_mcycle_rdata ), .rvfi_csr_mcycle_wdata ( rvfi_csr_mcycle_wdata ),
+        .rvfi_csr_minstret_rmask ( rvfi_csr_minstret_rmask ), .rvfi_csr_minstret_wmask ( rvfi_csr_minstret_wmask ),
+        .rvfi_csr_minstret_rdata ( rvfi_csr_minstret_rdata ), .rvfi_csr_minstret_wdata ( rvfi_csr_minstret_wdata )
 
     );
     /* verilator lint_on PINCONNECTEMPTY */
 
-    // No traps, interrupts or halting, and always machine mode, RV32.
-    assign rvfi_trap = 1'b0;
+    // No halting; always machine mode, RV32.
     assign rvfi_halt = 1'b0;
-    assign rvfi_intr = 1'b0;
     assign rvfi_mode = 2'd3;
     assign rvfi_ixl  = 2'd1;
 
-    // What the core doesn't implement, ruled out.
-    //
-    // The spec makes these instructions trap; the core has no traps and
-    // leaves them undefined (docs/architecture.md: misaligned accesses aren't supported),
-    // so the checks can't hold for them. Assume software never does them:
-    //
-    // - a load or store to an address not aligned to its size, and
-    // - a jump or branch to an address not a multiple of 4 (there's no C
-    //   extension, so that's a misaligned fetch). For jal and branches that
-    //   depends only on the immediate's bit 1, so those encodings are ruled
-    //   out whether or not the branch is taken; for jalr, on rs1 + imm.
-    //
-    // Everything else, including any instruction the core doesn't
-    // implement, is unconstrained.
-    wire [31:0] insn   = rvfi_insn;
-    wire [6:0]  opcode = insn[6:0];
-    wire [2:0]  funct3 = insn[14:12];
-    wire [31:0] imm_i  = {{20{insn[31]}}, insn[31:20]};
-    wire [31:0] imm_s  = {{20{insn[31]}}, insn[31:25], insn[11:7]};
+    // The constant CSRs (rtl/common/csr.sv), as the core reads them. misa
+    // and mstatush can be written (and ignore it): a write is reported as
+    // the value written, as the core reports its other CSRs'.
+    wire        csr_insn  = rvfi_insn[6:0] == 7'b1110011 && rvfi_insn[13:12] != 2'b00;
+    wire        csr_wr    = csr_insn && (rvfi_insn[13:12] == 2'b01 || rvfi_insn[19:15] != 5'd0);
+    wire [31:0] csr_arg   = rvfi_insn[14] ? {27'b0, rvfi_insn[19:15]} : rvfi_rs1_rdata;
 
-    wire [31:0] load_addr  = rvfi_rs1_rdata + imm_i;
-    wire [31:0] store_addr = rvfi_rs1_rdata + imm_s;
-    wire [31:0] jalr_addr  = rvfi_rs1_rdata + imm_i;
-
-    function automatic misaligned(input [2:0] f3, input [31:0] addr);
-        misaligned = (f3[1:0] == 2'b01) ? addr[0] :           // lh/lhu/sh
-                     (f3[1:0] == 2'b10) ? (addr[1:0] != 0) :  // lw/sw
-                     1'b0;                                    // bytes
+    function automatic [31:0] csr_written(input [31:0] old);
+        case (rvfi_insn[13:12])
+            2'b01:   csr_written = csr_arg;
+            2'b10:   csr_written = old | csr_arg;
+            default: csr_written = old & ~csr_arg;
+        endcase
     endfunction
 
-    wire misaligned_mem = (opcode == 7'b0000011 && misaligned(funct3, load_addr)) ||
-                          (opcode == 7'b0100011 && misaligned(funct3, store_addr));
-
-    wire misaligned_target = (opcode == 7'b1101111 && insn[21]) ||    // jal: imm[1]
-                             (opcode == 7'b1100011 && insn[8])  ||    // branch: imm[1]
-                             (opcode == 7'b1100111 && jalr_addr[1]);  // jalr
-
-    always @* if (!reset && rvfi_valid) assume (!misaligned_mem && !misaligned_target);
+    assign rvfi_csr_misa_rmask = '1;
+    assign rvfi_csr_misa_wmask = '1;
+    assign rvfi_csr_misa_rdata = 32'h4000_1100;
+    assign rvfi_csr_misa_wdata = (csr_wr && rvfi_insn[31:20] == 12'h301) ? csr_written(32'h4000_1100) : 32'h4000_1100;
+    assign rvfi_csr_mstatush_rmask = '1;
+    assign rvfi_csr_mstatush_wmask = '1;
+    assign rvfi_csr_mstatush_rdata = 32'h0;
+    assign rvfi_csr_mstatush_wdata = (csr_wr && rvfi_insn[31:20] == 12'h310) ? csr_written(32'h0) : 32'h0;
+    assign rvfi_csr_mvendorid_rmask = '1;
+    assign rvfi_csr_mvendorid_wmask = '1;
+    assign rvfi_csr_mvendorid_rdata = 32'h0;
+    assign rvfi_csr_mvendorid_wdata = 32'h0;
+    assign rvfi_csr_marchid_rmask = '1;
+    assign rvfi_csr_marchid_wmask = '1;
+    assign rvfi_csr_marchid_rdata = 32'h0;
+    assign rvfi_csr_marchid_wdata = 32'h0;
+    assign rvfi_csr_mimpid_rmask = '1;
+    assign rvfi_csr_mimpid_wmask = '1;
+    assign rvfi_csr_mimpid_rdata = 32'h0;
+    assign rvfi_csr_mimpid_wdata = 32'h0;
+    assign rvfi_csr_mhartid_rmask = '1;
+    assign rvfi_csr_mhartid_wmask = '1;
+    assign rvfi_csr_mhartid_rdata = 32'h0;
+    assign rvfi_csr_mhartid_wdata = 32'h0;
+    assign rvfi_csr_mconfigptr_rmask = '1;
+    assign rvfi_csr_mconfigptr_wmask = '1;
+    assign rvfi_csr_mconfigptr_rdata = 32'h0;
+    assign rvfi_csr_mconfigptr_wdata = 32'h0;
 
 endmodule

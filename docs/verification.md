@@ -4,7 +4,7 @@ Independent checks, all open source, all but Spike in CI:
 
 | | What it checks | Command |
 |---|---|---|
-| [riscv-tests](#riscv-tests) | 48 self-checking test programs (40 base integer, 8 M) | `make test` |
+| [riscv-tests](#riscv-tests) | 67 self-checking test programs: 40 base integer, 8 M, 14 machine-mode, 5 interrupt | `make test` |
 | [Randomized initial state](#randomized-initial-state) | the same, with every unreset flop and RAM word random | `make rand-test` |
 | [Slow memory](#slow-memory) | the same, with both memories stalling at random | `make stall-test` |
 | [Caches](#caches) | the same through caches; the caches alone under random traffic | `make cache-test` |
@@ -23,7 +23,7 @@ a passing check could be checking nothing.
 ## riscv-tests
 
 `make test` builds the Verilator simulator, assembles every vendored
-`rv32ui` and `rv32um` test, and runs them:
+`rv32ui`, `rv32um` and `rv32mi` test and our interrupt tests, and runs them:
 
 ```
 add          PASS (501 cycles)
@@ -33,13 +33,53 @@ remu         PASS (367 cycles)
 
 `tests/riscv-tests/isa/` holds unmodified upstream files - see
 [tests/riscv-tests/README.md](../tests/riscv-tests/README.md) for what's
-vendored, what's left out and why. Only the environment is this project's:
-upstream's `env/p/riscv_test.h` reports through `ecall` and a trap handler,
-which this core doesn't have, so `tests/env/riscv_test.h` keeps the same
-macro API but signals completion by storing to `SIGNATURE_ADDR`
-(`0x80002ffc`): `1` for pass, `(testnum << 1) | 1` for the failing check.
-`sim/sim_main.cpp` watches for that store and reports PASS, FAIL or
-TIMEOUT. Tests link at `0x80000000`, the core's reset vector.
+vendored, what's left out and why. Tests signal completion by storing to
+`SIGNATURE_ADDR` (`0x80002ffc`): `1` for pass, `(testnum << 1) | 1` for the
+failing check. `sim/sim_main.cpp` watches for that store and reports PASS,
+FAIL or TIMEOUT. Tests link at `0x80000000`, the core's reset vector.
+
+The environments are this project's. `tests/env/riscv_test.h`, for
+`rv32ui` and `rv32um`, is minimal. `tests/env/m/riscv_test.h`, for
+`rv32mi` and the interrupt tests, is upstream's `env/p` one - a trap
+vector that takes the tests' `ecall` as pass/fail and hands other traps to
+a test's handler - reporting through `SIGNATURE_ADDR` instead of HTIF.
+Two `rv32mi` tests are left out, for extensions the core doesn't have:
+`breakpoint` (debug triggers) and `pmpaddr` (PMP). The other 14 cover CSR
+access, illegal instructions, `ecall`/`ebreak`, misaligned accesses and
+jump targets (the misaligned load and store tests emulate them in a trap
+handler), `mret`, and the counters.
+
+### Interrupts
+
+`tests/irq/` are ours: riscv-tests has no interrupt tests. The test top
+has the SoC's timer and interrupt registers (`soc/soc_io.sv`), and they
+check that each interrupt (timer, software, external) is held off while
+disabled and taken once enabled, with the right `mcause`, `mstatus` and
+`mepc`; that a timer set in the future doesn't come early; vectored
+`mtvec`; and that interrupts are precise: `irq_stress` runs a workload of
+divides, multiplies, loads, stores, load-use pairs and mispredicting
+branches undisturbed, then with the timer interrupting it every 100-163
+cycles - a hundred times or more - and must get exactly the same registers
+and memory. They run in every configuration below too: random stalls,
+random initial state, through caches.
+
+Planted bugs in the trap logic, and what catches them:
+
+| Bug | Caught by |
+|---|---|
+| Interrupts taken with `mstatus.MIE` off | all 5 interrupt tests |
+| `mepc` on an interrupt the committed instruction's PC (it runs twice) | `irq_software`, `irq_stress` |
+| A trapping instruction still writing back | `ma_addr`, `ma_fetch` |
+| A misaligned store still writing memory | `ma_addr` |
+| `mret` not restoring `MIE` | `irq_timer`, `irq_vectored`, `irq_stress` |
+| The instruction in EX not squashed by a trap | 12 tests |
+| An interrupt taken in the cycle of a CSR write, which it then undoes | `irq_software` |
+| Vectored `mtvec` ignored | `irq_vectored` |
+| `minstret` not counting | `instret_overflow` |
+| Unimplemented CSRs not trapping | formal's 8 `csr_ill` checks (no test notices) |
+
+The CSR-write one was a gap: no test caught it until `irq_software`
+gained a case that disables interrupts just as one arrives.
 
 The test list comes from the directories, so vendoring a test adds it. To
 debug one, dump a waveform:
@@ -172,8 +212,8 @@ scope and why it's pinned to the older, lighter-weight framework.
 ## Formal verification
 
 `make formal` uses [riscv-formal](https://github.com/YosysHQ/riscv-formal)
-to prove the core correct for *every* program and memory content - about 4
-minutes on 16 cores, for two runs of the same 53 checks:
+to prove the core correct for *every* program and memory content - about
+7 minutes on 16 cores, for two runs of the same 92 checks:
 
 - **`checks`**: single-cycle memories, to 25 cycles from reset
   (`formal/checks.cfg`);
@@ -183,12 +223,12 @@ minutes on 16 cores, for two runs of the same 53 checks:
 ```
 checks/causal_ch0              PASS      12s
 ...
-checks/reg_ch0                 PASS     127s
+checks/reg_ch0                 PASS     192s
 ...
-stalls/pc_fwd_ch0              PASS     112s
+stalls/pc_fwd_ch0              PASS     155s
 stalls/reg_ch0                 PASS      31s
 stalls/unique_ch0              PASS      11s
-106 passed, 0 failed
+184 passed, 0 failed
 ```
 
 Built with `RISCV_FORMAL`, the core reports each retiring instruction
@@ -197,20 +237,33 @@ actually did - operands after forwarding, the next PC as it worked it out.
 The checks hold that against the spec:
 
 - **45 instruction checks**, one per RV32IM instruction except `fence`,
-  `ecall` and `ebreak`;
+  `ecall` and `ebreak` - including that a misaligned load, store or jump
+  target traps;
 - **`reg`**: every register read returns the last value written - this is
   what checks forwarding, stalls and the register file's bypass;
 - **`pc_fwd`, `pc_bwd`**: each instruction starts where the previous one
   said execution goes next - branch prediction and recovery;
 - **`unique`, `causal`, `causal_mem`**: instructions retire once, in order,
   and nothing is read before an earlier instruction writes it;
-- **`liveness`, `hang`**: no deadlock.
+- **`liveness`, `hang`**: no deadlock;
+- **`ill`**: an illegal instruction traps;
+- **`csrw`**, one per CSR (17): every CSR instruction on it - read, write,
+  set, clear, register or immediate operand - returns the old value and
+  writes what the spec says; **`csr_ill`** (8): CSRs the core doesn't have
+  trap; and **`csrc_*`**: the constant ones stay constant, `mscratch` holds
+  what's written, `mcycle` and `minstret` count up, and reserved bits of
+  `mstatus`, `mie` and `mip` read 0.
 
-Both memory buses carry arbitrary values every cycle, and unreset state
-(register file, branch predictor, pipeline data) starts arbitrary - so a
-predictor in any state is proven never to change results. `formal/wrapper.sv`
-assumes only that software never does what the spec makes trap and this
-core doesn't support: misaligned loads/stores and jump targets.
+Both memory buses carry arbitrary values every cycle, the three interrupt
+lines rise and fall whenever the solver likes, and unreset state (register
+file, branch predictor, pipeline data) starts arbitrary - so a predictor
+in any state is proven never to change results, and every check holds with
+interrupts landing anywhere. `formal/wrapper.sv` assumes nothing about the
+program. (Before traps, it had to assume software never did what the spec
+makes trap: misaligned accesses and jump targets.) riscv-formal doesn't
+model `ecall`, `ebreak`, `mret` or interrupt entry, beyond the instructions
+around them staying consistent; the `rv32mi` and interrupt tests cover
+those.
 
 **Multiply and divide** can't be proven in practical time, so formal builds
 use riscv-formal's standard `RISCV_FORMAL_ALTOPS`: the units compute

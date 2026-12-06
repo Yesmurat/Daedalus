@@ -7,6 +7,8 @@ TOP        := top
 # memory/, common/), plus a few top-level pipeline files - one level of
 # nesting, so a two-pattern wildcard is enough (no need for a recursive find).
 RTL_SOURCES := $(wildcard $(RTL_DIR)/*.sv $(RTL_DIR)/*/*.sv)
+# The test top's peripherals (timer, interrupts) are the SoC's
+SOC_IO      := ../soc/soc_io.sv ../soc/uart_tx.sv
 RTL_INCDIRS := $(sort $(dir $(RTL_SOURCES)))
 
 # Gate-level variant (`make synth-test`): the same testbench and memory
@@ -16,7 +18,7 @@ RTL_INCDIRS := $(sort $(dir $(RTL_SOURCES)))
 SYNTH_BUILD_DIR := obj_dir_synth
 NETLIST         := ../synth/build/riscv_netlist.v
 NETLIST_SOURCES := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/imem.sv $(RTL_DIR)/memory/dmem.sv \
-                   netlist_wrapper.sv $(NETLIST)
+                   netlist_wrapper.sv $(NETLIST) $(SOC_IO)
 # Extra Verilator flags for the netlist build (asic/Makefile's gate-level
 # test passes some for its standard-cell netlist).
 NETLIST_VFLAGS  ?=
@@ -37,7 +39,7 @@ LINE   ?= 16
 WB     ?= 4
 WBACK  ?= 1
 CACHE_BUILD_DIR := obj_dir_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)
-CACHE_SOURCES   := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) $(wildcard ../cache/*.sv)
+CACHE_SOURCES   := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) $(wildcard ../cache/*.sv) $(SOC_IO)
 
 .PHONY: all synth rand cache clean
 
@@ -49,22 +51,22 @@ rand: $(RAND_BUILD_DIR)/Vtop
 
 cache: $(CACHE_BUILD_DIR)/Vtop
 
-$(BUILD_DIR)/Vtop: $(RTL_SOURCES) sim_main.cpp
+$(BUILD_DIR)/Vtop: $(RTL_SOURCES) $(SOC_IO) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wall \
 		-Wno-UNUSEDSIGNAL \
 		--top-module $(TOP) \
 		-Mdir $(BUILD_DIR) \
-		$(addprefix -I,$(RTL_INCDIRS)) $(RTL_SOURCES) \
+		$(addprefix -I,$(RTL_INCDIRS)) $(RTL_SOURCES) $(SOC_IO) \
 		--exe sim_main.cpp \
 		-o Vtop
 
-$(RAND_BUILD_DIR)/Vtop: $(RTL_SOURCES) sim_main.cpp
+$(RAND_BUILD_DIR)/Vtop: $(RTL_SOURCES) $(SOC_IO) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wall \
 		-Wno-UNUSEDSIGNAL \
 		--x-assign unique --x-initial unique \
 		--top-module $(TOP) \
 		-Mdir $(RAND_BUILD_DIR) \
-		$(addprefix -I,$(RTL_INCDIRS)) $(RTL_SOURCES) \
+		$(addprefix -I,$(RTL_INCDIRS)) $(RTL_SOURCES) $(SOC_IO) \
 		--exe sim_main.cpp \
 		-o Vtop
 

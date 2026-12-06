@@ -1,10 +1,11 @@
 // Timing harness for place-and-route (`make pnr`) - synthesis only, never
 // simulated.
 //
-// The core has 341 I/O bits (both memory ports plus the trace ports), more
-// than any iCE40 package has pins, so it can't be placed bare. This wraps it
-// in registers that need just four pins: a shift chain fed from `din` drives
-// the 64 input bits, and every output bit is registered and XOR-reduced into
+// The core has 408 I/O bits (both memory ports, the interrupts and mtime,
+// and the trace ports), more than any iCE40 package has pins, so it can't be
+// placed bare. This wraps it in registers that need just four pins: a shift
+// chain fed from `din` drives the 133 input bits, and every output bit is
+// registered and XOR-reduced into
 // `dout` - which keeps all of the core's logic observable, so none of it is
 // optimized away.
 //
@@ -24,13 +25,13 @@ module pnr_harness (
 
 );
 
-    // Inputs: one shift chain, split across both read-data buses and the
-    // two memory stalls.
-    logic [65:0] in_q;
-    logic        clr_q;
+    // Inputs: one shift chain, split across both read-data buses, the two
+    // memory stalls, the three interrupts and mtime.
+    logic [132:0] in_q;
+    logic         clr_q;
 
     always_ff @(posedge clk) begin
-        in_q  <= {in_q[64:0], din};
+        in_q  <= {in_q[131:0], din};
         clr_q <= rst;
     end
 
@@ -50,6 +51,10 @@ module pnr_harness (
         .RD_data    ( in_q[63:32] ),
         .IMemStall  ( in_q[64]    ),
         .DMemStall  ( in_q[65]    ),
+        .irq_software ( in_q[66]      ),
+        .irq_timer    ( in_q[67]      ),
+        .irq_external ( in_q[68]      ),
+        .mtime        ( in_q[132:69]  ),
         .IMemAddr   ( IMemAddr    ),
         .DMemAddrE  ( DMemAddrE   ),
         .DMemReadE  ( DMemReadE   ),

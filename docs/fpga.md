@@ -28,15 +28,15 @@ Breaking one XOR gate in the netlist by hand fails every test.
 ## Place and route
 
 `make pnr` places and routes the core with nextpnr on the iCE40 UP5K (the
-iCEBreaker's chip) and the faster HX8K. The core's 341 I/O bits don't fit
+iCEBreaker's chip) and the faster HX8K. The core's 408 I/O bits don't fit
 any package, so `synth/pnr_harness.sv` feeds the inputs from a shift chain
 and XOR-reduces registered outputs to one pin - measuring the core's own
 register-to-register speed. Seed 1:
 
 | | UP5K (`sg48`) | HX8K (`ct256`) |
 |---|---|---|
-| Fmax | 17.2 MHz | 42.2 MHz |
-| Logic cells | 3401 / 5280 (64%) | 6093 / 7680 (79%) |
+| Fmax | 17.6 MHz | 40.5 MHz |
+| Logic cells | 4560 / 5280 (86%) | 7216 / 7680 (94%) |
 | Block RAM | 5 / 30 | 5 / 32 |
 | DSP | 4 / 8 | none on the chip |
 
@@ -63,6 +63,7 @@ Median Fmax over seeds 1-3 after each change (see
 | Branch prediction at fetch | 18.3 | 46.8 | 2572 | 14774 |
 | Per-branch counters | 18.1 | 47.4 | 2493 | same |
 | M extension | 17.2 | 43.3 | 3395 (HX8K 6094) | same for RV32I |
+| CSRs, traps, interrupts | 17.6 | 40.5 | 4560 (HX8K 7216) | same |
 
 The first five fixed branch resolution, which had a forwarding compare, a
 32-bit compare, the PC redirect and a 300-flop flush all in one cycle.
@@ -70,7 +71,12 @@ Addressing the memories a cycle ahead gave some speed back - the ALU result
 now also addresses data memory - for memories that are real block RAM.
 Branch prediction and the M extension trade a little Fmax for many fewer
 cycles: +30% and 2.6x CoreMark/MHz respectively (see
-[performance.md](performance.md)).
+[performance.md](performance.md)). Traps cost area more than speed: the
+exceptions are decided in MEM, where the core already redirects, but their
+first version made EX deeper - misaligned addresses checked on the ALU's
+result, and a branch's misaligned target qualified by its compare - which
+dropped the board below its clock until the address's low bits got an adder
+of their own and the target check moved to MEM.
 
 ## Running on the iCEBreaker
 
@@ -115,8 +121,10 @@ SoC in reset).
 
 nextpnr derives the clock to meet from the PLL settings
 (`icebreaker_top.sv`), so the build fails if timing doesn't close. Seed 1
-makes 17.2 MHz with 3283 of 5280 logic cells, 21 of 30 block RAMs and 4 of 8
-DSPs; the critical path is the ALU result selecting a data-memory bank.
+makes 17.5 MHz with 4785 of 5280 logic cells (90%), 21 of 30 block RAMs and
+4 of 8 DSPs; the critical path is the ALU result selecting a data-memory
+bank. The CSRs and trap logic took the core from 62% of the chip to 90%:
+the UP5K has little room left for more.
 
 Two SoC changes got it there from 15.5 MHz: **peripherals decode a cycle
 late** (a load right after a store still sees it), and **every store writes
@@ -124,8 +132,7 @@ DMEM**, so DMEM's write enable doesn't wait for the address decode - a
 peripheral store also lands in DMEM's first 16 bytes, which
 `soc/sw/link.ld` leaves unused. The clock was 17.25 MHz until the M
 extension made placement tighter; 16.875 MHz had 5-9% margin on every seed
-then; seed 1 has 2% since the peripherals became their own module
-(`soc/soc_io.sv`), which moved placement around.
+then, and seed 1 has 3.7% now.
 
 To flash: `iceprog board/icebreaker/build/icebreaker.bin` (from WSL2,
 attach the USB device with [usbipd-win](https://github.com/dorssel/usbipd-win)

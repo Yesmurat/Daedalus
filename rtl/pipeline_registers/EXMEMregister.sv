@@ -5,6 +5,7 @@ module EXMEMregister (
     input  logic        clr,
     input  logic        en,       // 0 = hold: the data memory is stalling (see hazard.sv)
     input  logic        bubble,   // a divide is holding in EX: nothing enters MEM
+    input  logic        redirect, // the instruction in EX is squashed (RedirectM)
 
     // EX stage control signals
     input  logic        RegWriteE,
@@ -14,6 +15,13 @@ module EXMEMregister (
     input  logic        PCSrcE,    // redirect needed, resolved in EX
     input  logic        MulE,      // M extension: MEM's result comes from
     input  logic        DivE,      //   the multiplier / the divider
+    input  logic        ValidE,    // an instruction, not a bubble
+    input  logic        CsrE,      // a CSR instruction
+    input  logic        MretE,
+    input  logic        ExcE,      // an exception raised in ID or EX...
+    input  logic [3:0]  ExcCauseE, //   its mcause
+    input  logic        TakenE,    // a jump or taken branch: it goes on to its target
+    input  logic        TargetMisE, // a jump or branch whose target is misaligned
 
     // MEM stage control signals
     output logic        RegWriteM,
@@ -23,6 +31,13 @@ module EXMEMregister (
     output logic        PCSrcM,    // redirect the PC to PCTargetM this cycle
     output logic        MulM,
     output logic        DivM,
+    output logic        ValidM,
+    output logic        CsrM,
+    output logic        MretM,
+    output logic        ExcM,
+    output logic [3:0]  ExcCauseM,
+    output logic        TakenM,
+    output logic        TargetMisM,
 
     // Datapath inputs & outputs
     input  logic [31:0] ALUResultE,
@@ -52,6 +67,13 @@ module EXMEMregister (
             PCSrcM     <= 1'b0;
             MulM       <= 1'b0;
             DivM       <= 1'b0;
+            ValidM     <= 1'b0;
+            CsrM       <= 1'b0;
+            MretM      <= 1'b0;
+            ExcM       <= 1'b0;
+            ExcCauseM  <= 4'b0;
+            TakenM     <= 1'b0;
+            TargetMisM <= 1'b0;
 
             ALUResultM <= 32'b0;
             WriteDataM <= 32'b0;
@@ -66,19 +88,32 @@ module EXMEMregister (
             // is on the wrong path: entering MEM it becomes a bubble - no
             // register or memory write, and no redirect of its own. Likewise
             // while a divide holds in EX: it isn't moving on yet.
-            if (PCSrcM || bubble) begin
+            if (redirect || bubble) begin
 
                 RegWriteM <= 1'b0;
                 MemWriteM <= 1'b0;
                 PCSrcM    <= 1'b0;
+                ValidM    <= 1'b0;
+                CsrM      <= 1'b0;
+                MretM     <= 1'b0;
+                ExcM      <= 1'b0;
+                TargetMisM <= 1'b0;
 
             end else begin
 
                 RegWriteM <= RegWriteE;
                 MemWriteM <= MemWriteE;
                 PCSrcM    <= PCSrcE;
+                ValidM    <= ValidE;
+                CsrM      <= CsrE;
+                MretM     <= MretE;
+                ExcM      <= ExcE;
+                TargetMisM <= TargetMisE;
 
             end
+
+            ExcCauseM  <= ExcCauseE;
+            TakenM     <= TakenE;
 
             ResultSrcM <= ResultSrcE;
             funct3M    <= funct3E;

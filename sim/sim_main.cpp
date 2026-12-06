@@ -35,7 +35,7 @@ static constexpr uint32_t SIGNATURE_ADDR = 0x80002ffc;
 static constexpr uint32_t HALT_ADDR      = 0x80009ffc;
 static constexpr uint32_t ARCHTEST_MEM_BASE = 0x80000000;
 static constexpr uint32_t ARCHTEST_MEM_SIZE = 0x10000; // covers IMEM(32K)+DMEM(8K), see arch_test_link.ld
-static constexpr vluint64_t MAX_CYCLES = 200000;
+static constexpr vluint64_t MAX_CYCLES = 200000; // default; +MAX_CYCLES=<n> overrides
 
 static uint32_t parse_plusarg_hex(VerilatedContext& contextp, const char* prefix) {
     std::string arg = contextp.commandArgsPlusMatch(prefix);
@@ -137,7 +137,12 @@ int main(int argc, char** argv) {
     bool halted = false;
     vluint64_t cycles = 0;
 
-    for (; cycles < MAX_CYCLES && !signature_seen && !halted; cycles++) {
+    vluint64_t max_cycles = MAX_CYCLES;
+    {
+        std::string arg = contextp.commandArgsPlusMatch("MAX_CYCLES=");
+        if (arg.size() > strlen("+MAX_CYCLES=")) max_cycles = strtoull(arg.c_str() + strlen("+MAX_CYCLES="), nullptr, 10);
+    }
+    for (; cycles < max_cycles && !signature_seen && !halted; cycles++) {
         // De-assert reset a couple of clock edges in, matching the original
         // Questa testbench's `clr <= 1; #2; clr <= 0;` sequencing.
         if (cycles == 2) top.clr = 0;

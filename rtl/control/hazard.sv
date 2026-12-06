@@ -4,7 +4,7 @@ module hazard (
     input  logic [4:0] Rs2D,
     input  logic [4:0] RdE,
     input  logic       RegWriteE,
-    input  logic       PCSrcM,
+    input  logic       RedirectM,
     input  logic       ResultNotALUE,
     input  logic [4:0] RdM,
     input  logic       RegWriteM,
@@ -61,15 +61,16 @@ module hazard (
                      ((Rs1D == RdE) | (Rs2D == RdE));
 
     // Mispredicted branches and jalr resolve in EX but redirect the PC a
-    // cycle later, from MEM (PCSrcM), keeping the redirect's fan-out off the
-    // branch-compare path. By then three wrong-path instructions are in
+    // cycle later, from MEM, keeping the redirect's fan-out off the
+    // branch-compare path. Traps and mret redirect from MEM too (csr.sv):
+    // RedirectM is any of them. By then three wrong-path instructions are in
     // flight: IF/ID and ID/EX are flushed here, and EXMEMregister squashes
     // the one in EX. A load-use stall raised by those wrong-path
-    // instructions must not hold up the redirect, so it loses to PCSrcM.
+    // instructions must not hold up the redirect, so it loses to RedirectM.
     //
     // A divide holds in EX until the divider is done (DivBusyE): IF, ID and
     // EX stall, and bubbles go into MEM while older instructions drain.
-    // DivBusyE is already low for a divide being squashed by PCSrcM, and
+    // DivBusyE is already low for a divide being squashed by RedirectM, and
     // the hold wins over FlushE (see IDEXregister.sv).
     //
     // Memory stalls (see riscv.sv for the protocol). An instruction stall
@@ -79,15 +80,15 @@ module hazard (
     // forwarding sources included, is still there when the memory answers
     // - and wins over everything else.
     logic frontStall;
-    assign frontStall = (lwStall | DivBusyE) & ~PCSrcM;
+    assign frontStall = (lwStall | DivBusyE) & ~RedirectM;
 
-    assign StallF = frontStall | (IMemStall & ~PCSrcM) | DMemStall;
+    assign StallF = frontStall | (IMemStall & ~RedirectM) | DMemStall;
     assign StallD = frontStall | DMemStall;
     assign StallE = DivBusyE | DMemStall;
     assign StallM = DMemStall;
     assign StallW = DMemStall;
-    assign FlushD = (PCSrcM | (IMemStall & ~frontStall)) & ~DMemStall;
-    assign FlushE = lwStall | PCSrcM;
+    assign FlushD = (RedirectM | (IMemStall & ~frontStall)) & ~DMemStall;
+    assign FlushE = lwStall | RedirectM;
     assign FlushM = DivBusyE;
 
 endmodule
