@@ -83,8 +83,8 @@ $(CACHE_SIM)/Vbench_top: $(SOURCES) sim_main.cpp Makefile | $(BUILD)
 	@$(VERILATOR) --cc --exe --build -O3 -Wall -Wno-UNUSEDSIGNAL --top-module bench_top \
 		-GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GIMEM_DEPTH=$(IMEM_DEPTH) -GDMEM_DEPTH=$(DMEM_DEPTH) \
 		-GIMEM_INIT='"$(BUILD)/imem.hex"' -GDMEM_INIT='"$(BUILD)/dmem.hex"' \
-		-GCACHED=1 -GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) \
-		-GWRITE_BACK=$(WBACK) \
+		-GCACHED="1'b1" -GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) \
+		-GWRITE_BACK="1'b$(WBACK)" \
 		-CFLAGS "-O2 -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD)" -Mdir $(CACHE_SIM) \
 		$(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vbench_top > $(CACHE_SIM).log 2>&1 \
 		|| { tail -n 20 $(CACHE_SIM).log; exit 1; }

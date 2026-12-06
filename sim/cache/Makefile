@@ -38,7 +38,7 @@ all:
 
 obj_dir_%/Vmemsys: $(SOURCES) cache_main.cpp Makefile
 	@$(VERILATOR) --cc --exe --build -O3 -Wall -Wno-UNUSEDSIGNAL --top-module memsys \
-		-GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) -GWRITE_BACK=$(WBACK) \
+		-GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) -GWRITE_BACK="1'b$(WBACK)" \
 		-Mdir $(BUILD) $(SOURCES) --exe $(CURDIR)/cache_main.cpp -o Vmemsys \
 		> $(BUILD).log 2>&1 || { tail -n 20 $(BUILD).log; exit 1; }
 
