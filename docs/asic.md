@@ -23,11 +23,11 @@ file and branch predictor are flip-flops.
 =  SKY130 (sky130hd), OpenROAD-flow-scripts                    =
 =                                                              =
 =  Clock target:   7.8 ns (128.2 MHz)                          =
-=  Timing:         setup slack +0.17 ns, hold slack +0.36 ns   =
-=  Fmax:           131.1 MHz                                   =
-=  Cells:          20472 standard cells, 2589 flip-flops       =
-=  Cell area:      186,879 um^2 in 403,185 um^2 of core (46%)  =
-=  Power:          37.0 mW (default activity)                  =
+=  Timing:         setup slack +0.10 ns, hold slack +0.41 ns   =
+=  Fmax:           129.8 MHz                                   =
+=  Cells:          20010 standard cells, 2589 flip-flops       =
+=  Cell area:      188,533 um^2 in 402,602 um^2 of core (47%)  =
+=  Power:          37.5 mW (default activity)                  =
 =  DRC:            clean                                       =
 =  LVS:            netlists match                              =
 ================================================================

@@ -31,7 +31,9 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic [3:0]  DMemBEE,
 
     // Stores as they retire through MEM, and the current fetch PC - for
-    // external observation, not needed to drive memory
+    // external observation, not needed to drive memory. MemWriteM and
+    // RegWriteW below are raised once per instruction, in the cycle it moves
+    // on: a data stall holds MEM and WB, and would otherwise repeat them.
     output logic [31:0] PCF,
     output logic [31:0] ALUResultM,
     output logic [31:0] WriteDataM,
@@ -89,6 +91,12 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic       FlushE;
     logic [1:0] ForwardAD, ForwardBD;
     logic       PCSrcM;
+
+    // The datapath's store and writeback strobes, before they're reported
+    // (see the ports above)
+    logic       MemWriteMi, RegWriteWi;
+    assign MemWriteM = MemWriteMi & ~DMemStall;
+    assign RegWriteW = RegWriteWi & ~StallW;
 
     logic [4:0] Rs1D, Rs2D;
     logic [4:0] RdE;
@@ -170,7 +178,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .PCF             ( PCF             ),
         .ALUResultM      ( ALUResultM      ),
         .WriteDataM      ( WriteDataM      ),
-        .MemWriteM       ( MemWriteM       ),
+        .MemWriteM       ( MemWriteMi      ),
         .InstrD          ( InstrD          ),
         .byteEnable      ( byteEnable      ),
 
@@ -182,7 +190,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .ResultNotALUE   ( ResultNotALUE   ),
         .DivBusyE        ( DivBusyE        ),
         .RegWriteM       ( RegWriteM       ),
-        .RegWriteW       ( RegWriteW       ),
+        .RegWriteW       ( RegWriteWi      ),
         .RdE             ( RdE             ),
         .RdM             ( RdM             ),
         .RdW             ( RdW             ),
