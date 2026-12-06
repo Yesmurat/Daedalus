@@ -3,6 +3,7 @@ module EXMEMregister (
 
     input  logic        clk,
     input  logic        clr,
+    input  logic        en,       // 0 = hold: the data memory is stalling (see hazard.sv)
     input  logic        bubble,   // a divide is holding in EX: nothing enters MEM
 
     // EX stage control signals
@@ -59,7 +60,7 @@ module EXMEMregister (
             PCPlus4M   <= 32'b0;
             PCTargetM  <= 32'b0;
 
-        end else begin
+        end else if (en) begin
 
             // While a redirect is under way (PCSrcM), the instruction in EX
             // is on the wrong path: entering MEM it becomes a bubble - no

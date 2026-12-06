@@ -8,11 +8,24 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic [31:0] RD_data,
 
     // Memory ports, addressed a cycle ahead for synchronous-read (block)
-    // RAMs - see datapath.sv. RD_instr must be the instruction at PCF (the
-    // word at the previous cycle's IMemAddr); RD_data the word at the
-    // previous cycle's DMemAddrE.
+    // RAMs - see datapath.sv - with a stall from each memory for when it
+    // can't answer in a cycle (a cache miss, slow memory):
+    //
+    // - Instruction port: every cycle the core gives IMemAddr, the PC it
+    //   will fetch next; RD_instr must be the instruction at PCF, unless
+    //   IMemStall is high, which holds fetch until it is.
+    // - Data port: every cycle the core gives the access in EX (DMemReadE,
+    //   DMemWriteE, DMemAddrE, DMemWDataE, DMemBEE). The memory takes it in a
+    //   cycle where DMemStall is low; RD_data in the next such cycle is the
+    //   answer. DMemStall high says the access in MEM isn't done: the whole
+    //   pipeline freezes, and the access in EX is held and not taken.
+    //
+    // Tie both stalls low for single-cycle memories.
+    input  logic        IMemStall,
+    input  logic        DMemStall,
     output logic [31:0] IMemAddr,
     output logic [31:0] DMemAddrE,
+    output logic        DMemReadE,
     output logic        DMemWriteE,
     output logic [31:0] DMemWDataE,
     output logic [3:0]  DMemBEE,
@@ -59,6 +72,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic        RegWriteD;
     logic [1:0]  ResultSrcD;
     logic        MemWriteD;
+    logic        MemReadD;
     logic        JumpD;
     logic        BranchD;
     logic [3:0]  ALUControlD;
@@ -84,7 +98,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [2:0] funct3;
     logic       jumpRegD;
     logic       MulD, DivD;
-    logic       StallE, FlushM, DivBusyE;
+    logic       StallE, StallM, StallW, FlushM, DivBusyE;
 
     controller c (
 
@@ -95,6 +109,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RegWriteD   ( RegWriteD     ),
         .ResultSrcD  ( ResultSrcD    ),
         .MemWriteD   ( MemWriteD     ),
+        .MemReadD    ( MemReadD      ),
         .JumpD       ( JumpD         ),
         .BranchD     ( BranchD       ),
         .ALUControlD ( ALUControlD   ),
@@ -117,6 +132,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RegWriteD       ( RegWriteD       ),
         .ResultSrcD      ( ResultSrcD      ),
         .MemWriteD       ( MemWriteD       ),
+        .MemReadD        ( MemReadD        ),
         .JumpD           ( JumpD           ),
         .BranchD         ( BranchD         ),
         .ALUControlD     ( ALUControlD     ),
@@ -132,6 +148,9 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .StallF          ( StallF          ),
         .StallD          ( StallD          ),
         .StallE          ( StallE          ),
+        .StallM          ( StallM          ),
+        .StallW          ( StallW          ),
+        .DMemStall       ( DMemStall       ),
         .FlushD          ( FlushD          ),
         .FlushE          ( FlushE          ),
         .FlushM          ( FlushM          ),
@@ -144,6 +163,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         // Outputs to instruction/data memory
         .IMemAddr        ( IMemAddr        ),
         .DMemAddrE       ( DMemAddrE       ),
+        .DMemReadE       ( DMemReadE       ),
         .DMemWriteE      ( DMemWriteE      ),
         .DMemWDataE      ( DMemWDataE      ),
         .DMemBEE         ( DMemBEE         ),
@@ -203,10 +223,14 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RdM             ( RdM             ),
         .RegWriteM       ( RegWriteM       ),
         .DivBusyE        ( DivBusyE        ),
+        .IMemStall       ( IMemStall       ),
+        .DMemStall       ( DMemStall       ),
 
         .StallF          ( StallF          ),
         .StallD          ( StallD          ),
         .StallE          ( StallE          ),
+        .StallM          ( StallM          ),
+        .StallW          ( StallW          ),
         .FlushD          ( FlushD          ),
         .FlushE          ( FlushE          ),
         .FlushM          ( FlushM          ),

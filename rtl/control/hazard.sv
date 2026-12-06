@@ -9,9 +9,13 @@ module hazard (
     input  logic [4:0] RdM,
     input  logic       RegWriteM,
     input  logic       DivBusyE,  // a divide in EX isn't done yet (divider.sv)
+    input  logic       IMemStall, // the instruction at PCF isn't there yet
+    input  logic       DMemStall, // the data access in MEM isn't done yet
     output logic       StallF,
     output logic       StallD,
     output logic       StallE,
+    output logic       StallM,
+    output logic       StallW,
     output logic       FlushD,
     output logic       FlushE,
     output logic       FlushM,
@@ -67,10 +71,22 @@ module hazard (
     // EX stall, and bubbles go into MEM while older instructions drain.
     // DivBusyE is already low for a divide being squashed by PCSrcM, and
     // the hold wins over FlushE (see IDEXregister.sv).
-    assign StallF = (lwStall | DivBusyE) & ~PCSrcM;
-    assign StallD = (lwStall | DivBusyE) & ~PCSrcM;
-    assign StallE = DivBusyE;
-    assign FlushD = PCSrcM;
+    //
+    // Memory stalls (see riscv.sv for the protocol). An instruction stall
+    // only holds fetch: the PC waits, and ID gets a bubble unless it's
+    // stalled anyway; a redirect still goes ahead. A data stall freezes the
+    // whole pipeline - every register holds, so each value in flight,
+    // forwarding sources included, is still there when the memory answers
+    // - and wins over everything else.
+    logic frontStall;
+    assign frontStall = (lwStall | DivBusyE) & ~PCSrcM;
+
+    assign StallF = frontStall | (IMemStall & ~PCSrcM) | DMemStall;
+    assign StallD = frontStall | DMemStall;
+    assign StallE = DivBusyE | DMemStall;
+    assign StallM = DMemStall;
+    assign StallW = DMemStall;
+    assign FlushD = (PCSrcM | (IMemStall & ~frontStall)) & ~DMemStall;
     assign FlushE = lwStall | PCSrcM;
     assign FlushM = DivBusyE;
 

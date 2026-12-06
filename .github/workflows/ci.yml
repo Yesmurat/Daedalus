@@ -32,6 +32,9 @@ jobs:
       - name: Run RV32IM test suite from randomized initial state
         run: make rand-test
 
+      - name: Run RV32IM test suite with memories stalling at random
+        run: make stall-test
+
       - name: Formal verification (riscv-formal)
         shell: bash
         run: mkdir -p formal/build && make formal | tee formal/build/summary.txt
@@ -64,7 +67,7 @@ jobs:
       - name: Report CoreMark, synthesis area and Fmax
         run: |
           {
-            echo '## Formal verification (riscv-formal, depth 25)'
+            echo '## Formal verification (riscv-formal: depth 25, and depth 12 with stalling memory)'
             echo '```'
             tail -n 1 formal/build/summary.txt
             echo '```'

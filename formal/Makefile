@@ -1,13 +1,16 @@
 # Formal verification of the core with riscv-formal (vendor/riscv-formal),
 # driven by SymbiYosys (vendor/sby) and ABC's bmc3 engine, which ships with
-# Yosys.
+# Yosys. Two runs of the same checks:
 #
-#   make            generate and run every check, then print a summary
-#   make list       list the checks
-#   make check C=<check>   run one, e.g. make check C=insn_add_ch0
-#   make trace C=<check>   after it fails: its counterexample as a waveform
+#   checks   single-cycle memories, depth 25 (checks.cfg)
+#   stalls   both memories free to stall, depth 12 (stalls.cfg)
 #
-# Each check runs in build/rf/cores/daedalus/checks/<check>/, with its log
+#   make                     generate and run every check, then a summary
+#   make list                list the checks
+#   make check C=<run>/<check>   run one, e.g. make check C=stalls/reg_ch0
+#   make trace C=<run>/<check>   after it fails: its counterexample as a waveform
+#
+# Each check runs in build/rf/cores/daedalus/<run>/<check>/, with its log
 # there.
 
 ROOT  := ..
@@ -18,9 +21,10 @@ SBY_SRC      := $(abspath $(ROOT)/vendor/sby/sbysrc)
 
 # riscv-formal's check generator expects to run in <its tree>/cores/<core>/
 # - so a tree of our own, linking to its checks and instruction specs.
-TREE   := $(BUILD)/rf
-CORE   := $(TREE)/cores/daedalus
-CHECKS := $(CORE)/checks
+TREE := $(BUILD)/rf
+CORE := $(TREE)/cores/daedalus
+RUNS := checks stalls
+STAMP := $(CORE)/.generated
 
 # The core's sources, minus the simulation top and memories.
 RTL := $(filter-out %/rtl/top.sv %/memory/imem.sv %/memory/dmem.sv,\
@@ -34,63 +38,70 @@ JOBS ?= $(shell nproc)
 # trace` gets the waveform from Yosys's simulator instead.
 AIGSMT ?= none
 
-# The generated makefile calls `sby`: the vendored one, pinned to match
+# The generated makefiles call `sby`: the vendored one, pinned to match
 # Yosys 0.33, runs straight from its source tree.
 export PATH := $(abspath $(BUILD)/bin):$(PATH)
 
 .PHONY: all list check trace clean
 
-all: $(CHECKS)/makefile
-	@$(MAKE) --no-print-directory -k -j$(JOBS) -C $(CHECKS) all >/dev/null 2>&1; \
+all: $(STAMP)
+	@for r in $(RUNS); do \
+	  $(MAKE) --no-print-directory -k -j$(JOBS) -C $(CORE)/$$r all >/dev/null 2>&1; \
+	done; \
 	pass=0; fail=0; \
-	for d in $$(cd $(CHECKS) && ls -d */ | tr -d /); do \
-	  st=$$(cut -d' ' -f1 $(CHECKS)/$$d/status 2>/dev/null || echo ERROR); \
-	  secs=$$(cut -d' ' -f3 $(CHECKS)/$$d/status 2>/dev/null); \
-	  printf "%-24s %-6s %5ss\n" $$d $$st "$$secs"; \
-	  if [ "$$st" = PASS ]; then pass=$$((pass+1)); else fail=$$((fail+1)); fi; \
+	for r in $(RUNS); do \
+	  for d in $$(cd $(CORE)/$$r && ls -d */ | tr -d /); do \
+	    st=$$(cut -d' ' -f1 $(CORE)/$$r/$$d/status 2>/dev/null || echo ERROR); \
+	    secs=$$(cut -d' ' -f3 $(CORE)/$$r/$$d/status 2>/dev/null); \
+	    printf "%-30s %-6s %5ss\n" $$r/$$d $$st "$$secs"; \
+	    if [ "$$st" = PASS ]; then pass=$$((pass+1)); else fail=$$((fail+1)); fi; \
+	  done; \
 	done; \
 	echo "$$pass passed, $$fail failed"; \
 	[ $$fail -eq 0 ]
 
-list: $(CHECKS)/makefile
-	@sed -n 's/^all: //p' $(CHECKS)/makefile | tr ' ' '\n'
+list: $(STAMP)
+	@for r in $(RUNS); do sed -n 's/^all: //p' $(CORE)/$$r/makefile | tr ' ' '\n' | sed "s|^|$$r/|"; done
 
 $(BUILD)/bin/sby:
 	@mkdir -p $(BUILD)/bin
 	@printf '#!/bin/sh\nexec python3 %s/sby.py "$$@"\n' $(SBY_SRC) > $@
 	@chmod +x $@
 
-# Our checks.cfg plus the list of sources, then riscv-formal's generator.
+# Each run's .cfg plus the list of sources, then riscv-formal's generator.
 # sby 0.33 only takes `skip` (check just the last cycle) for its SMT
 # engines, so it's dropped for bmc3: every check then holds at every depth
 # up to its bound, not only the last. And the waveform solver goes in.
 #
 # (The generated .sby files depend on AIGSMT: `make clean` after changing it.)
-$(CHECKS)/makefile: checks.cfg wrapper.sv $(RTL) Makefile | $(BUILD)/bin/sby
+$(STAMP): $(addsuffix .cfg,$(RUNS)) wrapper.sv $(RTL) Makefile | $(BUILD)/bin/sby
 	@test -f $(RISCV_FORMAL)/checks/genchecks.py && test -f $(SBY_SRC)/sby.py || { \
 	  echo "riscv-formal or sby missing: git submodule update --init vendor/riscv-formal vendor/sby"; exit 1; }
 	@rm -rf $(TREE) && mkdir -p $(CORE)
 	@ln -s $(RISCV_FORMAL)/checks $(TREE)/checks
 	@ln -s $(RISCV_FORMAL)/insns $(TREE)/insns
-	@{ cat checks.cfg; echo; echo "[verilog-files]"; \
-	   echo "$(abspath wrapper.sv)"; for f in $(RTL); do echo $$f; done; } > $(CORE)/checks.cfg
-	@cd $(CORE) && python3 $(RISCV_FORMAL)/checks/genchecks.py >/dev/null
-	@sed -i -e '/^skip /d' -e 's/^mode bmc$$/mode bmc\naigsmt $(AIGSMT)/' $(CHECKS)/*.sby
+	@for r in $(RUNS); do \
+	  { cat $$r.cfg; echo; echo "[verilog-files]"; \
+	    echo "$(abspath wrapper.sv)"; for f in $(RTL); do echo $$f; done; } > $(CORE)/$$r.cfg; \
+	  (cd $(CORE) && python3 $(RISCV_FORMAL)/checks/genchecks.py $$r >/dev/null) || exit 1; \
+	  sed -i -e '/^skip /d' -e 's/^mode bmc$$/mode bmc\naigsmt $(AIGSMT)/' $(CORE)/$$r/*.sby; \
+	done
+	@touch $@
 
-check: $(CHECKS)/makefile
-	@test -n "$(C)" || { echo "usage: make check C=<check> (see make list)"; exit 1; }
-	@rm -rf $(CHECKS)/$(C)
-	@$(MAKE) --no-print-directory -C $(CHECKS) $(C) >/dev/null 2>&1; \
-	cat $(CHECKS)/$(C)/status
+check: $(STAMP)
+	@test -n "$(C)" || { echo "usage: make check C=<run>/<check> (see make list)"; exit 1; }
+	@rm -rf $(CORE)/$(C)
+	@$(MAKE) --no-print-directory -C $(CORE)/$(dir $(C)) $(notdir $(C)) >/dev/null 2>&1; \
+	cat $(CORE)/$(C)/status
 
 # The counterexample ABC found (engine_0/trace.aiw), replayed in Yosys's
 # simulator on the same model: engine_0/trace.vcd.
 trace:
-	@test -n "$(C)" || { echo "usage: make trace C=<check>"; exit 1; }
-	@cd $(CHECKS)/$(C) && test -f engine_0/trace.aiw || { echo "$(C) has no counterexample"; exit 1; }
-	@cd $(CHECKS)/$(C) && yosys-witness aiw2yw engine_0/trace.aiw model/design_aiger.ywa engine_0/trace.yw >/dev/null && \
+	@test -n "$(C)" || { echo "usage: make trace C=<run>/<check>"; exit 1; }
+	@cd $(CORE)/$(C) && test -f engine_0/trace.aiw || { echo "$(C) has no counterexample"; exit 1; }
+	@cd $(CORE)/$(C) && yosys-witness aiw2yw engine_0/trace.aiw model/design_aiger.ywa engine_0/trace.yw >/dev/null && \
 		yosys -q -p "read_rtlil model/design_prep.il; sim -r engine_0/trace.yw -vcd engine_0/trace.vcd -hdlname -q" 2>&1 | grep -v '^$$' || true
-	@echo "$(CHECKS)/$(C)/engine_0/trace.vcd"
+	@echo "$(CORE)/$(C)/engine_0/trace.vcd"
 
 clean:
 	rm -rf $(BUILD)

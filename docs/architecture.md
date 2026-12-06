@@ -51,6 +51,14 @@ Mostly to get the clock up - each measured, see
   from EX (`IMemAddr`, `DMemAddrE`, ...), so load data arrives in MEM as
   usual. A store written from EX can only still be cancelled by a redirect
   from MEM, which is already a register.
+- **Either memory may take more than a cycle** (`IMemStall`, `DMemStall`;
+  the protocol is at the top of `rtl/riscv.sv`), so a cache or slower
+  memory can sit behind it. An instruction stall holds fetch and sends
+  bubbles into decode, and the rest of the pipeline keeps going. A data
+  stall freezes the whole pipeline: every pipeline register, the multiplier
+  and the divider hold, so the access waiting in EX, and the load result
+  due in MEM, wait together. With the stalls tied low, as in the SoC, the
+  cycle counts are unchanged.
 - **Multiply is pipelined over EX and MEM** (`rtl/common/multiplier.sv`):
   EX forms four 16x16 partial products (shallow multipliers in an ASIC, DSP
   blocks on an iCE40) and the `mulh`/`mulhsu` sign correction; MEM adds

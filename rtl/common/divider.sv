@@ -25,6 +25,7 @@ module divider (
 
     input  logic        clk,
     input  logic        rst,
+    input  logic        hold,    // the pipeline is frozen: a finished divide waits in DONE
 
     input  logic        start,   // a divide on the right path is in EX
     input  logic [31:0] a,       // rs1: the dividend
@@ -112,7 +113,7 @@ module divider (
                     if (count == 6'd1) state <= DONE;
                 end
 
-                default: begin // DONE: the divide moves on to MEM, its result with it
+                default: if (!hold) begin // DONE: the divide moves on to MEM, its result with it
 `ifndef RISCV_FORMAL_ALTOPS
                     result <= want_rem ? remainder : quotient;
 `else

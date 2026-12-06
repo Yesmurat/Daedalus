@@ -51,6 +51,8 @@ module soc #(
         .clr        ( rst        ),
         .RD_instr   ( RD_instr   ),
         .RD_data    ( RD_data    ),
+        .IMemStall  ( 1'b0       ), // block RAM: always answers in a cycle
+        .DMemStall  ( 1'b0       ),
         .IMemAddr   ( IMemAddr   ),
         .DMemAddrE  ( DMemAddrE  ),
         .DMemWriteE ( DMemWriteE ),
@@ -59,6 +61,7 @@ module soc #(
 
         // Observation-only outputs, for the RTL testbench
         /* verilator lint_off PINCONNECTEMPTY */
+        .DMemReadE  (            ),
         .PCF        (            ),
         .ALUResultM (            ),
         .WriteDataM (            ),
@@ -92,6 +95,7 @@ module soc #(
     dmem #(.DEPTH(DMEM_DEPTH), .INIT_FILE(DMEM_INIT)) dm (
 
         .clk        ( clk        ),
+        .en         ( 1'b1       ),
         .we         ( DMemWriteE ),
         .byteEnable ( DMemBEE    ),
         .a          ( DMemAddrE  ),

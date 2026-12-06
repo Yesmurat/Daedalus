@@ -1,14 +1,15 @@
 # Verification
 
-Five independent checks, all open source, all but Spike in CI:
+Independent checks, all open source, all but Spike in CI:
 
 | | What it checks | Command |
 |---|---|---|
 | [riscv-tests](#riscv-tests) | 48 self-checking test programs (40 base integer, 8 M) | `make test` |
 | [Randomized initial state](#randomized-initial-state) | the same, with every unreset flop and RAM word random | `make rand-test` |
+| [Slow memory](#slow-memory) | the same, with both memories stalling at random | `make stall-test` |
 | [Spike](#spike) | the full retirement trace against the reference simulator | `make spike-check` |
 | [riscv-arch-test](#riscv-arch-test) | 39 signature tests (base integer + M) against Spike | `make arch-test-check` |
-| [riscv-formal](#formal-verification) | every instruction against the ISA spec, for every program, to 25 cycles | `make formal` |
+| [riscv-formal](#formal-verification) | every instruction against the ISA spec, for every program, to 25 cycles, and with stalling memory | `make formal` |
 | [Multiplier/divider](#multiplier-and-divider) | the M arithmetic against a C++ model | `make mdu-test` |
 
 Plus gate-level simulation of synthesized netlists - see
@@ -63,6 +64,22 @@ seed 3: 48/48 PASS
 A register file relying on its RAM starting at zero to read x0 as zero
 passes every riscv-test, and fails every one here.
 
+## Slow memory
+
+The test memories (`rtl/top.sv`) answer in a cycle, unless told to stall:
+`make stall-test` runs every test with each memory stalling on a random 30%
+of cycles (`STALL_PCT`), under seeds 1-3:
+
+```
+seed 1: 48/48 PASS with 30% memory stalls
+seed 2: 48/48 PASS with 30% memory stalls
+seed 3: 48/48 PASS with 30% memory stalls
+```
+
+It also passes at 75%. EX/MEM not holding during a data stall fails 46 or
+47 of the 48 tests; decode not getting a bubble during an instruction stall
+fails 43 to 46.
+
 ## Spike
 
 riscv-tests only check the values each test looks at. `make spike-check`
@@ -96,15 +113,23 @@ scope and why it's pinned to the older, lighter-weight framework.
 ## Formal verification
 
 `make formal` uses [riscv-formal](https://github.com/YosysHQ/riscv-formal)
-to prove the core correct for *every* program and memory content, up to 25
-cycles from reset - about 2 minutes on 16 cores:
+to prove the core correct for *every* program and memory content - about 4
+minutes on 16 cores, for two runs of the same 53 checks:
+
+- **`checks`**: single-cycle memories, to 25 cycles from reset
+  (`formal/checks.cfg`);
+- **`stalls`**: either memory may also stall on any cycle, to 12 cycles
+  (`formal/stalls.cfg`, see [below](#stalling-memory)).
 
 ```
-causal_ch0               PASS       9s
+checks/causal_ch0              PASS      12s
 ...
-reg_ch0                  PASS     131s
-unique_ch0               PASS      10s
-53 passed, 0 failed
+checks/reg_ch0                 PASS     127s
+...
+stalls/pc_fwd_ch0              PASS     112s
+stalls/reg_ch0                 PASS      31s
+stalls/unique_ch0              PASS      11s
+106 passed, 0 failed
 ```
 
 Built with `RISCV_FORMAL`, the core reports each retiring instruction
@@ -136,6 +161,32 @@ and abort, writeback. The divider also counts 3 steps instead of 32 there,
 so a divide finishes inside the proofs. The real arithmetic is checked by
 [`make mdu-test`](#multiplier-and-divider) and the test suites.
 
+### Stalling memory
+
+In the `stalls` run, `formal/wrapper.sv` lets each memory stall on any
+cycle, but one cycle at a time: either port, both at once, against any
+instruction mix - a divide, a multiply, a redirect. Longer stalls aren't
+proven, only simulated (`make stall-test`): a long data stall freezes the
+pipeline, so mostly holds the same state longer, and a long instruction
+stall drains bubbles into the pipeline as a redirect does, but neither is
+exactly what the proofs cover. The `liveness` and `hang`
+checks see a fairer memory still, never stalling two cycles running: their
+bounded depth has to fit whole instructions through, and a memory that
+keeps stalling can slow the pipeline until nothing retires in time - which
+is slowness, not a deadlock.
+
+It's shallower because stalls multiply the timings to rule out: at depth 25
+the `reg` and `pc_fwd` checks hadn't finished after an hour, and at 15
+`pc_fwd` still took over 7 minutes. Depth 12 leaves room for several
+instructions to retire around the stalls. Planted bugs, all caught:
+
+| Bug | Caught by |
+|---|---|
+| EX/MEM not holding during a data stall | 45 instruction checks, `reg`, `pc_fwd`, `hang` |
+| MEM/WB not holding during a data stall | 45 instruction checks, `reg` |
+| No bubble into decode during an instruction stall | `pc_fwd` |
+| Multiplier not holding during a data stall | the 4 multiply checks |
+
 **It found a real bug:** `jalr` didn't clear bit 0 of its target. The right
 instruction was still fetched (memory ignores the low address bits), but
 the PC kept the odd value, so every later PC+4, branch target and return
@@ -157,7 +208,7 @@ address was off by one. No test hit it.
 | Multiply/divide result stall removed | all 8 M checks |
 | Multiplier result a cycle late | the 4 multiply checks |
 
-It's bounded model checking: proven to 25 cycles, not forever. About 20
+It's bounded model checking: proven to 25 cycles (12 with stalls), not forever. About 20
 instructions can retire ahead of the one checked, against the 4 the
 pipeline can make interact. The cost roughly triples every 5 cycles of
 depth, mostly the `reg` check.
@@ -166,7 +217,7 @@ Tooling: riscv-formal and [SymbiYosys](https://github.com/YosysHQ/sby) are
 submodules (`git submodule update --init vendor/riscv-formal vendor/sby`);
 sby is pinned to the release matching Ubuntu 24.04's Yosys 0.33 and needs
 `python3-click`. The engine is ABC's `bmc3`, part of Yosys (Ubuntu's
-Boolector is too old, Z3 far too slow). `make -C formal trace C=<check>`
+Boolector is too old, Z3 far too slow). `make -C formal trace C=<run>/<check>`
 turns a counterexample into a waveform.
 
 ## Multiplier and divider

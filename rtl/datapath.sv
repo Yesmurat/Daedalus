@@ -7,6 +7,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic        RegWriteD,
     input  logic [1:0]  ResultSrcD,
     input  logic        MemWriteD,
+    input  logic        MemReadD,
     input  logic        JumpD,
     input  logic        BranchD,
     input  logic [3:0]  ALUControlD,
@@ -22,6 +23,9 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic        StallF,
     input  logic        StallD,
     input  logic        StallE,
+    input  logic        StallM,
+    input  logic        StallW,
+    input  logic        DMemStall,  // the data access in MEM isn't done (freezes the units too)
     input  logic        FlushD,
     input  logic        FlushE,
     input  logic        FlushM,
@@ -40,6 +44,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic [31:0] IMemAddr,
     output logic [31:0] DMemAddrE,
     output logic        DMemWriteE,
+    output logic        DMemReadE,
     output logic [31:0] DMemWDataE, // store data in its low bits (see dmem)
     output logic [3:0]  DMemBEE,
 
@@ -255,7 +260,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     logic [1:0] ForwardAE, ForwardBE;
     logic [1:0] ResultSrcE;
-    logic       MemWriteE, JumpE;
+    logic       MemWriteE, MemReadE, JumpE;
     logic [3:0] ALUControlE;
     logic       ALUSrcE;
     logic       SrcAsrcE;
@@ -268,13 +273,14 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
         .clk         ( clk          ),
         .clr         ( FlushE | clr ),
-        .en          ( ~StallE      ),
+        .en          ( ~StallE | clr ), // reset beats a hold
         .validD      ( validD       ),
 
         // ID stage control signals
         .RegWriteD   ( RegWriteD    ),
         .ResultSrcD  ( ResultSrcD   ),
         .MemWriteD   ( MemWriteD    ),
+        .MemReadD    ( MemReadD     ),
         .JumpD       ( JumpD        ),
         .BranchD     ( BranchD      ),
         .ALUControlD ( ALUControlD  ),
@@ -289,6 +295,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RegWriteE   ( RegWriteE    ),
         .ResultSrcE  ( ResultSrcE   ),
         .MemWriteE   ( MemWriteE    ),
+        .MemReadE    ( MemReadE     ),
         .JumpE       ( JumpE        ),
         .BranchE     ( BranchE      ),
         .ALUControlE ( ALUControlE  ),
@@ -414,6 +421,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     multiplier mul (
 
         .clk    ( clk           ),
+        .hold   ( DMemStall     ),
         .a      ( SrcAE_input1  ),
         .b      ( WriteDataE    ),
         .op     ( funct3E[1:0]  ),
@@ -425,6 +433,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
         .clk    ( clk                     ),
         .rst    ( clr                     ),
+        .hold   ( DMemStall               ),
         .start  ( DivE & ~PCSrcM & ~clr   ),
         .a      ( SrcAE_input1            ),
         .b      ( WriteDataE              ),
@@ -439,6 +448,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // squashes it on entry to MEM, and nothing writes during reset.
     assign DMemAddrE  = ALUResultE;
     assign DMemWriteE = MemWriteE & ~PCSrcM & ~clr;
+    assign DMemReadE  = MemReadE & ~PCSrcM & ~clr;
     assign DMemWDataE = WriteDataE;
     assign DMemBEE    = store_byte_enable(funct3E, ALUResultE[1:0]);
 
@@ -460,6 +470,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
         .clk        ( clk        ),
         .clr        ( clr        ),
+        .en         ( ~StallM    ),
         .bubble     ( FlushM     ),
 
         // EX stage control signals
@@ -525,6 +536,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
         .clk        ( clk        ),
         .clr        ( clr        ),
+        .en         ( ~StallW    ),
 
         // MEM stage control signals
         .RegWriteM  ( RegWriteM  ),
@@ -582,7 +594,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         endcase
     endfunction
 
-    logic        rvfi_valid_E, rvfi_valid_M;
+    logic        rvfi_valid_E, rvfi_valid_M, rvfi_valid_W;
     logic [31:0] rvfi_insn_E, rvfi_insn_M;
     logic [31:0] rvfi_pc_M, rvfi_pc_wdata_M;
     logic [31:0] rvfi_rs1_rdata_M, rvfi_rs2_rdata_M;
@@ -593,7 +605,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic        is_load_E;
     logic [31:0] rvfi_pc_wdata_E, rvfi_mem_wdata_E;
 
-    assign is_load_E       = (ResultSrcE == 2'b01) & ~MulE & ~DivE;
+    assign is_load_E       = MemReadE;
     assign rvfi_pc_wdata_E = (JumpE | (BranchE & branchTakenE)) ? PCTargetE : PCPlus4E;
 
     always_comb begin
@@ -626,36 +638,47 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
             rvfi_insn_E  <= InstrD;
         end
 
-        // EX -> MEM (nothing moves on while a divide holds in EX)
-        rvfi_valid_M     <= ~clr & rvfi_valid_E & ~PCSrcM & ~FlushM;
-        rvfi_insn_M      <= rvfi_insn_E;
-        rvfi_pc_M        <= PCE;
-        rvfi_pc_wdata_M  <= rvfi_pc_wdata_E;
-        rvfi_rs1_rdata_M <= rvfi_rs1_E;
-        rvfi_rs2_rdata_M <= rvfi_rs2_E;
-        rvfi_mem_addr_M  <= (is_load_E | MemWriteE) ? {ALUResultE[31:2], 2'b00} : 32'b0;
-        rvfi_mem_rmask_M <= is_load_E ? load_byte_mask(funct3E, ALUResultE[1:0]) : 4'b0;
-        rvfi_mem_wmask_M <= MemWriteE ? DMemBEE : 4'b0;
-        rvfi_mem_wdata_M <= MemWriteE ? rvfi_mem_wdata_E : 32'b0;
+        // EX -> MEM (nothing moves on while a divide holds in EX, or while
+        // the data memory stalls)
+        if (clr) rvfi_valid_M <= 1'b0;
+        else if (!StallM) begin
+            rvfi_valid_M     <= rvfi_valid_E & ~PCSrcM & ~FlushM;
+            rvfi_insn_M      <= rvfi_insn_E;
+            rvfi_pc_M        <= PCE;
+            rvfi_pc_wdata_M  <= rvfi_pc_wdata_E;
+            rvfi_rs1_rdata_M <= rvfi_rs1_E;
+            rvfi_rs2_rdata_M <= rvfi_rs2_E;
+            rvfi_mem_addr_M  <= (is_load_E | MemWriteE) ? {ALUResultE[31:2], 2'b00} : 32'b0;
+            rvfi_mem_rmask_M <= is_load_E ? load_byte_mask(funct3E, ALUResultE[1:0]) : 4'b0;
+            rvfi_mem_wmask_M <= MemWriteE ? DMemBEE : 4'b0;
+            rvfi_mem_wdata_M <= MemWriteE ? rvfi_mem_wdata_E : 32'b0;
+        end
 
         // MEM -> WB
-        rvfi_valid     <= ~clr & rvfi_valid_M;
-        rvfi_insn      <= rvfi_insn_M;
-        rvfi_pc_rdata  <= rvfi_pc_M;
-        rvfi_pc_wdata  <= rvfi_pc_wdata_M;
-        rvfi_rs1_rdata <= rvfi_rs1_rdata_M;
-        rvfi_rs2_rdata <= rvfi_rs2_rdata_M;
-        rvfi_mem_addr  <= rvfi_mem_addr_M;
-        rvfi_mem_rmask <= rvfi_mem_rmask_M;
-        rvfi_mem_wmask <= rvfi_mem_wmask_M;
-        rvfi_mem_wdata <= rvfi_mem_wdata_M;
-        rvfi_mem_rdata <= (rvfi_mem_rmask_M != 4'b0) ? RD_data : 32'b0;
+        if (clr) rvfi_valid_W <= 1'b0;
+        else if (!StallW) begin
+            rvfi_valid_W   <= rvfi_valid_M;
+            rvfi_insn      <= rvfi_insn_M;
+            rvfi_pc_rdata  <= rvfi_pc_M;
+            rvfi_pc_wdata  <= rvfi_pc_wdata_M;
+            rvfi_rs1_rdata <= rvfi_rs1_rdata_M;
+            rvfi_rs2_rdata <= rvfi_rs2_rdata_M;
+            rvfi_mem_addr  <= rvfi_mem_addr_M;
+            rvfi_mem_rmask <= rvfi_mem_rmask_M;
+            rvfi_mem_wmask <= rvfi_mem_wmask_M;
+            rvfi_mem_wdata <= rvfi_mem_wdata_M;
+            rvfi_mem_rdata <= (rvfi_mem_rmask_M != 4'b0) ? RD_data : 32'b0;
+        end
 
         // Retirement order
         if (clr)             rvfi_order <= 64'd0;
         else if (rvfi_valid) rvfi_order <= rvfi_order + 64'd1;
 
     end
+
+    // An instruction can sit in WB for several cycles while the data memory
+    // stalls; it retires - is reported - in the cycle it leaves.
+    assign rvfi_valid = rvfi_valid_W & ~StallW;
 
     // WB: the register write. Registers x0 reads as zero in, and is never
     // written - RVFI reports both as register 0, value 0.

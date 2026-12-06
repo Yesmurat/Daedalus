@@ -16,6 +16,41 @@ module rvfi_wrapper (
     (* keep *) `rvformal_rand_reg [31:0] RD_instr;
     (* keep *) `rvformal_rand_reg [31:0] RD_data;
 
+    // Memory stalls. The main run (checks.cfg) has none: single-cycle
+    // memories, the deepest proofs. The stall run (stalls.cfg) defines
+    // DAEDALUS_MEM_STALLS: then either memory may stall on any cycle, at
+    // most one cycle at a time each - longer bursts make the proofs
+    // intractable; the random-stall simulation (make stall-test) covers
+    // them.
+`ifdef DAEDALUS_MEM_STALLS
+    (* keep *) `rvformal_rand_reg IMemStall;
+    (* keep *) `rvformal_rand_reg DMemStall;
+
+    reg istall_q = 0, dstall_q = 0;
+    always @(posedge clock) begin
+        istall_q <= IMemStall;
+        dstall_q <= DMemStall;
+    end
+    always @* begin
+        assume (!(IMemStall && istall_q));
+        assume (!(DMemStall && dstall_q));
+    end
+
+    // The liveness and hang checks get a fairer memory still: no two
+    // stalled cycles in a row on either port. Their bounded depth has to fit
+    // whole instructions through the pipeline; alternating the two stalls,
+    // a memory can slow it until nothing retires within the depth - which
+    // is slowness, not a deadlock.
+`ifdef DAEDALUS_FAIR_MEMORY
+    reg stall_q = 0;
+    always @(posedge clock) stall_q <= IMemStall | DMemStall;
+    always @* assume (!((IMemStall | DMemStall) && stall_q));
+`endif
+`else
+    wire IMemStall = 1'b0;
+    wire DMemStall = 1'b0;
+`endif
+
     /* verilator lint_off PINCONNECTEMPTY */
     riscv #(.RESET_VECTOR(32'h80000000)) uut (
 
@@ -23,9 +58,12 @@ module rvfi_wrapper (
         .clr            ( reset          ),
         .RD_instr       ( RD_instr       ),
         .RD_data        ( RD_data        ),
+        .IMemStall      ( IMemStall      ),
+        .DMemStall      ( DMemStall      ),
 
         .IMemAddr       (                ),
         .DMemAddrE      (                ),
+        .DMemReadE      (                ),
         .DMemWriteE     (                ),
         .DMemWDataE     (                ),
         .DMemBEE        (                ),

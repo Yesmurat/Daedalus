@@ -22,6 +22,7 @@ module mdu_tb (
     multiplier mul (
 
         .clk    ( clk        ),
+        .hold   ( 1'b0       ),
         .a      ( mul_a      ),
         .b      ( mul_b      ),
         .op     ( mul_op     ),
@@ -33,6 +34,7 @@ module mdu_tb (
 
         .clk    ( clk        ),
         .rst    ( rst        ),
+        .hold   ( 1'b0       ),
         .start  ( div_start  ),
         .a      ( div_a      ),
         .b      ( div_b      ),

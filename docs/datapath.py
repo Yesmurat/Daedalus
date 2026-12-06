@@ -12,7 +12,7 @@ EX - all a cycle ahead, so each can be synchronous block RAM.
 """
 import os
 
-W, H = 1720, 1030
+W, H = 1720, 1060
 TOP, BOT = 100, 850            # pipeline registers' extent
 DATA, CTRL, EARLY = "#111111", "#1f5fbf", "#d9822b"
 
@@ -445,7 +445,7 @@ text(1550, 150, "RegWriteW", 8.5, CTRL)
 # ================================================================ HAZARD UNIT
 emit(f'<rect x="40" y="{HZ}" width="1440" height="40" rx="8" fill="#f4f7fc" stroke="{CTRL}" stroke-width="1.5"/>')
 text(760, HZ + 18, "Hazard Unit", 12, CTRL, anchor="middle", weight="bold")
-text(760, HZ + 32, "forwarding selects (a stage early) · result-use stalls · divide stalls · redirect flushes", 8.5, CTRL, anchor="middle")
+text(760, HZ + 32, "forwarding selects (a stage early) · result-use stalls · divide stalls · memory stalls · redirect flushes", 8.5, CTRL, anchor="middle")
 wire([(125, HZ), (125, 444)], CTRL)
 text(129, HZ - 6, "StallF", 8.5, CTRL)
 wire([(125, 526), (185, 526), (185, 509)], CTRL, arrow=False)
@@ -466,6 +466,14 @@ text(799, 862, "StallE", 8.5, CTRL, anchor="end")
 text(815, 862, "FlushE", 8.5, CTRL)
 wire([(1257, HZ), (1257, BOT)], CTRL)
 text(1253, 862, "FlushM", 8.5, CTRL, anchor="end")
+wire([(1262, HZ), (1262, BOT)], CTRL)
+text(1253, 877, "StallM", 8.5, CTRL, anchor="end")
+wire([(1474, HZ), (1474, 860), (1507, 860), (1507, BOT)], CTRL)
+text(1478, 908, "StallW", 8.5, CTRL)
+# the memories' stall inputs, from outside the core
+for x, s in ((250, "IMemStall (instruction memory)"), (1330, "DMemStall (data memory)")):
+    wire([(x, 986), (x, HZ + 40)], CTRL)
+    text(x + 5, 984, s, 8.5, CTRL)
 text(470, HZ - 6, "Rs1D, Rs2D", 8.5, CTRL)
 text(866, HZ - 6, "RdE, RegWriteE, ResultNotALUE", 8.5, CTRL)
 text(1094, HZ - 6, "", 8.5, CTRL)
@@ -473,7 +481,7 @@ text(1276, HZ - 6, "PCSrcM", 8.5, CTRL)
 text(1316, HZ - 6, "RdM, RegWriteM", 8.5, CTRL)
 
 # ================================================================ legend
-LY = 990
+LY = 1018
 wire([(40, LY), (80, LY)], DATA)
 text(86, LY + 4, "data", 10)
 wire([(140, LY), (180, LY)], CTRL)

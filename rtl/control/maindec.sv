@@ -3,6 +3,7 @@ module maindec (
     input  logic [6:0] op,
     output logic [1:0] ResultSrcD,
     output logic       MemWriteD,
+    output logic       MemReadD,  // a load: the data memory is read
     output logic       BranchD,
     output logic       ALUSrcD,
     output logic       RegWriteD,
@@ -22,6 +23,7 @@ module maindec (
         ImmSrcD    = 3'b000;
         ALUSrcD    = 1'b0;
         MemWriteD  = 1'b0;
+        MemReadD   = 1'b0;
         ResultSrcD = 2'b00;
         BranchD    = 1'b0;
         ALUOp      = 2'b00;
@@ -34,6 +36,7 @@ module maindec (
             7'b0000011: begin // I-type (loads)
 
                 RegWriteD  = 1'b1;
+                MemReadD   = 1'b1;
                 ALUSrcD    = 1'b1;
                 ResultSrcD = 2'b01;
                 SrcAsrcD   = 1'b1;

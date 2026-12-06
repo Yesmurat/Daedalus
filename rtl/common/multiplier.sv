@@ -1,6 +1,8 @@
 // Multiplier for mul, mulh, mulhsu and mulhu: two pipeline stages, EX and
 // MEM. One multiply can start every cycle; its result comes out in MEM, the
 // cycle after its operands went in, alongside load data (see datapath.sv).
+// While the pipeline is frozen (hold), it holds too, so the multiply in MEM
+// keeps its partial products.
 //
 // EX splits the unsigned 32x32 product into four 16x16 partial products -
 // small, shallow multipliers, which also fit iCE40 DSP blocks - and works
@@ -21,6 +23,7 @@
 module multiplier (
 
     input  logic        clk,
+    input  logic        hold,    // the pipeline is frozen (a data-memory stall)
 
     // EX
     input  logic [31:0] a,       // rs1
@@ -49,12 +52,14 @@ module multiplier (
 
     always_ff @(posedge clk) begin
 
-        ll_q         <= a[15:0]  * b[15:0];
-        lh_q         <= a[15:0]  * b[31:16];
-        hl_q         <= a[31:16] * b[15:0];
-        hh_q         <= a[31:16] * b[31:16];
-        correction_q <= correction;
-        high_q       <= (op != 2'b00);
+        if (!hold) begin
+            ll_q         <= a[15:0]  * b[15:0];
+            lh_q         <= a[15:0]  * b[31:16];
+            hl_q         <= a[31:16] * b[15:0];
+            hh_q         <= a[31:16] * b[31:16];
+            correction_q <= correction;
+            high_q       <= (op != 2'b00);
+        end
 
     end
 
@@ -82,7 +87,7 @@ module multiplier (
         endcase
     end
 
-    always_ff @(posedge clk) result <= alt;
+    always_ff @(posedge clk) if (!hold) result <= alt;
 
 `endif
 

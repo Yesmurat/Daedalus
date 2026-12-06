@@ -3,6 +3,7 @@ module MEMWBregister (
 
     input  logic        clk,
     input  logic        clr,
+    input  logic        en,    // 0 = hold: the data memory is stalling (see hazard.sv)
 
     // MEM stage control signals
     input  logic        RegWriteM,
@@ -40,7 +41,7 @@ module MEMWBregister (
             ImmExtW    <= 32'b0;
             PCPlus4W   <= 32'b0;
 
-        end else begin
+        end else if (en) begin
 
             RegWriteW  <= RegWriteM;
             ResultSrcW <= ResultSrcM;

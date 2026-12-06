@@ -28,15 +28,15 @@ Breaking one XOR gate in the netlist by hand fails every test.
 ## Place and route
 
 `make pnr` places and routes the core with nextpnr on the iCE40 UP5K (the
-iCEBreaker's chip) and the faster HX8K. The core's 338 I/O bits don't fit
+iCEBreaker's chip) and the faster HX8K. The core's 341 I/O bits don't fit
 any package, so `synth/pnr_harness.sv` feeds the inputs from a shift chain
 and XOR-reduces registered outputs to one pin - measuring the core's own
 register-to-register speed. Seed 1:
 
 | | UP5K (`sg48`) | HX8K (`ct256`) |
 |---|---|---|
-| Fmax | 17.8 MHz | 43.3 MHz |
-| Logic cells | 3395 / 5280 (64%) | 6094 / 7680 (79%) |
+| Fmax | 17.1 MHz | 44.6 MHz |
+| Logic cells | 3401 / 5280 (64%) | 6092 / 7680 (79%) |
 | Block RAM | 5 / 30 | 5 / 32 |
 | DSP | 4 / 8 | none on the chip |
 
@@ -115,7 +115,7 @@ SoC in reset).
 
 nextpnr derives the clock to meet from the PLL settings
 (`icebreaker_top.sv`), so the build fails if timing doesn't close. Seed 1
-makes 18.2 MHz with 3247 of 5280 logic cells, 21 of 30 block RAMs and 4 of 8
+makes 17.7 MHz with 3281 of 5280 logic cells, 21 of 30 block RAMs and 4 of 8
 DSPs; the critical path is the ALU result selecting a data-memory bank.
 
 Two SoC changes got it there from 15.5 MHz: **peripherals decode a cycle
@@ -123,7 +123,8 @@ late** (a load right after a store still sees it), and **every store writes
 DMEM**, so DMEM's write enable doesn't wait for the address decode - a
 peripheral store also lands in DMEM's first 16 bytes, which
 `soc/sw/link.ld` leaves unused. The clock was 17.25 MHz until the M
-extension made placement tighter; 16.875 MHz has 5-9% margin on every seed.
+extension made placement tighter; 16.875 MHz had 5-9% margin on every seed
+then, and seed 1 has 5% with the memory-stall support.
 
 To flash: `iceprog board/icebreaker/build/icebreaker.bin` (from WSL2,
 attach the USB device with [usbipd-win](https://github.com/dorssel/usbipd-win)

@@ -24,6 +24,7 @@ module dmem #(
 ) (
 
     input  logic        clk,
+    input  logic        en,         // 0 = ignore this cycle's access (the core is stalled)
     input  logic        we,
     input  logic [3:0]  byteEnable,
     input  logic [31:0] a,
@@ -64,10 +65,14 @@ module dmem #(
 
     always_ff @(posedge clk) begin
 
-        for (int i = 0; i < 4; i++)
-            if (we && byteEnable[i]) RAM[a[AWIDTH+1:2]][8*i +: 8] <= wdata[8*i +: 8];
+        if (en) begin
 
-        rd <= RAM[a[AWIDTH+1:2]]; // word-aligned
+            for (int i = 0; i < 4; i++)
+                if (we && byteEnable[i]) RAM[a[AWIDTH+1:2]][8*i +: 8] <= wdata[8*i +: 8];
+
+            rd <= RAM[a[AWIDTH+1:2]]; // word-aligned
+
+        end
 
     end
 

@@ -13,7 +13,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark formal asic asic-test mdu-test
+.PHONY: all sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark formal asic asic-test mdu-test stall-test
 
 all: test
 
@@ -69,6 +69,28 @@ rand-test: tests
 	    fi; \
 	  done; \
 	  echo "seed $$s: $$pass/$(words $(TESTS)) PASS"; \
+	done; \
+	exit $$fail
+
+# riscv-tests again with slow memory: rtl/top.sv makes each memory stall at
+# random (STALL_PCT percent of cycles, per seed), to test the core's
+# handling of memory that can't answer in a cycle - the freeze on a data
+# stall, the fetch bubbles on an instruction stall (see rtl/riscv.sv).
+STALL_PCT ?= 30
+
+stall-test: sim tests
+	@fail=0; \
+	for s in $(RAND_SEEDS); do \
+	  pass=0; \
+	  for t in $(TESTS); do \
+	    if out=$$(sim/obj_dir/Vtop +verilator+seed+$$s +ISTALL=$(STALL_PCT) +DSTALL=$(STALL_PCT) \
+	              +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex 2>&1); then \
+	      pass=$$((pass + 1)); \
+	    else \
+	      fail=1; echo "seed $$s: $$out"; \
+	    fi; \
+	  done; \
+	  echo "seed $$s: $$pass/$(words $(TESTS)) PASS with $(STALL_PCT)% memory stalls"; \
 	done; \
 	exit $$fail
 

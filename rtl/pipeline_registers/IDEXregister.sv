@@ -9,6 +9,7 @@ module IDEXregister (
     input  logic        RegWriteD,
     input  logic [1:0]  ResultSrcD,
     input  logic        MemWriteD,
+    input  logic        MemReadD,
     input  logic        JumpD,
     input  logic        BranchD,
     input  logic [3:0]  ALUControlD,
@@ -23,6 +24,7 @@ module IDEXregister (
     output logic        RegWriteE,
     output logic [1:0]  ResultSrcE,
     output logic        MemWriteE,
+    output logic        MemReadE,
     output logic        JumpE,
     output logic        BranchE,
     output logic [3:0]  ALUControlE,
@@ -82,6 +84,7 @@ module IDEXregister (
             RegWriteE  <= 1'b0;
             ResultSrcE <= 2'b0;
             MemWriteE  <= 1'b0;
+            MemReadE   <= 1'b0;
             JumpE      <= 1'b0;
             BranchE    <= 1'b0;
             DivE       <= 1'b0;
@@ -91,6 +94,7 @@ module IDEXregister (
             RegWriteE  <= RegWriteD;
             ResultSrcE <= ResultSrcD;
             MemWriteE  <= MemWriteD;
+            MemReadE   <= MemReadD;
             JumpE      <= JumpD;
             BranchE    <= BranchD;
             DivE       <= DivD;

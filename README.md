@@ -15,7 +15,7 @@ all with open-source tools.
 | **Performance** | 2.751 CoreMark/MHz, CPI 1.16 |
 | **ASIC** | SKY130: 128 MHz, 0.40 mm², DRC/LVS clean |
 | **FPGA** | iCE40 UP5K 17.8 MHz, HX8K 43.3 MHz; runs on an iCEBreaker at 16.875 MHz |
-| **Verification** | 48 riscv-tests, 39 riscv-arch-tests, Spike trace comparison, 53 riscv-formal checks, gate-level simulation of every netlist |
+| **Verification** | 48 riscv-tests, 39 riscv-arch-tests, Spike trace comparison, 106 riscv-formal checks (53 with single-cycle memories, 53 with stalling memory), gate-level simulation of every netlist |
 
 ## Architecture
 
@@ -61,9 +61,10 @@ Tested on Ubuntu 24.04, as in CI.
 |---|---|---|
 | `make test` | riscv-tests (48) in Verilator | seconds |
 | `make rand-test` | the same from randomized initial state | seconds |
+| `make stall-test` | the same with both memories stalling at random | seconds |
 | `make spike-check` | retirement trace vs. Spike (builds Spike first) | minutes |
 | `make arch-test-check` | riscv-arch-test signatures vs. Spike | ~1 min |
-| `make formal` | riscv-formal: 53 checks | ~2 min |
+| `make formal` | riscv-formal: 53 checks, twice: single-cycle and stalling memory | ~4 min |
 | `make mdu-test` | multiplier/divider vs. a C++ model | seconds |
 | `make synth` / `synth-test` | Yosys synthesis / riscv-tests on its netlist | ~1 min |
 | `make pnr` | nextpnr place and route, iCE40 UP5K and HX8K | ~1 min |
