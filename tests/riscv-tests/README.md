@@ -39,3 +39,22 @@ Two upstream rv32ui tests are intentionally not vendored:
   two memory words. This core does neither (a misaligned load/store just
   addresses the wrong word), and the RISC-V spec allows an implementation to
   omit misaligned-access support entirely.
+
+## rv32mi, and an updated test_macros.h
+
+`isa/rv32mi/` - the machine-mode tests - and the `isa/rv64mi/` and
+`isa/rv64si/` sources they `#include` come from the same upstream commit
+as `rv32um` (`77a23fc344f6c89305c95d58aa4cf959f7d014b0`), unmodified. So
+does `isa/macros/scalar/test_macros.h` now: it differs from the original
+copy only in masking three test values to XLEN, which assembles the same
+on RV32 (the rv32ui and rv32um cycle counts didn't change).
+
+They run in upstream's trap environment, `env/p/riscv_test.h` from
+riscv-test-env (commit `6de71edb142be36319e380ce782c3d1830c65d68`),
+adapted to report through `SIGNATURE_ADDR` like the rest
+(`tests/env/m/riscv_test.h`), with riscv-test-env's `encoding.h`
+(`tests/env/encoding.h`; license in `tests/env/LICENSE-riscv-test-env`).
+
+Left out: `breakpoint` (needs debug triggers, Sdtrig) and `pmpaddr` (needs
+PMP), extensions this core doesn't implement - see `UNSUPPORTED` in the
+Makefiles.
