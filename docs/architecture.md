@@ -23,6 +23,37 @@ The hazard unit forwards from MEM and WB into EX and stalls a cycle when an
 instruction uses a result MEM can't forward: a load's, or a multiply's,
 divide's, `lui`'s, `jal`'s or `jalr`'s (MEM forwards only ALU results).
 
+## Memory system
+
+![The cached memory system](memory.svg)
+
+The core's two memory ports can stall (`IMemStall`, `DMemStall`). Behind
+them, the SoC (`cache/cached_soc.sv`) has split L1 caches over one main
+memory:
+
+- **Instruction cache** (`icache.sv`): direct-mapped, 4 KB of 16-byte lines
+  by default. A miss holds fetch while the line is read.
+- **Data cache** (`dcache.sv`): direct-mapped, 4 KB. Write-back by default:
+  a miss that would evict a dirty line writes it back first. Or
+  write-through, with stores queued in a write buffer. A miss freezes the
+  pipeline.
+- **Arbiter** (`mem_arbiter.sv`): one bus, one transaction at a time - data
+  misses and write-backs first, then instruction fills, then write-through
+  stores.
+- **Main memory** (`mainmem.sv`): a latency model, in simulation - the
+  first word 10 cycles after the request by default, then one a cycle.
+- **Peripherals** (`0x4000_0000`) bypass the data cache.
+
+The caches read their arrays with the address the core gives a cycle
+ahead, as the plain RAMs do, so the arrays can be SRAM - the orange paths
+in the datapath figure feed them. Or the ports get single-cycle RAM and
+never stall (`soc/soc.sv`): the core on its own. `make cache-test` and
+`make coremark-cache` use the caches, `make test` and `make coremark` the
+plain RAMs. CoreMark: 2.637 per MHz with the caches, 2.750 without
+([performance.md](performance.md)). Sizes, policy and memory latency are
+parameters; the details are in [cache/README.md](../cache/README.md), and
+the figure is drawn by `docs/memory.py`.
+
 ## Changes from the textbook
 
 Mostly to get the clock up.
@@ -65,9 +96,8 @@ Mostly to get the clock up.
   stall freezes the whole pipeline: every pipeline register, the multiplier
   and the divider hold, so the access waiting in EX, and the load result
   due in MEM, wait together. With the stalls tied low, as in the SoC, the
-  cycle counts are unchanged. `cache/` puts instruction and data caches on
-  these ports, over a slow main memory ([cache/README.md](../cache/README.md);
-  what they cost, [performance.md](performance.md#with-caches)).
+  cycle counts are unchanged. The caches sit on these ports (see
+  [Memory system](#memory-system)).
 - **Multiply is pipelined over EX and MEM** (`rtl/common/multiplier.sv`):
   EX forms four 16x16 partial products (shallow multipliers) and the
   `mulh`/`mulhsu` sign correction; MEM adds

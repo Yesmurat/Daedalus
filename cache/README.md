@@ -5,24 +5,7 @@ in front of a main memory that takes many cycles to answer. They plug into
 the core's memory ports, which can stall (`IMemStall`, `DMemStall`; the
 protocol is at the top of `rtl/riscv.sv`), with no change to the core.
 
-```
-            IMemAddr / RD_instr / IMemStall        DMem*E / RD_data / DMemStall
-                       |                                     |
-                  +---------+                        +---------------+
-   core ----------| icache  |                        | dcache        |
-                  |         |                        | write-back,   |
-                  +---------+                        | or -through + |
-                       |  line reads                 | write buffer  |
-                       |                             +---------------+
-                       |                  line reads |   | line or word writes
-                  +-------------------------------------------+
-                  | mem_arbiter: D misses > I fills > D writes |
-                  +-------------------------------------------+
-                                     |  one memory bus
-                              +-------------+
-                              |  mainmem    |  latency model
-                              +-------------+
-```
+![The cached memory system](../docs/memory.svg)
 
 | File | |
 |---|---|

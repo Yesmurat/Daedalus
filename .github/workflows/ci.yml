@@ -59,13 +59,13 @@ jobs:
             echo '```'
             tail -n 1 formal/build/summary.txt
             echo '```'
-            echo '## CoreMark (simulated SoC, single-cycle memory)'
-            echo '```'
-            sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark.log
-            echo '```'
             echo '## CoreMark with 4 KB caches, 10-cycle memory (simulated)'
             echo '```'
             sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark-cache.log
+            echo '```'
+            echo '## CoreMark, single-cycle memory: the core alone (simulated)'
+            echo '```'
+            sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark.log
             echo '```'
             echo '## Synthesis area (`riscv` core, generic Yosys cells)'
             echo '```'

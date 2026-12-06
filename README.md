@@ -11,9 +11,9 @@ and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 |---|---|
 | **ISA** | RV32IM + Zicsr + Zicntr, machine mode: CSRs, exceptions, timer/software/external interrupts |
 | **Pipeline** | IF / ID / EX / MEM / WB with forwarding, branch prediction at fetch, 2-cycle multiplier, 34-cycle divider |
-| **Memory** | ports that can stall; direct-mapped instruction and data caches (write-back, or write-through with a write buffer) in front of a slow main memory, as an option |
-| **Performance** | 2.750 CoreMark/MHz, CPI 1.16; 2.637 with 4 KB caches and 10-cycle memory |
-| **ASIC** | SKY130: 137 MHz, 0.41 mm², DRC/LVS clean |
+| **Memory** | split L1: direct-mapped 4 KB instruction and data caches (write-back, or write-through with a write buffer) over one main memory bus; or single-cycle RAM |
+| **Performance** | 2.637 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.21); 2.750 with single-cycle memory |
+| **ASIC** | SKY130, the core: 137 MHz, 0.41 mm², DRC/LVS clean |
 | **Verification** | 62 riscv-tests, 5 interrupt tests, 39 riscv-arch-tests, Spike trace comparison, 184 riscv-formal checks (92 with single-cycle memories, 92 with stalling memory), randomized cache tests, gate-level simulation of every netlist |
 
 ## Architecture
@@ -22,7 +22,7 @@ and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 flowchart LR
     IF["IF\nfetch + branch prediction"] --> ID["ID\ndecode + register file"]
     ID --> EX["EX\nALU / branches / multiply, divide"]
-    EX --> MEM["MEM\ndata memory + redirect"]
+    EX --> MEM["MEM\ndata cache + redirect"]
     MEM --> WB["WB\nwriteback"]
     WB -.forward.-> EX
     MEM -.forward.-> EX
@@ -33,7 +33,8 @@ The classic Harris & Harris pipeline, reworked for speed: branches are
 predicted at fetch (a static rule plus per-branch 2-bit counters),
 forwarding selects are computed a stage early and are one-hot, the
 memories are addressed a cycle ahead, the multiplier is split over EX and
-MEM, and the divider is iterative. Details in
+MEM, and the divider is iterative. Behind the pipeline, split L1 caches
+share one bus to a slow main memory. Details in
 [docs/architecture.md](docs/architecture.md).
 
 ## Quick start
@@ -67,13 +68,13 @@ Tested on Ubuntu 24.04, as in CI.
 | `make formal` | riscv-formal: 92 checks, twice: single-cycle and stalling memory | ~7 min |
 | `make mdu-test` | multiplier/divider vs. a C++ model | seconds |
 | `make synth` / `synth-test` | Yosys synthesis / riscv-tests on its netlist | ~1 min |
-| `make coremark` | CoreMark on the SoC | ~40 s |
-| `make coremark-cache` / `cache-sweep` | CoreMark with caches / against cache size and memory latency | ~1 min / ~4 min |
+| `make coremark-cache` / `cache-sweep` | CoreMark on the SoC with caches / against cache size and memory latency | ~1 min / ~4 min |
+| `make coremark` | CoreMark with single-cycle memory (the core alone) | ~40 s |
 | `make asic` / `asic-test` | SKY130 RTL to GDSII / riscv-tests on the routed netlist (needs Docker) | ~10 min |
 
 ## Documentation
 
-- [docs/architecture.md](docs/architecture.md) - the pipeline and why it's built that way
+- [docs/architecture.md](docs/architecture.md) - the pipeline, the memory system, and why they're built that way
 - [docs/verification.md](docs/verification.md) - every check, how it works, and the bugs planted to prove it catches them
 - [docs/asic.md](docs/asic.md) - the SKY130 flow, timing, sign-off checks
 - [docs/performance.md](docs/performance.md) - CoreMark, where the cycles go, each optimization step, what caches cost

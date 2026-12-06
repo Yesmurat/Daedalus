@@ -148,7 +148,7 @@ wire([(112, 420), (112, 468), (176, 468)], EARLY)
 text(116, 464, "PCF_new", 8.5, EARLY)
 wire([(156, 488), (176, 488)])
 dot(156, 488)
-box(244, 440, 100, 80, "Instruction\nMemory", "synchronous read", dashed=True)
+box(244, 440, 100, 80, "Instruction\ncache", "or single-cycle\nRAM", dashed=True)
 wire([im_out, (244, 478)], EARLY)
 text(197, 474, "IMemAddr", 8.5, EARLY)
 
@@ -356,7 +356,7 @@ text(1154, 845, "start: DivE·!RedirectM", 8, CTRL)
 
 # data memory, addressed from EX by its own adder: rs1 + imm
 DM = (1320, 372, 90, 84)
-box(*DM, "Data\nMemory", "synchronous read", dashed=True, size=10)
+box(*DM, "Data\ncache", "or single-\ncycle RAM", dashed=True, size=10)
 adder(1060, 376)
 dot(886, 430)
 wire([(886, 430), (886, 386), (1060, 386)])
@@ -480,7 +480,7 @@ text(1253, 877, "StallM", 8.5, CTRL, anchor="end")
 wire([(1474, HZ), (1474, 860), (1507, 860), (1507, BOT)], CTRL)
 text(1478, 908, "StallW", 8.5, CTRL)
 # the memories' stall inputs, from outside the core
-for x, s in ((250, "IMemStall (instruction memory)"), (1330, "DMemStall (data memory)")):
+for x, s in ((250, "IMemStall (instruction-cache miss)"), (1330, "DMemStall (data-cache miss)")):
     wire([(x, 986), (x, HZ + 40)], CTRL)
     text(x + 5, 984, s, 8.5, CTRL)
 text(470, HZ - 6, "Rs1D, Rs2D", 8.5, CTRL)
@@ -497,7 +497,7 @@ text(186, LY + 4, "control", 10)
 wire([(260, LY), (300, LY)], EARLY)
 text(306, LY + 4, "addressed a cycle ahead: skips a pipeline register, latched by the memory itself", 10)
 emit(f'<rect x="900" y="{LY - 7}" width="30" height="14" fill="#ffffff" stroke="{DATA}" stroke-width="1.5" stroke-dasharray="5,3"/>')
-text(936, LY + 4, "outside the core: the memories are the SoC's (or the testbench's)", 10)
+text(936, LY + 4, "outside the core: the caches (see memory.svg), or single-cycle RAM", 10)
 text(40, LY + 26, "Signal names are the RTL's (rtl/datapath.sv, rtl/control/hazard.sv). Reset, validD and the RVFI trace port are left out.", 9.5, "#555555")
 
 out.extend(labels)
