@@ -17,7 +17,8 @@ export SDC_FILE      = $(ASIC_DIR)/constraint.sdc
 
 export CORE_UTILIZATION = 40
 
-# Timing repair aims 0.15 ns past zero slack: detailed routing takes back a
+# Timing repair aims 0.25 ns past zero slack: detailed routing takes back a
 # few tens of picoseconds that nothing repairs afterwards, and without the
-# margin every clock tried missed by about that much.
-export SETUP_SLACK_MARGIN = 0.15
+# margin every clock tried missed by about that much. (0.15 stopped being
+# enough with the memory-stall support: -0.06 ns at 7.8.)
+export SETUP_SLACK_MARGIN = 0.25

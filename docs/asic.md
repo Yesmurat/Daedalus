@@ -23,17 +23,17 @@ file and branch predictor are flip-flops.
 =  SKY130 (sky130hd), OpenROAD-flow-scripts                    =
 =                                                              =
 =  Clock target:   7.8 ns (128.2 MHz)                          =
-=  Timing:         setup slack +0.05 ns, hold slack +0.36 ns   =
-=  Fmax:           129.0 MHz                                   =
-=  Cells:          21819 standard cells, 2588 flip-flops       =
-=  Cell area:      186,937 um^2 in 396,256 um^2 of core (47%)  =
-=  Power:          37.3 mW (default activity)                  =
+=  Timing:         setup slack +0.17 ns, hold slack +0.36 ns   =
+=  Fmax:           131.1 MHz                                   =
+=  Cells:          20472 standard cells, 2589 flip-flops       =
+=  Cell area:      186,879 um^2 in 403,185 um^2 of core (46%)  =
+=  Power:          37.0 mW (default activity)                  =
 =  DRC:            clean                                       =
 =  LVS:            netlists match                              =
 ================================================================
 ```
 
-The die is 0.63 x 0.63 mm. About 80% of the power is flip-flops and their
+The die is 0.64 x 0.64 mm. About 80% of the power is flip-flops and their
 clock tree - 1500 of the flip-flops are the register file and predictor,
 which a real chip would put in SRAM.
 
@@ -51,9 +51,11 @@ Each point a full run:
 | RV32I | 7 ns / 6 ns | -0.11 / -0.93 ns | 141 / 144 MHz |
 | RV32IM | 7.5 ns, 0.15 / 0.3 ns margin | -0.24 / -0.25 ns | 129 MHz |
 | RV32IM | 7.5 ns, denser placement + 0.3 ns margin | -0.15 ns | 131 MHz |
-| RV32IM | **7.8 ns, 0.15 ns margin** | **+0.05 ns** | **met (129 MHz)** |
+| RV32IM | 7.8 ns, 0.15 ns margin | +0.05 ns | met (129 MHz) |
+| + memory stalls | 7.8 ns, 0.15 ns margin | -0.06 ns | 127 MHz |
+| + memory stalls | **7.8 ns, 0.25 ns margin** | **+0.17 ns** | **met (131 MHz)** |
 
-Timing repair aims 0.15 ns past zero (`SETUP_SLACK_MARGIN`,
+Timing repair aims 0.25 ns past zero (`SETUP_SLACK_MARGIN`,
 `asic/config.mk`), since detailed routing takes back a little. The
 critical path is the FPGA's: WB result, forwarding mux and ALU adder to the
 data-memory address pin, which leaves a fifth of the cycle for the SRAM
