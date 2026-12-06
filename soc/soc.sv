@@ -105,78 +105,25 @@ module soc #(
     );
 
     // ----------------------------------------------------------------
-    // Peripherals
-    //
-    // Decoded a cycle late for the same reason: the access is registered
-    // as it leaves EX, then decoded, so a peripheral write takes effect a
-    // cycle after the store - in time for a load straight after it to see
-    // it (below), so software can't tell.
-    localparam int CLKS_PER_BIT = (CLK_HZ + BAUD / 2) / BAUD;
-
-    logic        store_q;     // the access registered out of EX: a store?
-    logic [3:0]  region_q;    //   its address's top bits
-    logic [1:0]  io_reg_q;    //   which peripheral register
-    logic [31:0] wdata_q;     //   store data
-    logic        io_sel_q;    // that access was to a peripheral, not DMEM
-
-    always_ff @(posedge clk) begin
-
-        if (rst) store_q <= 1'b0;
-        else     store_q <= DMemWriteE;
-
-        region_q <= DMemAddrE[31:28];
-        io_reg_q <= DMemAddrE[3:2];
-        wdata_q  <= DMemWDataE;
-
-    end
-
-    assign io_sel_q = (region_q == 4'h4);
-
-    logic        led_wr, uart_wr;
-    logic [31:0] timer;
-    logic        uart_busy;
-
-    assign led_wr  = store_q && io_sel_q && io_reg_q == 2'd0;
-    assign uart_wr = store_q && io_sel_q && io_reg_q == 2'd1;
-
-    uart_tx #(.CLKS_PER_BIT(CLKS_PER_BIT)) uart (
-
-        .clk   ( clk           ),
-        .rst   ( rst           ),
-        .start ( uart_wr       ),
-        .data  ( wdata_q[7:0]  ),
-        .busy  ( uart_busy     ),
-        .tx    ( uart_tx_o     )
-
-    );
-
-    always_ff @(posedge clk) begin
-
-        if (rst) begin
-            leds  <= '0;
-            timer <= '0;
-        end else begin
-            timer <= timer + 1'b1;
-            if (led_wr) leds <= wdata_q[LED_BITS-1:0];
-        end
-
-    end
-
-    // Peripheral reads, lined up with DMEM's registered output: picked in
-    // MEM from the registered access. A store just ahead of the load has
-    // taken effect by then (its write is in the load's EX cycle).
+    // Peripherals (soc_io.sv), their accesses registered out of EX like
+    // DMEM's. Single-cycle memory: every access is taken.
+    logic        io_sel_q;
     logic [31:0] io_rd;
 
-    always_comb begin
+    soc_io #(.CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
 
-        case (io_reg_q)
-            2'd0:    io_rd = 32'(leds);
-            2'd1:    io_rd = {31'b0, uart_busy};
-            2'd2:    io_rd = timer;
-            default: io_rd = CLK_HZ;
-        endcase
+        .clk       ( clk        ),
+        .rst       ( rst        ),
+        .take      ( 1'b1       ),
+        .write     ( DMemWriteE ),
+        .addr      ( DMemAddrE  ),
+        .wdata     ( DMemWDataE ),
+        .sel_q     ( io_sel_q   ),
+        .rd        ( io_rd      ),
+        .leds      ( leds       ),
+        .uart_tx_o ( uart_tx_o  )
 
-    end
+    );
 
     assign RD_data = io_sel_q ? io_rd : dmem_rd;
 

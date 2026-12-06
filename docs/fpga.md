@@ -35,8 +35,8 @@ register-to-register speed. Seed 1:
 
 | | UP5K (`sg48`) | HX8K (`ct256`) |
 |---|---|---|
-| Fmax | 17.1 MHz | 44.6 MHz |
-| Logic cells | 3401 / 5280 (64%) | 6092 / 7680 (79%) |
+| Fmax | 17.2 MHz | 42.2 MHz |
+| Logic cells | 3401 / 5280 (64%) | 6093 / 7680 (79%) |
 | Block RAM | 5 / 30 | 5 / 32 |
 | DSP | 4 / 8 | none on the chip |
 
@@ -115,7 +115,7 @@ SoC in reset).
 
 nextpnr derives the clock to meet from the PLL settings
 (`icebreaker_top.sv`), so the build fails if timing doesn't close. Seed 1
-makes 17.7 MHz with 3281 of 5280 logic cells, 21 of 30 block RAMs and 4 of 8
+makes 17.2 MHz with 3283 of 5280 logic cells, 21 of 30 block RAMs and 4 of 8
 DSPs; the critical path is the ALU result selecting a data-memory bank.
 
 Two SoC changes got it there from 15.5 MHz: **peripherals decode a cycle
@@ -124,7 +124,8 @@ DMEM**, so DMEM's write enable doesn't wait for the address decode - a
 peripheral store also lands in DMEM's first 16 bytes, which
 `soc/sw/link.ld` leaves unused. The clock was 17.25 MHz until the M
 extension made placement tighter; 16.875 MHz had 5-9% margin on every seed
-then, and seed 1 has 5% with the memory-stall support.
+then; seed 1 has 2% since the peripherals became their own module
+(`soc/soc_io.sv`), which moved placement around.
 
 To flash: `iceprog board/icebreaker/build/icebreaker.bin` (from WSL2,
 attach the USB device with [usbipd-win](https://github.com/dorssel/usbipd-win)
