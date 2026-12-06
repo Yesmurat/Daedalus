@@ -4,8 +4,12 @@
 //
 //   - a read returns a line: LINE_WORDS words, the first `latency` cycles
 //     after the request is accepted, then one per cycle (a burst);
-//   - a write stores one word (byte enables apply) and keeps the memory
-//     busy for `write_cycles` cycles.
+//   - a word write stores one word (byte enables apply) and keeps the
+//     memory busy for `write_cycles` cycles;
+//   - a line write (req_line) takes the line's words in the LINE_WORDS
+//     cycles after the request, one per cycle, and keeps the memory busy
+//     as long as a read would be: `write_cycles` + LINE_WORDS cycles in
+//     all.
 //
 // `latency` is LATENCY unless overridden at run time with +MEMLAT=<cycles>,
 // and `write_cycles` is the latency unless set with +MEMWRITE=<cycles>;
@@ -35,6 +39,7 @@ module mainmem #(
     input  logic        req_valid,
     output logic        req_ready,
     input  logic        req_write,
+    input  logic        req_line,   // a write of a whole line
     input  logic        req_inst,
     input  logic [31:0] req_addr,
     input  logic [31:0] req_wdata,
@@ -72,7 +77,7 @@ module mainmem #(
         if (write_cycles < 1) write_cycles = latency;
     end
 
-    typedef enum logic [1:0] { IDLE, WAIT, BURST } state_t;
+    typedef enum logic [1:0] { IDLE, WAIT, BURST, WBURST } state_t;
     state_t state;
 
     int          count; // WAIT cycles left, this one included
@@ -103,14 +108,22 @@ module mainmem #(
                     write <= req_write;
                     beat  <= 0;
                     count <= wait_cycles;
-                    if (req_write)
+                    if (req_write && !req_line)
                         for (int i = 0; i < 4; i++)
                             if (req_be[i]) DMEM[DAW'(req_addr[31:2])][8*i +: 8] <= req_wdata[8*i +: 8];
-                    if (wait_cycles > 0)  state <= WAIT;
-                    else if (!req_write) state <= BURST;
+                    if (req_write && req_line) state <= WBURST;
+                    else if (wait_cycles > 0)  state <= WAIT;
+                    else if (!req_write)       state <= BURST;
                 end
 
-                WAIT: if (count == 1) state <= write ? IDLE : BURST;
+                // a line write's words, then the rest of its time
+                WBURST: begin
+                    DMEM[DAW'(word + 30'(beat))] <= req_wdata;
+                    beat <= beat + 1;
+                    if (beat == LINE_WORDS - 1) state <= count > 0 ? WAIT : IDLE;
+                end
+
+                WAIT: if (count <= 1) state <= write ? IDLE : BURST;
                       else            count <= count - 1;
 
                 BURST: begin

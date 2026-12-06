@@ -56,33 +56,48 @@ for 2.6x the CoreMark/MHz.
 
 `make coremark-cache` runs the same CoreMark on the SoC with caches
 (`cache/cached_soc.sv`): 4 KB instruction and data caches with 16-byte
-lines, a 4-entry write buffer, and a main memory that takes 10 cycles to
-answer, a write keeping it busy as long:
+lines, the data cache write-back, and a main memory that takes 10 cycles
+to answer, a write keeping it busy as long:
 
 ```
-PASS: 600 iterations in 242274799 cycles
-CoreMark/MHz: 2.477
+PASS: 600 iterations in 227483376 cycles
+CoreMark/MHz: 2.638
 ```
 
 | Cycles went to | Share |
 |---|---|
-| instructions | 77.6% |
-| load-use stalls | 7.4% |
-| write buffer full | 6.6% |
-| mispredicted branches | 3.5% |
-| instruction-cache misses | 1.8% |
-| `jalr` | 1.6% |
-| data-cache load misses | 1.6% |
+| instructions | 82.6% |
+| load-use stalls | 7.9% |
+| mispredicted branches | 3.7% |
+| data-cache misses | 2.4% |
+| `jalr` | 1.7% |
+| instruction-cache misses | 1.7% |
 
-10% slower than single-cycle block RAM. The caches miss rarely - 1.4
-instruction and 1.25 data misses per 1000 instructions - and a miss costs
-about 16 cycles: 10 to the first word, 3 more for the rest of the line, a
-cycle to settle, and sometimes a wait for the bus. The biggest cost is
-writing through: CoreMark stores about every tenth instruction, and each
-store keeps the memory busy 10 cycles, so the buffer fills.
+4% slower than single-cycle block RAM. Per 1000 instructions the caches
+miss 1.4 times each, and 0.64 dirty lines are written back. A clean miss
+costs about 16 cycles - 10 to the first word, 3 more for the rest of the
+line, a cycle to settle, sometimes a wait for the bus - and one that evicts
+a dirty line about twice that.
 
 `make cache-sweep` (`scripts/cache_sweep.py`) maps it out, both caches the
 same size:
+
+| Caches (each) | latency 1 | latency 5 | latency 10 | latency 20 |
+|---|---|---|---|---|
+| 1 KB | 2.597 | 2.500 | 2.387 | 2.191 |
+| 2 KB | 2.690 | 2.649 | 2.598 | 2.503 |
+| 4 KB | 2.707 | 2.676 | 2.638 | 2.565 |
+| 8 KB | 2.739 | 2.731 | 2.721 | 2.701 |
+| 16 KB | 2.751 | 2.751 | 2.751 | 2.751 |
+
+At 16 KB CoreMark fits: misses are only the first touch of each line, and
+it runs as fast as on single-cycle RAM at any latency. 1 KB caches lose 20%
+at 20 cycles.
+
+### Write-back against write-through
+
+With `WBACK=0` the data cache writes through instead, every store going to
+memory through a 4-entry write buffer:
 
 | Caches (each) | latency 1 | latency 5 | latency 10 | latency 20 |
 |---|---|---|---|---|
@@ -92,21 +107,16 @@ same size:
 | 8 KB | 2.739 | 2.727 | 2.533 | 2.085 |
 | 16 KB | 2.751 | 2.747 | 2.560 | 2.117 |
 
-At 16 KB CoreMark fits: misses are only the first touch of each line, yet
-20-cycle memory still costs 23%, all of it writes. A memory that took
-writes in one cycle (a controller with its own write queue; `--write 1`)
-would hide them:
+Every store keeps the memory busy for the full latency, so at 10 cycles and
+more the buffer fills and the pipeline waits on it: 6.6% of the cycles at
+4 KB and 10 cycles, more than both caches' misses. Even 16 KB caches lose
+23% at 20 cycles. Write-back sends memory only the lines evicted dirty -
+0.64 per 1000 instructions at 4 KB - and wins from 10 cycles up. At 1 and 5
+cycles write-through is slightly ahead, up to 4 KB: there a store miss
+costs it nothing, while write-back fetches the line.
 
-| Caches (each) | latency 1 | latency 5 | latency 10 | latency 20 |
-|---|---|---|---|---|
-| 1 KB | 2.615 | 2.527 | 2.426 | 2.245 |
-| 2 KB | 2.701 | 2.667 | 2.625 | 2.544 |
-| 4 KB | 2.717 | 2.693 | 2.664 | 2.606 |
-| 8 KB | 2.739 | 2.731 | 2.721 | 2.701 |
-| 16 KB | 2.751 | 2.751 | 2.751 | 2.751 |
-
-Then size is what matters: 16 KB runs as fast as single-cycle RAM at any
-latency, and 1 KB loses 18% at 20 cycles. The default model is the first
-table's - the simplest memory, one access at a time - and it says the next
-step for this cache is a write-back data cache, or a buffer that merges
-stores to the same line.
+How long a write keeps the memory busy is a modeling choice; the default
+is the simplest memory, one access at a time. If it took writes in one
+cycle (`--write 1`, a controller with its own write queue), write-through
+would come close to write-back - 2.606 at 4 KB and 20 cycles - and
+write-back would gain at most 1.6%.

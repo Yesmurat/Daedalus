@@ -7,11 +7,12 @@ CoreMark on each at every memory latency, in parallel, and prints a table of
 CoreMark/MHz - the block-RAM SoC's score, single-cycle memory without
 caches, for reference.
 
-    cache_sweep.py [--sizes 1024,2048,...] [--latencies 1,5,...]
-                   [--line 16] [--wb 4] [--write <cycles>] [--jobs N]
+    cache_sweep.py [--sizes 1024,2048,...] [--latencies 1,5,...] [--line 16]
+                   [--write-through [--wb 4]] [--write <cycles>] [--jobs N]
 
---write sets the cycles a buffered write keeps the memory busy (the
-memory's +MEMWRITE); by default as long as a read's latency.
+The data cache is write-back unless --write-through (with a --wb-entry
+write buffer). --write sets the cycles a write keeps the memory busy, past
+its words (the memory's +MEMWRITE); by default as long as a read's latency.
 """
 import argparse
 import os
@@ -27,10 +28,10 @@ def ints(s):
     return [int(x) for x in s.split(",") if x]
 
 
-def build(size, line, wb):
-    sim = f"build/sim_cache_{size}_{size}_{line}_{wb}/Vbench_top"
+def build(size, line, wb, wback):
+    sim = f"build/sim_cache_{size}_{size}_{line}_{wb}_{wback}/Vbench_top"
     subprocess.run(["make", "-s", "-C", BENCH, sim, f"ICACHE={size}", f"DCACHE={size}",
-                    f"LINE={line}", f"WB={wb}"], check=True)
+                    f"LINE={line}", f"WB={wb}", f"WBACK={wback}"], check=True)
     return sim
 
 
@@ -49,13 +50,15 @@ def main():
     ap.add_argument("--latencies", type=ints, default=ints("1,5,10,20"))
     ap.add_argument("--line", type=int, default=16)
     ap.add_argument("--wb", type=int, default=4)
+    ap.add_argument("--write-through", action="store_true")
     ap.add_argument("--write", type=int, default=0)
     ap.add_argument("--jobs", type=int, default=os.cpu_count())
     a = ap.parse_args()
 
     subprocess.run(["make", "-s", "-C", BENCH, "build/sim/Vbench_top", "build/imem.hex"], check=True)
     with ThreadPoolExecutor(a.jobs) as pool:
-        sims = dict(zip(a.sizes, pool.map(lambda s: build(s, a.line, a.wb), a.sizes)))
+        wback = 0 if a.write_through else 1
+        sims = dict(zip(a.sizes, pool.map(lambda s: build(s, a.line, a.wb, wback), a.sizes)))
         base = pool.submit(run, "build/sim/Vbench_top", [])
         jobs = {(s, l): pool.submit(run, sims[s], [f"+MEMLAT={l}"] + ([f"+MEMWRITE={a.write}"] if a.write else []))
                 for s in a.sizes for l in a.latencies}
@@ -63,7 +66,8 @@ def main():
         base_score = base.result()[0]
 
     write = f"{a.write} cycle(s)" if a.write else "as long as a read"
-    print(f"CoreMark/MHz: {a.line}-byte lines, {a.wb}-entry write buffer, a write keeps memory busy {write}")
+    policy = f"write-through, {a.wb}-entry write buffer" if a.write_through else "write-back"
+    print(f"CoreMark/MHz: {a.line}-byte lines, {policy}, a write keeps memory busy {write}")
     print(f"(block RAM, no caches: {base_score:.3f})\n")
     print("| Caches (each) | " + " | ".join(f"latency {l}" for l in a.latencies) + " |")
     print("|---|" + "---|" * len(a.latencies))

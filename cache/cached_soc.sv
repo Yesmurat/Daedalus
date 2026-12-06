@@ -13,6 +13,7 @@ module cached_soc #(
     parameter int ICACHE_BYTES = 4096,
     parameter int DCACHE_BYTES = 4096,
     parameter int LINE_BYTES   = 16,
+    parameter bit WRITE_BACK   = 1'b1, // data cache policy; else write-through
     parameter int WB_DEPTH     = 4,
     parameter int MEM_LATENCY  = 10,  // +MEMLAT=<cycles> overrides it
     parameter int IMEM_DEPTH   = 8192,
@@ -70,6 +71,7 @@ module cached_soc #(
         .ICACHE_BYTES ( ICACHE_BYTES ),
         .DCACHE_BYTES ( DCACHE_BYTES ),
         .LINE_BYTES   ( LINE_BYTES   ),
+        .WRITE_BACK   ( WRITE_BACK   ),
         .WB_DEPTH     ( WB_DEPTH     ),
         .MEM_LATENCY  ( MEM_LATENCY  ),
         .IMEM_DEPTH   ( IMEM_DEPTH   ),

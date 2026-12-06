@@ -33,6 +33,7 @@ module bench_top #(
     parameter int ICACHE_BYTES = 4096,
     parameter int DCACHE_BYTES = 4096,
     parameter int LINE_BYTES   = 16,
+    parameter bit WRITE_BACK   = 1'b1,
     parameter int WB_DEPTH     = 4,
     parameter int MEM_LATENCY  = 10
 
@@ -55,14 +56,15 @@ module bench_top #(
     output logic [63:0] redirects,       // cycles with PCSrcM: should equal the
                                          //   mispredicts plus jalr
     output logic [63:0] icache_bubbles,  // cycles an instruction-cache miss held fetch
-    output logic [63:0] dcache_load_stalls,  // cycles frozen on data-cache load misses
-    output logic [63:0] dcache_store_stalls, //   and on a full write buffer
+    output logic [63:0] dcache_load_stalls,  // cycles frozen on data-cache misses
+    output logic [63:0] dcache_store_stalls, //   and on a full write buffer (write-through)
     output logic [63:0] icache_misses,   // line fills
-    output logic [63:0] dcache_misses
+    output logic [63:0] dcache_misses,
+    output logic [63:0] dcache_writebacks // dirty lines written back (write-back)
 );
 
     // The memory system's events (none without caches)
-    logic istall, dstall, dstall_store, ifill, dfill;
+    logic istall, dstall, dstall_store, ifill, dfill, dwback;
 
     /* verilator lint_off PINCONNECTEMPTY */
     if (CACHED) begin : sys
@@ -74,6 +76,7 @@ module bench_top #(
             .ICACHE_BYTES ( ICACHE_BYTES ),
             .DCACHE_BYTES ( DCACHE_BYTES ),
             .LINE_BYTES   ( LINE_BYTES   ),
+            .WRITE_BACK   ( WRITE_BACK   ),
             .WB_DEPTH     ( WB_DEPTH     ),
             .MEM_LATENCY  ( MEM_LATENCY  ),
             .IMEM_DEPTH   ( IMEM_DEPTH   ),
@@ -95,6 +98,7 @@ module bench_top #(
         assign dstall_store = u_soc.mem.dc.full_stall;
         assign ifill        = u_soc.mem.arb.i_req_valid && u_soc.mem.arb.i_req_ready;
         assign dfill        = u_soc.mem.arb.d_req_valid && u_soc.mem.arb.d_req_ready && !u_soc.mem.arb.d_req_write;
+        assign dwback       = u_soc.mem.arb.d_req_valid && u_soc.mem.arb.d_req_ready && u_soc.mem.arb.d_req_line;
 
     end else begin : sys
 
@@ -121,6 +125,7 @@ module bench_top #(
         assign dstall_store = 1'b0;
         assign ifill        = 1'b0;
         assign dfill        = 1'b0;
+        assign dwback       = 1'b0;
 
     end
     /* verilator lint_on PINCONNECTEMPTY */
@@ -159,6 +164,7 @@ module bench_top #(
             dcache_store_stalls <= '0;
             icache_misses       <= '0;
             dcache_misses       <= '0;
+            dcache_writebacks   <= '0;
         end else begin
             cycles <= cycles + 1;
             if (stall)                           load_use_stalls <= load_use_stalls + 1;
@@ -176,6 +182,7 @@ module bench_top #(
             if (dstall && dstall_store)          dcache_store_stalls <= dcache_store_stalls + 1;
             if (ifill)                           icache_misses   <= icache_misses + 1;
             if (dfill)                           dcache_misses   <= dcache_misses + 1;
+            if (dwback)                          dcache_writebacks <= dcache_writebacks + 1;
         end
 
     end

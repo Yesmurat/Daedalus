@@ -134,13 +134,15 @@ int main(int argc, char** argv) {
     row("divides: 33 stall cycles each", top.div_stalls);
     if (mem_stalls) { // with caches
         row("instruction-cache misses", top.icache_bubbles);
-        row("data-cache load misses", top.dcache_load_stalls);
-        row("write buffer full", top.dcache_store_stalls);
+        row("data-cache misses", top.dcache_load_stalls);
+        if (top.dcache_store_stalls) row("write buffer full", top.dcache_store_stalls);
     }
     std::printf("CPI: %.3f\n", total / static_cast<double>(instructions));
     if (mem_stalls)
-        std::printf("Misses per 1000 instructions: instruction cache %.2f, data cache %.2f\n",
-                    1000.0 * top.icache_misses / instructions, 1000.0 * top.dcache_misses / instructions);
+        std::printf("Per 1000 instructions: %.2f instruction-cache misses, %.2f data-cache misses, "
+                    "%.2f dirty lines written back\n",
+                    1000.0 * top.icache_misses / instructions, 1000.0 * top.dcache_misses / instructions,
+                    1000.0 * top.dcache_writebacks / instructions);
     std::printf("Branches: %llu, %.1f%% taken, %.1f%% predicted right - forward %llu taken / %llu not, "
                 "backward %llu taken / %llu not\n",
                 static_cast<unsigned long long>(branches), 100.0 * taken / branches,

@@ -10,12 +10,13 @@ protocol is at the top of `rtl/riscv.sv`), with no change to the core.
                        |                                     |
                   +---------+                        +---------------+
    core ----------| icache  |                        | dcache        |
-                  |         |                        |  + write      |
-                  +---------+                        |    buffer     |
-                       |  line reads                 +---------------+
-                       |                    line reads |   | word writes
+                  |         |                        | write-back,   |
+                  +---------+                        | or -through + |
+                       |  line reads                 | write buffer  |
+                       |                             +---------------+
+                       |                  line reads |   | line or word writes
                   +-------------------------------------------+
-                  | mem_arbiter: D fills > I fills > writes    |
+                  | mem_arbiter: D misses > I fills > D writes |
                   +-------------------------------------------+
                                      |  one memory bus
                               +-------------+
@@ -26,7 +27,7 @@ protocol is at the top of `rtl/riscv.sv`), with no change to the core.
 | File | |
 |---|---|
 | `icache.sv` | direct-mapped instruction cache |
-| `dcache.sv` | direct-mapped, write-through data cache with a write buffer |
+| `dcache.sv` | direct-mapped data cache: write-back, or write-through with a write buffer |
 | `mem_arbiter.sv` | shares the memory bus between the two |
 | `mainmem.sv` | main memory: a latency model (simulation only) |
 | `memsys.sv` | all four, wired to the core's memory ports |
@@ -45,11 +46,17 @@ arrays can be SRAM.
   mispredict redirects fetch meanwhile, the fill still completes, and the
   new address is looked up after.
 - **Data cache.** A load miss freezes the pipeline and reads the line.
-  Stores are write-through: each goes into the write buffer (`WB_DEPTH`
-  entries), and into the line too if it's present - a store miss allocates
-  nothing. Stores stall only when the buffer is full. The buffer drains
-  whenever the bus is free; a line fill goes ahead of it, unless the buffer
-  holds a write to that line - then the fill waits until it's written.
+  Stores depend on `WRITE_BACK`:
+  - **write-back** (the default): a store that hits writes the line and
+    marks it dirty; one that misses reads the line first, like a load. A
+    miss that would replace a dirty line first writes it back to memory -
+    a line write - then reads the new one.
+  - **write-through**: each store goes into the write buffer (`WB_DEPTH`
+    entries), and into the line too if it's present - a store miss
+    allocates nothing. Stores stall only when the buffer is full. The
+    buffer drains whenever the bus is free; a line fill goes ahead of it,
+    unless the buffer holds a write to that line - then the fill waits
+    until it's written.
 
 Each module's header comment has the cycle-level detail: the cycle after a
 fill in which nothing is decided (an array read in the cycle of a write
@@ -64,30 +71,34 @@ One bus, one transaction at a time. A request:
 |---|---|
 | `req_valid` | a request; held until taken, and may change until then |
 | `req_ready` | the request is taken this cycle |
-| `req_write` | a word write (else a line read) |
-| `req_addr` | the line's address (reads), the word's (writes) |
+| `req_write` | a write (else a line read) |
+| `req_line` | a write of a whole line (else of a word) |
+| `req_addr` | the line's address (line reads and writes), the word's (word writes) |
 | `req_wdata`, `req_be` | write data, in its byte lanes, and byte enables |
 
 A read's response is the line, one word per cycle in address order, each
-with `resp_valid` and `resp_data`. A write has no response: once taken it's
-done, and anything taken after it sees it. The arbiter adds `req_inst` on
+with `resp_valid` and `resp_data`. A line write's words follow the request
+on `req_wdata`, one per cycle in address order, in the cycles right after
+it's taken. A write has no response: once taken it's done, and anything
+taken after it sees it. The arbiter adds `req_inst` on
 the way to the memory, and routes each read's response back to whichever
 cache asked.
 
 ## Main memory
 
 `mainmem.sv` answers a read's first word `latency` cycles after taking it,
-then streams the rest of the line a word per cycle; a write keeps it busy
-`write_cycles` cycles. Both are run-time options (`+MEMLAT=`, `+MEMWRITE=`;
+then streams the rest of the line a word per cycle; a word write keeps it
+busy `write_cycles` cycles, and a line write as long as a read: its words,
+then `write_cycles`. Both are run-time options (`+MEMLAT=`, `+MEMWRITE=`;
 `+MEMJITTER=` adds a random delay per request). Instructions and data are
 separate arrays, as in the block-RAM systems: the programs are linked for
 separate instruction and data memories, so `req_inst` picks the array.
 
 ## Tests
 
-`make cache-test` runs the riscv-tests through the caches in five
-configurations - from 4 KB caches to 32-byte ones with a one-entry write
-buffer, memory from 1 to 20 cycles with random delays - and then the memory
-system alone under random traffic (`sim/cache/cache_main.cpp`): millions of
+`make cache-test` runs the riscv-tests through the caches in eight
+configurations, both data-cache policies - from 4 KB caches to 32-byte ones,
+memory from 1 to 20 cycles with random delays - and then the memory system
+alone under random traffic (`sim/cache/cache_main.cpp`): millions of
 fetches, loads and stores, driven as the core drives them, each checked
 against a model of memory. See [docs/verification.md](../docs/verification.md#caches).

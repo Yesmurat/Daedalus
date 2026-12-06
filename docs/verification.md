@@ -84,53 +84,60 @@ fails 43 to 46.
 ## Caches
 
 `make cache-test` checks the caches ([cache/README.md](../cache/README.md))
-two ways. First the riscv-tests, on the core behind them, in five
-configurations chosen to reach the corners - lines evicted all the time,
-a write buffer of one entry, memory from 1 to 20 cycles, random delays per
-request:
+two ways. First the riscv-tests, on the core behind them, in eight
+configurations of both data-cache policies, chosen to reach the corners -
+lines evicted all the time, a write buffer of one entry, memory from 1 to 20
+cycles, random delays per request:
 
 ```
-I$  4096 B, D$  4096 B, 16 B lines, 4-entry buffer, latency 10+0 : 48/48 PASS
-I$    64 B, D$    64 B, 16 B lines, 1-entry buffer, latency  3+20: 48/48 PASS
-I$   128 B, D$    64 B, 32 B lines, 2-entry buffer, latency  1+0 : 48/48 PASS
-I$    32 B, D$    32 B,  8 B lines, 1-entry buffer, latency 20+10: 48/48 PASS
-I$  1024 B, D$   256 B, 16 B lines, 8-entry buffer, latency  1+5 : 48/48 PASS
+I$  4096 B, D$  4096 B write-back, 16 B lines, 4-entry buffer, latency 10+0 : 48/48 PASS
+I$    64 B, D$    64 B write-back, 16 B lines, 1-entry buffer, latency  3+20: 48/48 PASS
+...
+I$    32 B, D$    32 B write-through,  8 B lines, 1-entry buffer, latency 20+10: 48/48 PASS
 ```
 
 Programs only reach so many of a cache's corners, so then the memory system
 alone (`sim/cache/cache_main.cpp`): driven the way the core drives it, but
 far harder - fetches that jump and get redirected mid-miss, loads and
 stores of every width packed into a small window that wanders, so lines
-conflict, get evicted, and are refilled while writes to them still wait in
-the buffer. Every instruction and loaded word is checked against a model
-of memory, and a stall that lasts 2000 cycles is a deadlock. A million
-cycles in each of five cache configurations and four memory timings, about
-9 million accesses, in 13 seconds:
+conflict, get evicted dirty and are read back, or are refilled while writes
+to them still wait in the buffer. Every instruction and loaded word is
+checked against a model of memory, and a stall that lasts 2000 cycles is a
+deadlock. A million cycles in each of nine cache configurations and four
+memory timings - 36 runs, 9 million accesses, in seconds:
 
 ```
-I$  4096 B, D$  4096 B, 16 B lines, 4-entry buffer, latency  1+0 : PASS: 560565 fetches, 185166 loads, 139306 stores checked
+I$  4096 B, D$  4096 B write-back   , 16 B lines, 4-entry buffer, latency  1+0 : PASS: 502736 fetches, 109797 loads, 82279 stores checked
 ...
-I$  1024 B, D$   512 B, 16 B lines, 8-entry buffer, latency 20+5 : PASS: 124233 fetches, 17436 loads, 12888 stores checked
+I$  1024 B, D$   512 B write-through, 16 B lines, 8-entry buffer, latency 20+5 : PASS: 124233 fetches, 17436 loads, 12888 stores checked
 ```
 
-Planted bugs:
+Planted bugs - how many of the eight riscv-tests configurations fail, and
+how many of the 36 random runs (16 write-back, 20 write-through):
 
-| Bug | riscv-tests (of 5 configurations) | Random traffic (of 20 runs) |
+| Bug | riscv-tests | Random traffic |
 |---|---|---|
-| A store hit not forwarded to the load right behind it | fail 4-5 tests in each | 19 fail |
-| Line fills not waiting for buffered writes to their line | fail 3 in each | 19 fail |
-| No pause after an instruction fill (old tag and data read as a hit) | fail 1 test, in 1 | 20 fail |
-| No pause after a data fill | fail 10 in each | 20 fail (deadlock) |
-| Store hits not updating the line | fail 5 in each | 20 fail |
-| The arbiter sending read data to the wrong cache | fail 10 in each | 20 fail |
-| The data cache's lookup not held during a stall | fail 9-10 in each | 20 fail |
+| A store not forwarded to the access right behind it | 8 | 35 |
+| Line fills not waiting for buffered writes to their line (write-through) | 3 of 3 | 20 of 20 |
+| No pause after an instruction fill (old tag and data read as a hit) | 2 | 36 |
+| No pause after a data fill | 8 | 36 |
+| Stores never written into the line | 8 | 36 |
+| The arbiter sending read data to the wrong cache | 8 | 36 |
+| The data cache's lookup not held during a stall | 8 | 36 |
+| Store hits not marking the line dirty (write-back) | 0 of 5 | 16 of 16 |
+| Dirty lines evicted without being written back | 0 of 5 | 16 of 16 |
+| A written-back line's words a beat late | 0 of 5 | 16 of 16 |
+| A written-back line sent to the new line's address | 0 of 5 | 16 of 16 |
+| A store miss not written after its fill | 5 of 5 | 16 of 16 |
+| The store after a fill not forwarded | 5 of 5 | 16 of 16 |
 
-The pause after an instruction fill shows why the random test is there:
-without it the cache mostly just refills a line twice, and returns a wrong
-instruction only when a redirect lands, mid-fill, on another address in the
-same line slot - which the riscv-tests do once. The testbench's first
-version missed the last bug: while stalled, it showed the cache the access
-just taken, not the one behind it as the frozen pipeline does.
+The riscv-tests store and load right away, so they never evict a dirty line
+and read it back - four write-back bugs pass them all. The pause after an
+instruction fill is similar: without it the cache mostly just refills a
+line twice, and returns a wrong instruction only when a redirect lands,
+mid-fill, on another address in the same line slot. The testbench's first
+version missed the lookup bug: while stalled, it showed the cache the
+access just taken, not the one behind it as the frozen pipeline does.
 
 ## Spike
 

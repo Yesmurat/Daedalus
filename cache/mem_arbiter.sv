@@ -1,8 +1,9 @@
 // Shares the memory bus between the instruction and data caches (see
 // cache/README.md for the bus).
 //
-// Priority: data-cache line fills, then instruction-cache fills, then the
-// data cache's buffered writes. A data fill stalls the whole pipeline, an
+// Priority: the data cache's line fills and line writes (a dirty line
+// written back before a fill), then instruction-cache fills, then the data
+// cache's buffered word writes. A data miss stalls the whole pipeline, an
 // instruction fill only fetch, and a buffered write nothing until the
 // buffer fills up. The core is in order, so nobody starves: an instruction
 // fill waiting on writes stops new stores from being fetched.
@@ -24,6 +25,7 @@ module mem_arbiter (
     input  logic        d_req_valid,
     output logic        d_req_ready,
     input  logic        d_req_write,
+    input  logic        d_req_line,
     input  logic [31:0] d_req_addr,
     input  logic [31:0] d_req_wdata,
     input  logic [3:0]  d_req_be,
@@ -33,6 +35,7 @@ module mem_arbiter (
     output logic        m_req_valid,
     input  logic        m_req_ready,
     output logic        m_req_write,
+    output logic        m_req_line,
     output logic        m_req_inst,
     output logic [31:0] m_req_addr,
     output logic [31:0] m_req_wdata,
@@ -44,13 +47,14 @@ module mem_arbiter (
     logic pick_d;  // this cycle's request is the data cache's
     logic owner_d; // the read in progress is the data cache's
 
-    assign pick_d = d_req_valid && (!d_req_write || !i_req_valid);
+    assign pick_d = d_req_valid && (!d_req_write || d_req_line || !i_req_valid);
 
     assign m_req_valid = d_req_valid | i_req_valid;
     assign m_req_write = pick_d & d_req_write;
+    assign m_req_line  = pick_d & d_req_line;
     assign m_req_inst  = ~pick_d;
     assign m_req_addr  = pick_d ? d_req_addr : i_req_addr;
-    assign m_req_wdata = d_req_wdata;
+    assign m_req_wdata = d_req_wdata; // also a line write's words, after it's taken
     assign m_req_be    = d_req_be;
 
     assign d_req_ready = m_req_ready &  pick_d;

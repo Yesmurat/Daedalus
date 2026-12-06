@@ -1,33 +1,40 @@
-// Data cache: direct-mapped, BYTES in lines of LINE_BYTES, write-through
-// with a WB_DEPTH-entry write buffer.
+// Data cache: direct-mapped, BYTES in lines of LINE_BYTES; write-back
+// (WRITE_BACK, the default) or write-through with a WB_DEPTH-entry write
+// buffer.
 //
 // It sits where the data memory was and keeps its timing: the core gives
 // each access from EX (DMemReadE/DMemWriteE, DMemAddrE, ...), the arrays
 // are read with it, synchronously, and the next cycle - the access now in
-// MEM - compares the tag:
+// MEM - compares the tag. A load that hits returns the word; one that
+// misses raises stall (DMemStall, which freezes the pipeline), fetches the
+// line from memory, and returns the word once it's in. Stores depend on
+// the policy:
 //
-//   - a load that hits returns the word; one that misses raises stall
-//     (DMemStall, which freezes the pipeline), fetches the line from
-//     memory, and returns the word once it's in;
-//   - a store goes into the write buffer, and into the line too if it's
-//     present (no allocation on a store miss). It stalls only if the
-//     buffer is full.
+//   - write-back: a store that hits writes the line and marks it dirty; one
+//     that misses fetches the line first, like a load, then writes it. A
+//     miss that evicts a dirty line first writes it back to memory, a line
+//     write, then fetches the new line.
+//   - write-through: a store goes into the write buffer, and into the line
+//     too if it's present (no allocation on a store miss); it stalls only if
+//     the buffer is full. The buffer drains to memory whenever the bus is
+//     free. A line fill goes ahead of buffered writes, unless one of them is
+//     to the line being filled: then it waits for the buffer to drain that
+//     far, so it reads what the program wrote.
 //
-// The buffer drains to memory whenever the bus is free. A line fill goes
-// ahead of buffered writes, unless one of them is to the line being filled:
-// then it waits for the buffer to drain that far, so it reads what the
-// program wrote.
+// A store writes the line in its MEM cycle, while the next access reads
+// the arrays from EX - and a read in the cycle of a write sees the old
+// word. So the store is kept for a cycle (fwd_*) and merged into that next
+// access's data if it's to the same word. A line fill instead finishes
+// before any access is taken (DONE).
 //
-// A store that hits writes the line in its MEM cycle, while the next access
-// reads the arrays from EX - and a read in the cycle of a write sees the
-// old word. So the store is kept for a cycle (fwd_*) and merged into that
-// next access's data if it's to the same word. A line fill instead
-// finishes before any access is taken (DONE).
+// The data array has one read port: during a write-back it reads out the
+// dirty line, a word a cycle ahead of the bus.
 module dcache #(
 
     parameter int BYTES      = 4096,
     parameter int LINE_BYTES = 16,
-    parameter int WB_DEPTH   = 4
+    parameter bit WRITE_BACK = 1'b1,
+    parameter int WB_DEPTH   = 4     // write-through's buffer
 
 ) (
 
@@ -44,10 +51,12 @@ module dcache #(
     output logic [31:0] rdata,  // RD_data
     output logic        stall,  // DMemStall
 
-    // memory bus: line reads, word writes
+    // memory bus: line reads; line writes (write-back) or word writes
+    // (write-through)
     output logic        req_valid,
     input  logic        req_ready,
     output logic        req_write,
+    output logic        req_line,
     output logic [31:0] req_addr,
     output logic [31:0] req_wdata,
     output logic [3:0]  req_be,
@@ -79,7 +88,10 @@ module dcache #(
     // The arrays
     logic [31:0]     data_ram [SETS*LINE_WORDS];
     logic [TAGW-1:0] tag_ram  [SETS];
-    logic [SETS-1:0] valid;
+    logic [SETS-1:0] valid, dirty;
+
+    typedef enum logic [2:0] { LOOKUP, MISS, FILL, DONE, WBACK, WBURST } state_t;
+    state_t state;
 
     // The access in MEM, and what the arrays held for it. Taken from EX
     // only when not stalling.
@@ -89,6 +101,20 @@ module dcache #(
     logic [31:0]     data_q;
     logic [TAGW-1:0] tag_q;
     logic            valid_q, hit;
+    logic [IDX-1:0]  m_idx;
+    logic [WOFF-1:0] beat;
+
+    assign m_idx = m_addr[OFF+IDX-1:OFF];
+
+    // The data array's read: the access in EX, or during a write-back the
+    // next word of the dirty line
+    logic                rd_en;
+    logic [IDX+WOFF-1:0] rd_word;
+
+    assign rd_en   = !stall || state == WBACK || state == WBURST;
+    assign rd_word = state == WBACK  ? {m_idx, {WOFF{1'b0}}}
+                   : state == WBURST ? {m_idx, beat + 1'b1}
+                   :                   addr[OFF+IDX-1:2];
 
     always_ff @(posedge clk) begin
         if (rst) begin
@@ -102,15 +128,15 @@ module dcache #(
             m_addr  <= addr;
             m_wdata <= wrep;
             m_be    <= be;
-            data_q  <= data_ram[addr[OFF+IDX-1:2]];
             tag_q   <= tag_ram[addr[OFF+IDX-1:OFF]];
             valid_q <= valid[addr[OFF+IDX-1:OFF]];
         end
+        if (rd_en) data_q <= data_ram[rd_word];
     end
 
     assign hit = valid_q && tag_q == m_addr[31:OFF+IDX];
 
-    // The write buffer: a FIFO of word writes
+    // The write buffer (write-through): a FIFO of word writes
     logic [WB_DEPTH-1:0] wb_valid;
     logic [29:0]         wb_word [WB_DEPTH];
     logic [31:0]         wb_data [WB_DEPTH];
@@ -132,37 +158,59 @@ module dcache #(
     endfunction
 
     // Control
-    typedef enum logic [1:0] { LOOKUP, MISS, FILL, DONE } state_t;
-    state_t state;
+    logic        miss;         // the access in MEM needs its line fetched
+    logic        evict;        //   and the line it replaces is dirty
+    logic        push;         // a store into the write buffer, now
+    logic        store_now;    // a store into the line, now
+    logic        want_fill, fill_ok, accepted;
+    logic [31:0] ldata;        // the load's word, caught from the fill
 
-    logic            store_ok, want_fill, fill_ok, accepted;
-    logic [WOFF-1:0] beat;
-    logic [31:0]     ldata; // the load's word, caught from the fill
-
-    assign store_ok  = state == LOOKUP && m_write && !wb_full;
-    assign want_fill = (state == LOOKUP && m_read && !hit) || state == MISS;
+    assign miss      = !hit && (m_read || (WRITE_BACK && m_write));
+    assign evict     = WRITE_BACK && valid_q && dirty[m_idx];
+    assign push      = !WRITE_BACK && state == LOOKUP && m_write && !wb_full;
+    assign store_now = m_write && (state == LOOKUP ? hit && (WRITE_BACK || !wb_full)
+                                                   : WRITE_BACK && state == DONE);
+    assign want_fill = (state == LOOKUP && miss && !evict) || state == MISS;
     assign fill_ok   = want_fill && !conflict;
 
-    assign req_valid = !rst && (fill_ok || !wb_empty);
-    assign req_write = !fill_ok;
-    assign req_addr  = fill_ok ? {m_addr[31:OFF], {OFF{1'b0}}} : {wb_word[wb_head], 2'b00};
-    assign req_wdata = wb_data[wb_head];
-    assign req_be    = wb_be[wb_head];
-    assign accepted  = req_valid && req_ready;
+    always_comb begin
+        req_valid = 1'b0;
+        req_write = 1'b0;
+        req_line  = 1'b0;
+        req_addr  = {wb_word[wb_head], 2'b00};
+        req_wdata = wb_data[wb_head];
+        req_be    = wb_be[wb_head];
+        if (state == WBACK) begin            // the dirty line, back to memory
+            req_valid = !rst;
+            req_write = 1'b1;
+            req_line  = 1'b1;
+            req_addr  = {tag_q, m_idx, {OFF{1'b0}}};
+        end else if (state == WBURST) begin  // its words, one per cycle
+            req_wdata = data_q;
+        end else if (fill_ok) begin          // a line fill
+            req_valid = !rst;
+            req_addr  = {m_addr[31:OFF], {OFF{1'b0}}};
+        end else if (!wb_empty) begin        // a buffered write
+            req_valid = !rst;
+            req_write = 1'b1;
+        end
+    end
 
-    // Stalled on a full write buffer, for a benchmark's counters
-    logic full_stall;
-    assign full_stall = state == LOOKUP && m_write && wb_full;
+    assign accepted = req_valid && req_ready;
 
     always_comb begin
         case (state)
-            LOOKUP:  stall = (m_read && !hit) || (m_write && wb_full);
+            LOOKUP:  stall = miss || (!WRITE_BACK && m_write && wb_full);
             DONE:    stall = 1'b0;
-            default: stall = 1'b1; // MISS, FILL
+            default: stall = 1'b1;
         endcase
     end
 
-    // A store hit's write, kept a cycle for the next access (see the top)
+    // Stalled on a full write buffer, for a benchmark's counters
+    logic full_stall;
+    assign full_stall = !WRITE_BACK && state == LOOKUP && m_write && wb_full;
+
+    // A store's write, kept a cycle for the next access (see the top)
     logic        fwd_valid;
     logic [29:0] fwd_word;
     logic [31:0] fwd_data;
@@ -171,7 +219,7 @@ module dcache #(
     always_ff @(posedge clk) begin
         if (rst) fwd_valid <= 1'b0;
         else if (!stall) begin
-            fwd_valid <= store_ok && hit;
+            fwd_valid <= store_now;
             fwd_word  <= m_addr[31:2];
             fwd_data  <= m_wdata;
             fwd_be    <= m_be;
@@ -192,47 +240,68 @@ module dcache #(
 
             state    <= LOOKUP;
             valid    <= '0;
+            dirty    <= '0;
             wb_valid <= '0;
             wb_head  <= '0;
             wb_tail  <= '0;
 
         end else begin
 
-            // the buffer
-            if (store_ok) begin
+            // stores
+            if (store_now) begin
+                for (int i = 0; i < 4; i++)
+                    if (m_be[i]) data_ram[m_addr[OFF+IDX-1:2]][8*i +: 8] <= m_wdata[8*i +: 8];
+                if (WRITE_BACK) dirty[m_idx] <= 1'b1;
+            end
+            if (push) begin
                 wb_valid[wb_tail] <= 1'b1;
                 wb_word[wb_tail]  <= m_addr[31:2];
                 wb_data[wb_tail]  <= m_wdata;
                 wb_be[wb_tail]    <= m_be;
                 wb_tail           <= wb_next(wb_tail);
-                if (hit)
-                    for (int i = 0; i < 4; i++)
-                        if (m_be[i]) data_ram[m_addr[OFF+IDX-1:2]][8*i +: 8] <= m_wdata[8*i +: 8];
             end
-            if (accepted && req_write) begin
+            if (accepted && req_write && !req_line) begin
                 wb_valid[wb_head] <= 1'b0;
                 wb_head           <= wb_next(wb_head);
             end
 
-            // line fills
+            // misses
             case (state)
 
-                LOOKUP, MISS: if (want_fill) begin
-                    if (accepted && !req_write) begin
+                LOOKUP: if (miss) begin
+                    if (evict)                         state <= WBACK;
+                    else if (accepted && !req_write) begin
                         beat  <= '0;
                         state <= FILL;
-                    end else
-                        state <= MISS;
+                    end else                           state <= MISS;
+                end
+
+                MISS: if (accepted && !req_write) begin
+                    beat  <= '0;
+                    state <= FILL;
+                end
+
+                WBACK: if (accepted) begin
+                    beat  <= '0;
+                    state <= WBURST;
+                end
+
+                WBURST: begin
+                    beat <= beat + 1'b1;
+                    if (beat == WOFF'(LINE_WORDS - 1)) begin
+                        dirty[m_idx] <= 1'b0;
+                        state        <= MISS;
+                    end
                 end
 
                 FILL: if (resp_valid) begin
-                    data_ram[{m_addr[OFF+IDX-1:OFF], beat}] <= resp_data;
+                    data_ram[{m_idx, beat}] <= resp_data;
                     if (beat == m_addr[OFF-1:2]) ldata <= resp_data;
                     beat <= beat + 1'b1;
                     if (beat == WOFF'(LINE_WORDS - 1)) begin
-                        tag_ram[m_addr[OFF+IDX-1:OFF]] <= m_addr[31:OFF+IDX];
-                        valid[m_addr[OFF+IDX-1:OFF]]   <= 1'b1;
-                        state <= DONE;
+                        tag_ram[m_idx] <= m_addr[31:OFF+IDX];
+                        valid[m_idx]   <= 1'b1;
+                        state          <= DONE;
                     end
                 end
 

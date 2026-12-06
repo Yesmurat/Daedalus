@@ -7,7 +7,8 @@ module memsys #(
     parameter int ICACHE_BYTES = 4096,
     parameter int DCACHE_BYTES = 4096,
     parameter int LINE_BYTES   = 16,
-    parameter int WB_DEPTH     = 4,
+    parameter bit WRITE_BACK   = 1'b1, // data cache policy; else write-through
+    parameter int WB_DEPTH     = 4,    //   with this write buffer
     parameter int MEM_LATENCY  = 10,
     parameter int IMEM_DEPTH   = 8192, // main memory, words
     parameter int DMEM_DEPTH   = 4096,
@@ -35,10 +36,10 @@ module memsys #(
 
     logic        i_req_valid, i_req_ready, i_resp_valid;
     logic [31:0] i_req_addr;
-    logic        d_req_valid, d_req_ready, d_req_write, d_resp_valid;
+    logic        d_req_valid, d_req_ready, d_req_write, d_req_line, d_resp_valid;
     logic [31:0] d_req_addr, d_req_wdata;
     logic [3:0]  d_req_be;
-    logic        m_req_valid, m_req_ready, m_req_write, m_req_inst, m_resp_valid;
+    logic        m_req_valid, m_req_ready, m_req_write, m_req_line, m_req_inst, m_resp_valid;
     logic [31:0] m_req_addr, m_req_wdata, m_resp_data;
     logic [3:0]  m_req_be;
 
@@ -57,7 +58,7 @@ module memsys #(
 
     );
 
-    dcache #(.BYTES(DCACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WB_DEPTH(WB_DEPTH)) dc (
+    dcache #(.BYTES(DCACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WRITE_BACK(WRITE_BACK), .WB_DEPTH(WB_DEPTH)) dc (
 
         .clk        ( clk          ),
         .rst        ( rst          ),
@@ -71,6 +72,7 @@ module memsys #(
         .req_valid  ( d_req_valid  ),
         .req_ready  ( d_req_ready  ),
         .req_write  ( d_req_write  ),
+        .req_line   ( d_req_line   ),
         .req_addr   ( d_req_addr   ),
         .req_wdata  ( d_req_wdata  ),
         .req_be     ( d_req_be     ),
@@ -90,6 +92,7 @@ module memsys #(
         .d_req_valid  ( d_req_valid  ),
         .d_req_ready  ( d_req_ready  ),
         .d_req_write  ( d_req_write  ),
+        .d_req_line   ( d_req_line   ),
         .d_req_addr   ( d_req_addr   ),
         .d_req_wdata  ( d_req_wdata  ),
         .d_req_be     ( d_req_be     ),
@@ -97,6 +100,7 @@ module memsys #(
         .m_req_valid  ( m_req_valid  ),
         .m_req_ready  ( m_req_ready  ),
         .m_req_write  ( m_req_write  ),
+        .m_req_line   ( m_req_line   ),
         .m_req_inst   ( m_req_inst   ),
         .m_req_addr   ( m_req_addr   ),
         .m_req_wdata  ( m_req_wdata  ),
@@ -121,6 +125,7 @@ module memsys #(
         .req_valid  ( m_req_valid  ),
         .req_ready  ( m_req_ready  ),
         .req_write  ( m_req_write  ),
+        .req_line   ( m_req_line   ),
         .req_inst   ( m_req_inst   ),
         .req_addr   ( m_req_addr   ),
         .req_wdata  ( m_req_wdata  ),

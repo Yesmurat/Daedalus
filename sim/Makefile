@@ -35,7 +35,8 @@ ICACHE ?= 4096
 DCACHE ?= 4096
 LINE   ?= 16
 WB     ?= 4
-CACHE_BUILD_DIR := obj_dir_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)
+WBACK  ?= 1
+CACHE_BUILD_DIR := obj_dir_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)
 CACHE_SOURCES   := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) $(wildcard ../cache/*.sv)
 
 .PHONY: all synth rand cache clean
@@ -72,7 +73,7 @@ $(CACHE_BUILD_DIR)/Vtop: $(CACHE_SOURCES) sim_main.cpp
 		-Wno-UNUSEDSIGNAL \
 		--top-module cache_top --prefix Vtop \
 		-GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) \
-		-Mdir $(CACHE_BUILD_DIR) \
+		-GWRITE_BACK=$(WBACK) -Mdir $(CACHE_BUILD_DIR) \
 		$(addprefix -I,$(RTL_INCDIRS)) $(CACHE_SOURCES) \
 		--exe sim_main.cpp \
 		-o Vtop
