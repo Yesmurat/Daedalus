@@ -48,8 +48,8 @@ module IDEXregister (
     input  logic [31:0] RD1,
     input  logic [31:0] RD2,
     input  logic [31:0] PCD,
-    input  logic [1:0]  ForwardAD, // forwarding selects precomputed in ID
-    input  logic [1:0]  ForwardBD, // (see hazard.sv)
+    input  logic [3:0]  ForwardAD, // forwarding selects precomputed in ID,
+    input  logic [3:0]  ForwardBD, // one-hot (see datapath.sv)
     input  logic [4:0]  RdD,
     input  logic [31:0] ImmExtD,
     input  logic [31:0] PCPlus4D,
@@ -59,8 +59,8 @@ module IDEXregister (
     output logic [31:0] RD1E,
     output logic [31:0] RD2E,
     output logic [31:0] PCE,
-    output logic [1:0]  ForwardAE,
-    output logic [1:0]  ForwardBE,
+    output logic [3:0]  ForwardAE,
+    output logic [3:0]  ForwardBE,
     output logic [4:0]  RdE,
     output logic [31:0] ImmExtE,
     output logic [31:0] PCPlus4E,

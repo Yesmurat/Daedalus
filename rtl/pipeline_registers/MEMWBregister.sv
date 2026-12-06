@@ -15,16 +15,14 @@ module MEMWBregister (
     output logic [1:0]  ResultSrcW,
 
     // Datapath inputs & outputs
-    input  logic [31:0] ALUResultM,
-    input  logic [31:0] load_data,
+    input  logic [31:0] ExecResultM, // ALU result, PC+4 or immediate
+    input  logic [31:0] MemResultM,  // load data, multiply, divide or CSR
     input  logic [4:0]  RdM,
-    input  logic [31:0] ImmExtM,
     input  logic [31:0] PCPlus4M,
 
-    output logic [31:0] ALUResultW,
-    output logic [31:0] ReadDataW,
+    output logic [31:0] ExecResultW,
+    output logic [31:0] MemResultW,
     output logic [4:0]  RdW,
-    output logic [31:0] ImmExtW,
     output logic [31:0] PCPlus4W
 
 );
@@ -36,22 +34,20 @@ module MEMWBregister (
             RegWriteW  <= 1'b0;
             ResultSrcW <= 2'b0;
 
-            ALUResultW <= 32'b0;
-            ReadDataW  <= 32'b0;
-            RdW        <= 5'b0;
-            ImmExtW    <= 32'b0;
-            PCPlus4W   <= 32'b0;
+            ExecResultW <= 32'b0;
+            MemResultW  <= 32'b0;
+            RdW         <= 5'b0;
+            PCPlus4W    <= 32'b0;
 
         end else if (en) begin
 
             RegWriteW  <= RegWriteM & ~bubble;
             ResultSrcW <= ResultSrcM;
 
-            ALUResultW <= ALUResultM;
-            ReadDataW  <= load_data;
-            RdW        <= RdM;
-            ImmExtW    <= ImmExtM;
-            PCPlus4W   <= PCPlus4M;
+            ExecResultW <= ExecResultM;
+            MemResultW  <= MemResultM;
+            RdW         <= RdM;
+            PCPlus4W    <= PCPlus4M;
 
         end
 

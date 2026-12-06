@@ -136,6 +136,35 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         endcase
     endfunction
 
+    // Forwarding. The hazard unit picks each operand's source a cycle early,
+    // from the instruction in ID (see hazard.sv): 10 = MEM, 01 = WB. For WB
+    // that's the instruction in MEM now, and its ResultSrcM says which of
+    // WB's two results it will have: MEM's own (ResultSrc 01: load data, a
+    // multiply, divide or CSR read) or the rest, merged in MEM (ExecResult).
+    // The choice goes into ID/EX one-hot - register file, MEM's ALU result,
+    // WB's ExecResult, WB's MemResult - so EX picks an operand with one
+    // AND-OR level straight from registers, with WB's result mux off EX's
+    // critical path.
+    function automatic logic [3:0] fwd_onehot(input logic [1:0] sel,
+                                              input logic [1:0] result_src_m);
+        logic from_wb_mem;
+        from_wb_mem = (result_src_m == 2'b01);
+        fwd_onehot  = {sel == 2'b01 &&  from_wb_mem,
+                       sel == 2'b01 && !from_wb_mem,
+                       sel == 2'b10,
+                       sel == 2'b00};
+    endfunction
+
+    function automatic logic [31:0] forward(input logic [3:0]  sel,
+                                            input logic [31:0] rf, mem, wb_exec, wb_mem);
+        forward = ({32{sel[0]}} & rf)      | ({32{sel[1]}} & mem) |
+                  ({32{sel[2]}} & wb_exec) | ({32{sel[3]}} & wb_mem);
+    endfunction
+
+    // The forwarding sources and the selects' input, from later stages
+    logic [1:0]  ResultSrcM;
+    logic [31:0] ExecResultW, MemResultW;
+
     // PC mux. Fetch goes on to PC+4, or to the target of a branch or jump
     // predicted taken in IF (see branch_predict.sv) - unless a mispredicted
     // branch, a jalr, a trap or mret in MEM redirects it (RedirectM), which takes priority:
@@ -281,7 +310,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [31:0] SrcAE_input1;
     logic [31:0] ALUResultE;
 
-    logic [1:0] ForwardAE, ForwardBE;
+    logic [3:0] ForwardAE, ForwardBE;
     logic [1:0] ResultSrcE;
     logic       MemWriteE, MemReadE, JumpE;
     logic [3:0] ALUControlE;
@@ -344,8 +373,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .RD1         ( RD1          ),
         .RD2         ( RD2          ),
         .PCD         ( PCD          ),
-        .ForwardAD   ( ForwardAD    ),
-        .ForwardBD   ( ForwardBD    ),
+        .ForwardAD   ( fwd_onehot(ForwardAD, ResultSrcM) ),
+        .ForwardBD   ( fwd_onehot(ForwardBD, ResultSrcM) ),
         .RdD         ( RdD          ),
         .ImmExtD     ( ImmExtD      ),
         .PCPlus4D    ( PCPlus4D     ),
@@ -398,15 +427,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     assign ExcCauseOutE = ExcE ? ExcCauseE : MemReadE ? 4'd4 : 4'd6;
     assign ResultNotALUE = |ResultSrcE; // load, PC+4 (jal/jalr) or imm (lui)
 
-    mux3 SrcAE_input1mux (
-
-        .d0 ( RD1E         ),
-        .d1 ( ResultW      ),
-        .d2 ( ALUResultM   ),
-        .s  ( ForwardAE    ),
-        .y  ( SrcAE_input1 )
-
-    );
+    assign SrcAE_input1 = forward(ForwardAE, RD1E, ALUResultM, ExecResultW, MemResultW);
 
     mux2 SrcAEmux (
 
@@ -417,15 +438,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    mux3 WriteDataEmux (
-
-        .d0 ( RD2E       ),
-        .d1 ( ResultW    ),
-        .d2 ( ALUResultM ),
-        .s  ( ForwardBE  ),
-        .y  ( WriteDataE )
-
-    );
+    assign WriteDataE = forward(ForwardBE, RD2E, ALUResultM, ExecResultW, MemResultW);
 
     mux2 SrcBEmux (
 
@@ -502,18 +515,17 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // Data memory access from EX (see the port list). A store in EX is
     // squashed while a redirect is under way, exactly as EXMEMregister
     // squashes it on entry to MEM, and nothing writes during reset.
-    assign DMemAddrE  = ALUResultE;
+    assign DMemAddrE  = SrcAE_input1 + ImmExtE;
     assign DMemWriteE = MemWriteE & ~misalignedE & ~RedirectM & ~clr;
     assign DMemReadE  = MemReadE & ~misalignedE & ~RedirectM & ~clr;
     assign DMemWDataE = WriteDataE;
-    assign DMemBEE    = store_byte_enable(funct3E, ALUResultE[1:0]);
+    assign DMemBEE    = store_byte_enable(funct3E, addr_lo);
 
     // ----------------------------------------------------------------
     // Memory (MEM) stage
     logic [31:0] PCPlus4M;
     logic [2:0]  funct3M;
 
-    logic [1:0] ResultSrcM;
     logic       MulM, DivM;
     logic [31:0] CsrResultM;
     logic       ValidM, CsrM, MretM, ExcM, TakenM, TargetMisM;
@@ -599,6 +611,13 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [31:0] MemResultM;
     assign MemResultM = CsrM ? CsrResultM : MulM ? MulResultM : DivM ? DivResult : load_data;
 
+    // Every other result (ResultSrc 00, 10, 11): the ALU's, PC+4 (jal, jalr)
+    // or the immediate (lui). Merged here too, from MEM's registers, so WB
+    // has just two results to choose from - and EX's forwarding takes either
+    // straight from MEM/WB (see forward() above).
+    logic [31:0] ExecResultM;
+    assign ExecResultM = ResultSrcM[1] ? (ResultSrcM[0] ? ImmExtM : PCPlus4M) : ALUResultM;
+
     // The CSRs and traps (csr.sv), for the instruction in MEM. A misaligned
     // access's mtval is its address, a misaligned jump's its target.
     logic        trapM, intrM, csrRedirectM, targetExcM, excM_all;
@@ -676,9 +695,6 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     // ----------------------------------------------------------------
     // Register file writeback (WB) stage
-    logic [31:0] ALUResultW;
-    logic [31:0] ReadDataW;
-    logic [31:0] ImmExtW;
     logic [1:0]  ResultSrcW;
 
     MEMWBregister wbreg (
@@ -697,30 +713,21 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .ResultSrcW ( ResultSrcW ),
 
         // Datapath inputs & outputs
-        .ALUResultM ( ALUResultM ),
-        .load_data  ( MemResultM ),
-        .RdM        ( RdM        ),
-        .ImmExtM    ( ImmExtM    ),
-        .PCPlus4M   ( PCPlus4M   ),
+        .ExecResultM ( ExecResultM ),
+        .MemResultM  ( MemResultM  ),
+        .RdM         ( RdM         ),
+        .PCPlus4M    ( PCPlus4M    ),
 
-        .ALUResultW ( ALUResultW ),
-        .ReadDataW  ( ReadDataW  ),
-        .RdW        ( RdW        ),
-        .ImmExtW    ( ImmExtW    ),
-        .PCPlus4W   ( PCPlus4W   )
+        .ExecResultW ( ExecResultW ),
+        .MemResultW  ( MemResultW   ),
+        .RdW         ( RdW         ),
+        .PCPlus4W    ( PCPlus4W    )
 
     );
 
-    mux4 ResultWmux (
-
-        .d0 ( ALUResultW ),
-        .d1 ( ReadDataW  ),
-        .d2 ( PCPlus4W   ),
-        .d3 ( ImmExtW    ),
-        .s  ( ResultSrcW ),
-        .y  ( ResultW    )
-
-    );
+    // The result written back: MEM's own (ResultSrc 01) or ExecResult.
+    // EX's forwarding takes the two separately (see forward()).
+    assign ResultW = (ResultSrcW == 2'b01) ? MemResultW : ExecResultW;
 
 `ifdef RISCV_FORMAL
     // ----------------------------------------------------------------
@@ -798,8 +805,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
             rvfi_pc_wdata_M  <= rvfi_pc_wdata_E;
             rvfi_rs1_rdata_M <= rvfi_rs1_E;
             rvfi_rs2_rdata_M <= rvfi_rs2_E;
-            rvfi_mem_addr_M  <= (is_load_E | MemWriteE) ? {ALUResultE[31:2], 2'b00} : 32'b0;
-            rvfi_mem_rmask_M <= is_load_E ? load_byte_mask(funct3E, ALUResultE[1:0]) : 4'b0;
+            rvfi_mem_addr_M  <= (is_load_E | MemWriteE) ? {DMemAddrE[31:2], 2'b00} : 32'b0;
+            rvfi_mem_rmask_M <= is_load_E ? load_byte_mask(funct3E, DMemAddrE[1:0]) : 4'b0;
             rvfi_mem_wmask_M <= MemWriteE ? DMemBEE : 4'b0;
             rvfi_mem_wdata_M <= MemWriteE ? rvfi_mem_wdata_E : 32'b0;
         end

@@ -49,9 +49,9 @@ module hazard (
     // Stall when the instruction in EX can't be forwarded from MEM next cycle,
     // because its result isn't the ALU's (ResultNotALUE): a load (data not
     // back yet), a multiply or divide (its result comes out in MEM, like load
-    // data), lui (ImmExtW, selected in WB), or jal/jalr (PC+4, also selected
-    // in WB). MEM only forwards ALUResultM, which would be wrong
-    // for the last two. Stalling one cycle makes the dependent instruction
+    // data), lui (the immediate) or jal/jalr (PC+4) - those two are merged
+    // with the ALU result only in MEM, ready for WB. MEM only forwards
+    // ALUResultM, which would be wrong for them. Stalling one cycle makes the dependent instruction
     // pick the value up via the WB forward path instead. Don't narrow this
     // to loads only: with jal predicted at fetch (branch_predict.sv), the
     // instruction after it is its target, straight behind it.

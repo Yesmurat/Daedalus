@@ -29,7 +29,15 @@ divide's, `lui`'s, `jal`'s or `jalr`'s (MEM forwards only ALU results).
 Mostly to get the clock up.
 
 - **Forwarding selects are computed in ID** and registered into ID/EX, so
-  the register-number compares are off EX's critical path.
+  the register-number compares are off EX's critical path. They're one-hot,
+  over sources that all come straight from pipeline registers: the register
+  file's read, MEM's ALU result, and WB's two results kept apart - MEM's
+  own (load data, a multiply, divide or CSR read) and everything else
+  (ALU result, PC+4, `lui`'s immediate), merged in MEM. So EX picks an
+  operand with one AND-OR level, and WB's result mux, which the textbook
+  puts at the head of the forwarding path, isn't on it.
+- **The data address has its own adder** (rs1 + imm, `DMemAddrE`), so it
+  skips the ALU's operand muxes and result select on its way to the memory.
 - **Branches are predicted at fetch** (`rtl/common/branch_predict.sv`). The
   instruction memory is addressed a cycle ahead, so the instruction in IF is
   already there while the next fetch address is chosen: a `jal`, or a branch
