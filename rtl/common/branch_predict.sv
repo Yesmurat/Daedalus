@@ -25,7 +25,7 @@
 // update from the same old value, losing a step - harmless for a predictor.
 module branch_predict #(
 
-    parameter int ENTRIES = 256 // counters; a power of two
+    parameter int ENTRIES = 128 // counters; a power of two
 
 ) (
 
@@ -51,14 +51,21 @@ module branch_predict #(
     localparam int IW = $clog2(ENTRIES);
 
     logic        is_branch, is_jal;
-    logic [31:0] imm;
+    logic [31:0] imm_b, imm_j, target_b, target_j;
 
     assign is_branch = (instr[6:0] == 7'b1100011);
     assign is_jal    = (instr[6:0] == 7'b1101111);
 
     // B-type and J-type immediates; a negative one means a backward branch.
-    assign imm = is_jal ? {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0}
-                        : {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};
+    assign imm_b = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};
+    assign imm_j = {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0};
+
+    // Both targets are added at once, straight from the instruction's bits,
+    // and the decode only picks one at the end. Decoding first would put it
+    // ahead of the adder, on fetch's longest path: instruction in, next fetch
+    // address out, within one cycle.
+    assign target_b = pc + imm_b;
+    assign target_j = pc + imm_j;
 
     // The counter table
     logic [1:0] table_mem [ENTRIES];
@@ -76,7 +83,7 @@ module branch_predict #(
     always_ff @(posedge clk) counter <= table_mem[fetch_addr[IW+1:2]];
 
     assign taken  = is_jal | (is_branch & (instr[31] ^ counter[1]));
-    assign target = pc + imm;
+    assign target = is_jal ? target_j : target_b;
 
     // Update: count towards "disagree" when the outcome went against the
     // static rule, towards "agree" when it didn't.

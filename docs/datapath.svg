@@ -284,7 +284,7 @@
 <text x="296.0" y="207.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Branch</text>
 <text x="296.0" y="220.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predictor</text>
 <text x="296.0" y="233.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">static rule +</text>
-<text x="296.0" y="244.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">256 2-bit counters</text>
+<text x="296.0" y="244.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">128 2-bit counters</text>
 <text x="230" y="196" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">pc</text>
 <text x="230" y="228" font-size="8" fill="#d9822b" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">fetch_addr</text>
 <text x="378" y="473" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD_instr</text>

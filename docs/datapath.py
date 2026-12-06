@@ -166,7 +166,7 @@ dot(156, 560)
 lab(370, 558, "PCF")
 
 # branch predictor
-box(236, 140, 120, 150, "Branch\npredictor", "static rule +\n256 2-bit counters")
+box(236, 140, 120, 150, "Branch\npredictor", "static rule +\n128 2-bit counters")
 wire([(156, 200), (236, 200)])
 text(230, 196, "pc", 8, anchor="end")
 dot(214, 478, EARLY)

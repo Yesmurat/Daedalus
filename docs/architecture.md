@@ -42,7 +42,7 @@ Mostly to get the clock up.
   already there while the next fetch address is chosen: a `jal`, or a branch
   predicted taken, sends fetch straight to its target with no bubble.
   Branches follow a static rule (backward taken, forward not), corrected per
-  branch by 256 2-bit counters in a synchronous-read table. The prediction
+  branch by 128 2-bit counters in a synchronous-read table. The prediction
   travels with the instruction, and EX checks it.
 - **Mispredicts and `jalr` resolve in EX and redirect from MEM**, a cycle
   later, to the target or back to PC+4: 3 cycles, flushing IF, ID and EX.
