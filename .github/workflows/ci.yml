@@ -7,9 +7,8 @@ on:
 jobs:
   test:
     # Pinned, not ubuntu-latest: everything here - formal verification's
-    # pinned SymbiYosys, the synthesis and place-and-route numbers in
-    # docs/ - is built and measured with Ubuntu 24.04's tools (Yosys 0.33,
-    # nextpnr 0.6, Verilator 5.020). ubuntu-latest moved to 26.04, whose
+    # pinned SymbiYosys, the synthesis numbers in docs/ - is built and
+    # measured with Ubuntu 24.04's tools (Yosys 0.33, Verilator 5.020). ubuntu-latest moved to 26.04, whose
     # newer Yosys no longer has a command that sby release uses.
     runs-on: ubuntu-24.04
     steps:
@@ -18,7 +17,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3 python3-click yosys nextpnr-ice40 fpga-icestorm
+          sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3 python3-click yosys
 
       - name: Fetch riscv-formal and SymbiYosys (submodules)
         run: git submodule update --init --depth 1 vendor/riscv-formal vendor/sby
@@ -45,18 +44,6 @@ jobs:
       - name: Synthesize with Yosys and run the test suite on the netlist
         run: make synth-test
 
-      - name: Place and route on iCE40 (UP5K, HX8K)
-        run: make -j2 pnr
-
-      - name: Simulate the iCEBreaker build (RTL)
-        run: make board-sim
-
-      - name: Build the iCEBreaker bitstream
-        run: make board
-
-      - name: Simulate the iCEBreaker build (synthesized iCE40 netlist)
-        run: make board-netlist-sim
-
       - name: Run CoreMark on the SoC (simulated)
         shell: bash
         run: mkdir -p bench/build && make coremark | tee bench/build/coremark.log
@@ -65,20 +52,14 @@ jobs:
         shell: bash
         run: make coremark-cache | tee bench/build/coremark-cache.log
 
-      - name: Upload the iCEBreaker bitstream
-        uses: actions/upload-artifact@v4
-        with:
-          name: icebreaker-bitstream
-          path: board/icebreaker/build/icebreaker.bin
-
-      - name: Report CoreMark, synthesis area and Fmax
+      - name: Report formal, CoreMark and synthesis area
         run: |
           {
             echo '## Formal verification (riscv-formal: depth 25, and depth 12 with stalling memory)'
             echo '```'
             tail -n 1 formal/build/summary.txt
             echo '```'
-            echo '## CoreMark (simulated, SoC at 16.875 MHz)'
+            echo '## CoreMark (simulated SoC, single-cycle memory)'
             echo '```'
             sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark.log
             echo '```'
@@ -86,20 +67,7 @@ jobs:
             echo '```'
             sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark-cache.log
             echo '```'
-            echo '## iCEBreaker build (SoC + demo firmware, 16.875 MHz via the PLL)'
-            echo '```'
-            cat board/icebreaker/build/icebreaker.stat
-            echo '```'
-            echo '## Place and route (iCE40, `riscv` core in `synth/pnr_harness.sv`)'
-            echo '```'
-            cat synth/build/pnr.stat
-            echo '```'
-            echo '## Synthesis area (`riscv` core)'
-            echo '### iCE40'
-            echo '```'
-            sed -n '/=== riscv ===/,$p' synth/build/ice40.stat
-            echo '```'
-            echo '### Generic'
+            echo '## Synthesis area (`riscv` core, generic Yosys cells)'
             echo '```'
             sed -n '/=== riscv ===/,$p' synth/build/generic.stat
             echo '```'

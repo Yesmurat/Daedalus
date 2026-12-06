@@ -1,7 +1,8 @@
-// Register file with synchronous reads, so it maps onto FPGA block RAM
-// (iCE40 SB_RAM40_4K) instead of 1024 flip-flops and two 32:1 read muxes.
+// Register file with synchronous reads, so it can be a RAM (an SRAM or
+// register-file macro) rather than 1024 flip-flops and two 32:1 read muxes.
+// The SKY130 flow (asic/) currently builds it from flip-flops.
 //
-// Block RAM can't be reset, so neither is this: x1-x31 power up undefined,
+// A RAM can't be reset, so neither is this: x1-x31 power up undefined,
 // which RISC-V allows. x0 reads as zero regardless of what's stored for it.
 //
 // A synchronous read needs its address a cycle early: ra1/ra2 are the

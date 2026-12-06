@@ -47,11 +47,11 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic [63:0] mtime,
 
     // Memory ports, addressed a cycle ahead so both memories can be
-    // synchronous-read (FPGA block RAM): the instruction memory gets the PC
-    // IF will hold next cycle, and the data memory is read and written from
-    // EX, so load data is ready in MEM. A store writes from EX safely: the
-    // only thing that can still cancel it there is a redirect from MEM
-    // (RedirectM), decided from flops: a mispredict, a trap or mret.
+    // synchronous-read RAM (SRAM, or a cache's arrays): the instruction
+    // memory gets the PC IF will hold next cycle, and the data memory is read
+    // and written from EX, so load data is ready in MEM. A store writes from
+    // EX safely: the only thing that can still cancel it there is a redirect
+    // from MEM (RedirectM), decided from flops: a mispredict, a trap or mret.
     output logic [31:0] IMemAddr,
     output logic [31:0] DMemAddrE,
     output logic        DMemWriteE,
@@ -241,7 +241,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    // The register file reads synchronously (block RAM), so it's addressed a
+    // The register file reads synchronously (as a RAM), so it's addressed a
     // cycle ahead: with the source fields of the instruction entering ID
     // next, which is the one on the fetch bus unless ID is stalled.
     logic [4:0] ReadA1, ReadA2;

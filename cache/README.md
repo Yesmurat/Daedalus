@@ -37,7 +37,7 @@ protocol is at the top of `rtl/riscv.sv`), with no change to the core.
 ## The caches
 
 Both are direct-mapped, sized by parameters: `BYTES` (a power of two), in
-lines of `LINE_BYTES` (8 or more). They keep the block RAMs' timing: the
+lines of `LINE_BYTES` (8 or more). They keep the memories' timing: the
 data, tag and valid arrays are read with the address the core gives a cycle
 ahead, synchronously, and the tag is compared the next cycle - so the
 arrays can be SRAM.
@@ -91,7 +91,7 @@ then streams the rest of the line a word per cycle; a word write keeps it
 busy `write_cycles` cycles, and a line write as long as a read: its words,
 then `write_cycles`. Both are run-time options (`+MEMLAT=`, `+MEMWRITE=`;
 `+MEMJITTER=` adds a random delay per request). Instructions and data are
-separate arrays, as in the block-RAM systems: the programs are linked for
+separate arrays, as in the single-cycle-memory systems: the programs are linked for
 separate instruction and data memories, so `req_inst` picks the array.
 
 ## Tests

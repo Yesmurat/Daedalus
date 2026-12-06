@@ -21,7 +21,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all print-tests sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test pnr rand-test board board-sim board-netlist-sim coremark formal asic asic-test mdu-test stall-test cache-test coremark-cache cache-sweep
+.PHONY: all print-tests sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test rand-test coremark formal asic asic-test mdu-test stall-test cache-test coremark-cache cache-sweep
 
 all: test
 
@@ -138,15 +138,10 @@ cache-test: tests
 	$(MAKE) -s --no-print-directory -C sim/cache || fail=1; \
 	exit $$fail
 
-# Yosys synthesis of the core: generic and iCE40 area reports in
-# synth/build/*.stat, plus the gate-level netlist synth-test runs.
+# Technology-independent Yosys synthesis of the core: an area report in
+# synth/build/generic.stat, plus the gate-level netlist synth-test runs.
 synth:
 	$(MAKE) -C synth
-
-# Place-and-route on iCE40 UP5K and HX8K with nextpnr: Fmax, utilization
-# and critical path per device in synth/build/pnr.stat.
-pnr:
-	@$(MAKE) --no-print-directory -C synth pnr
 
 # Same riscv-tests run as `make test`, but on the synthesized gate-level
 # netlist instead of the RTL - catches anything synthesis interprets
@@ -191,18 +186,6 @@ arch-test-check: sim arch-tests spike
 	done; \
 	exit $$fail
 
-# iCEBreaker build of the SoC (soc/) running its demo firmware: the
-# bitstream, and simulations of the board build - from RTL, and from the
-# synthesized iCE40 netlist the bitstream is placed from (a few minutes).
-board:
-	@$(MAKE) --no-print-directory -C board/icebreaker
-
-board-sim:
-	@$(MAKE) --no-print-directory -C board/icebreaker sim
-
-board-netlist-sim:
-	@$(MAKE) --no-print-directory -C board/icebreaker netlist-sim
-
 # CoreMark on the SoC, simulated (see bench/Makefile): the score per MHz,
 # and where the cycles go.
 coremark:
@@ -245,7 +228,6 @@ clean:
 	$(MAKE) -C sim/mdu clean
 	$(MAKE) -C tests clean
 	$(MAKE) -C synth clean
-	$(MAKE) -C board/icebreaker clean
 	$(MAKE) -C bench clean
 	$(MAKE) -C formal clean
 	$(MAKE) -C asic clean

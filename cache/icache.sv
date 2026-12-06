@@ -3,7 +3,7 @@
 // It sits where the instruction memory was and keeps its timing: the core
 // gives the next fetch address (IMemAddr) a cycle ahead, and the data,
 // tag and valid arrays are all read with it, synchronously, so they can be
-// block RAM or SRAM. The next cycle compares the tag against that address,
+// SRAM. The next cycle compares the tag against that address,
 // now the core's PCF: a hit is the instruction, a miss raises stall
 // (IMemStall) and fetches the line from memory.
 //

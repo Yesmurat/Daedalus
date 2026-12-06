@@ -8,7 +8,7 @@ Black is data, blue is control. Orange marks the paths that skip a pipeline
 register because the memory or register file at their end latches them
 itself: the instruction memory is addressed with the next PC, the register
 file from the instruction still on the fetch bus, and the data memory from
-EX - all a cycle ahead, so each can be synchronous block RAM.
+EX - all a cycle ahead, so each can be synchronous RAM.
 """
 import os
 

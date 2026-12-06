@@ -1,11 +1,12 @@
-// A minimal SoC around the core: instruction and data memory (block RAM,
-// preloaded at configuration) and a few memory-mapped peripherals.
+// A minimal SoC around the core: instruction and data memory (single-cycle
+// synchronous RAM, loaded with the program) and a few memory-mapped
+// peripherals. It's what CoreMark runs on (bench/), in simulation.
 //
 // Memory map (only the address bits needed to tell these apart decode):
 //
 //   0x8000_0000  IMEM, IMEM_DEPTH words - code; the reset vector. Only
 //                fetched: the data bus can't read it, so constant data
-//                lives in DMEM (see soc/sw/link.ld).
+//                lives in DMEM (see bench/link.ld).
 //   0x8001_0000  DMEM, DMEM_DEPTH words - .rodata/.data/.bss and the stack.
 //                Its first 4 words also take every peripheral store (see
 //                the dmem below), so software leaves them unused.
@@ -33,8 +34,8 @@ module soc #(
     parameter int BAUD       = 115_200,
     parameter int IMEM_DEPTH = 1024,
     parameter int DMEM_DEPTH = 1024,
-    parameter     IMEM_INIT  = "",  // memory images (hex) to preload; a board
-    parameter     DMEM_INIT  = "",  // top supplies them (see imem/dmem.sv)
+    parameter     IMEM_INIT  = "",  // memory images (hex) to preload; the
+    parameter     DMEM_INIT  = "",  // testbench supplies them (imem/dmem.sv)
     parameter int LED_BITS   = 7
 
 ) (
@@ -62,7 +63,7 @@ module soc #(
         .clr        ( rst        ),
         .RD_instr   ( RD_instr   ),
         .RD_data    ( RD_data    ),
-        .IMemStall  ( 1'b0       ), // block RAM: always answers in a cycle
+        .IMemStall  ( 1'b0       ), // single-cycle RAM: never stalls
         .DMemStall  ( 1'b0       ),
         .irq_software ( irq_software ),
         .irq_timer    ( irq_timer    ),
@@ -106,7 +107,7 @@ module soc #(
     // from the ALU and its top bits settle last, so gating the write enable
     // on "is this a peripheral?" would set the clock rate. A peripheral store
     // also lands in DMEM's first words (only the low address bits index it),
-    // which soc/sw/link.ld leaves unused for that reason.
+    // which bench/link.ld leaves unused for that reason.
     dmem #(.DEPTH(DMEM_DEPTH), .INIT_FILE(DMEM_INIT)) dm (
 
         .clk        ( clk        ),

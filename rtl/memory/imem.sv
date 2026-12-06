@@ -1,9 +1,9 @@
-// Instruction memory: synchronous read, so it maps onto FPGA block RAM.
+// Instruction memory: synchronous read, like an SRAM macro.
 // The core addresses it a cycle ahead (riscv's IMemAddr), so rd is the
 // instruction at the PC the core holds in the cycle after `a` was given.
 //
-// Contents come from INIT_FILE when set (fixed at synthesis, e.g. a board
-// build); otherwise, in simulation only, from the +IMEM=<path> plusarg
+// Contents come from INIT_FILE when set (fixed at elaboration, as the
+// CoreMark SoC uses); otherwise, in simulation only, from the +IMEM=<path> plusarg
 // (falling back to "imem.hex" in the run directory).
 //
 // The default DEPTH=8192 (32KB) is for simulation: riscv-arch-test's

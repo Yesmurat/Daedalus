@@ -14,8 +14,8 @@ Independent checks, all open source, all but Spike in CI:
 | [Multiplier/divider](#multiplier-and-divider) | the M arithmetic against a C++ model | `make mdu-test` |
 
 Plus gate-level simulation of synthesized netlists - see
-[fpga.md](fpga.md#synthesis) (`make synth-test`, `make board-netlist-sim`)
-and [asic.md](asic.md#checks) (`make asic-test`).
+[Gate-level netlists](#gate-level-netlists) (`make synth-test`) and
+[asic.md](asic.md#checks) (`make asic-test`).
 
 Every check was also shown to fail on a bug planted on purpose - otherwise
 a passing check could be checking nothing.
@@ -340,3 +340,14 @@ values (0, +-1, `0x80000000`, `0x7fffffff`, ...) for every operation, then
 200,000 random operand pairs (`RANDOM=`, `SEED=`), and each divide's
 34-cycle latency. A remainder with the divisor's sign, or `mulh` testing the
 wrong sign bit, fails it with the operands named.
+
+## Gate-level netlists
+
+`make synth-test` synthesizes the core (`riscv`, no memories) with Yosys,
+technology-independent (`synth/`; gate counts in `synth/build/generic.stat`),
+and runs all 67 tests on the gate-level netlist, behind
+`sim/netlist_wrapper.sv`. Cycle counts must match the RTL's exactly. The
+synthesis fails on combinational loops, multiple or missing drivers, or a
+latch. Breaking one XOR gate in the netlist by hand fails every test. It
+takes about a minute, against the ASIC flow's routed-netlist run
+(`make asic-test`), which needs Docker and a full ORFS run.

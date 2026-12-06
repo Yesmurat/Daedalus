@@ -1,6 +1,5 @@
-// Verilator testbench for CoreMark on the SoC (soc/soc.sv, with larger
-// memories than the iCEBreaker build - see bench/Makefile), wrapped in
-// bench_top.sv for its cycle counters.
+// Verilator testbench for CoreMark on the SoC (soc/soc.sv, with the memory
+// sizes in bench/Makefile), wrapped in bench_top.sv for its cycle counters.
 //
 // Holds reset for a few cycles, then plays the host on the UART: decodes the
 // TX line (8N1) and prints what arrives. Stops when CoreMark prints its
@@ -112,7 +111,6 @@ int main(int argc, char** argv) {
     const double per_mhz = static_cast<double>(iterations) * 1e6 / static_cast<double>(ticks);
     std::printf("\n%s: %lld iterations in %lld cycles\n", valid ? "PASS" : "FAIL", iterations, ticks);
     std::printf("CoreMark/MHz: %.3f\n", per_mhz);
-    std::printf("CoreMark:     %.2f at %g MHz\n", per_mhz * CLK_HZ / 1e6, CLK_HZ / 1e6);
 
     // Where the cycles went, over the whole run (CoreMark's own timing runs,
     // plus a little start-up and printing).

@@ -61,8 +61,7 @@ Each point a full run:
 
 Timing repair aims 0.5 ns past zero (`SETUP_SLACK_MARGIN`,
 `asic/config.mk`), since detailed routing takes back some - about 0.4 ns
-now. The
-critical path is the FPGA's: WB result, forwarding mux and ALU adder to the
+now. The critical path is WB result, forwarding mux and ALU adder to the
 data-memory address pin, which leaves a fifth of the cycle for the SRAM
 (`asic/constraint.sdc`). The M extension made the core 50% bigger (14,387
 to 21,819 cells), the wires longer, and the clock 4% slower. The CSRs and

@@ -3,7 +3,7 @@
 
 Usage: asic_report.py <ORFS WORK_HOME> <flow variant> <clock period, ns>
 
-Prints a box like make pnr's: timing at the target clock, area, power, and
+Prints a box: timing at the target clock, area, power, and
 the DRC/LVS results if they've been run.
 """
 import json

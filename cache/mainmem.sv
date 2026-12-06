@@ -16,8 +16,8 @@
 // +MEMJITTER=<cycles> adds a random 0..<cycles> to each request (per
 // +verilator+seed), to vary the caches' timing.
 //
-// Instructions and data are kept in separate arrays, as in the block-RAM
-// systems: the test programs are linked for separate instruction and data
+// Instructions and data are kept in separate arrays, as in the single-cycle-
+// memory systems: the test programs are linked for separate instruction and data
 // memories (tests/env/link.ld), each decoding only its low address bits.
 // req_inst picks the array; only the data array is written. Contents are
 // loaded like imem.sv and dmem.sv: from IINIT/DINIT, or the +IMEM/+DMEM

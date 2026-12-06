@@ -16,7 +16,7 @@
 //   it's 2 or more. The table starts at zero, so cold branches follow the
 //   rule.
 //
-// The table is synchronous-read block RAM, read with the address fetch
+// The table is synchronous-read RAM, read with the address fetch
 // will be at next cycle (fetch_addr, as for the instruction memory), so the
 // counter arrives with the instruction. The counter read travels with the
 // branch to EX, which hands it back with the outcome (update_*); the write
@@ -63,11 +63,11 @@ module branch_predict #(
     // The counter table
     logic [1:0] table_mem [ENTRIES];
 
-    // Zero at FPGA configuration. ASIC synthesis drops it - flip-flops there
-    // have no power-up value - and formal verification (riscv-formal) leaves
-    // it out, so the table starts with arbitrary contents there: what it
-    // predicts must never affect what the core computes - as after a reset
-    // on the board, which leaves the table as it was.
+    // Zero at the start of simulation. Synthesis drops it - flip-flops have
+    // no power-up value - and formal verification (riscv-formal) leaves it
+    // out, so the table starts with arbitrary contents there: what it
+    // predicts must never affect what the core computes. A reset leaves the
+    // table as it was, too.
 `ifndef RISCV_FORMAL
     initial
         for (int i = 0; i < ENTRIES; i++) table_mem[i] = 2'b00;

@@ -42,7 +42,7 @@ volatile ee_s32 seed4_volatile = ITERATIONS;
 volatile ee_s32 seed5_volatile = 0;
 
 /* Timing: one tick per clock cycle. TIMER is 32 bits, so a run must stay
- * under 2^32 cycles (about 4 minutes at 17.25 MHz). */
+ * under 2^32 cycles (about 4 minutes at the simulated 16.875 MHz). */
 static CORETIMETYPE start_time_val, stop_time_val;
 
 void

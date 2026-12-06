@@ -53,7 +53,7 @@ report:
 # Gate-level simulation: the routed netlist, with simulation models Yosys
 # builds from the standard cells' Liberty file, in the same testbench as
 # `make test` at the top level (sim/, as `make synth-test` does with the
-# FPGA flow's netlist). Every riscv-test must pass. The clock tree's dummy
+# generic Yosys netlist). Every riscv-test must pass. The clock tree's dummy
 # loads leave outputs unconnected on purpose, hence -Wno-PINMISSING.
 LIBERTY := platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
 NETLIST := $(BUILD)/riscv_netlist_$(VARIANT).v

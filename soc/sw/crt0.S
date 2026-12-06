@@ -1,7 +1,7 @@
 // Startup: set up the stack, zero .bss, run main. .data needs no copying:
-// DMEM is preloaded with it at FPGA configuration (see link.ld) - but that
-// also means a reset doesn't restore it, so the firmware keeps no writable
-// initialized globals.
+// DMEM is preloaded with it, from the program's memory image (see
+// bench/link.ld) - but that also means a reset doesn't restore it, so
+// software mustn't count on writable initialized globals after a reset.
     .section .text.init
     .globl _start
 _start:

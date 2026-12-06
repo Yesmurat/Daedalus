@@ -1,6 +1,6 @@
 # OpenROAD-flow-scripts design config: the core (rtl/riscv.sv) alone, as a
 # hard macro in SkyWater SKY130 (sky130hd standard cells). Its memory buses
-# are pins, as in the FPGA place-and-route harness; the register file and
+# are pins; the register file and
 # branch predictor's table become flip-flops.
 
 ASIC_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))

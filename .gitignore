@@ -9,9 +9,6 @@ sim/mdu/build.log
 # Yosys synthesis output
 synth/build/
 
-# Board builds (firmware, bitstream, simulations)
-board/*/build/
-
 # CoreMark build and simulation
 bench/build/
 

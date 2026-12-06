@@ -1,5 +1,5 @@
-// Data memory: synchronous read with per-byte write enables, so it maps
-// onto FPGA block RAM. The core reads and writes it from EX (riscv's
+// Data memory: synchronous read with per-byte write enables, like an SRAM
+// macro. The core reads and writes it from EX (riscv's
 // DMemAddrE/DMemWriteE), so rd holds the word at the previous cycle's
 // address - ready for the load in MEM.
 //
@@ -8,8 +8,8 @@
 // lane(s) it targets, so the value is first replicated across the word and
 // each enabled lane then writes its own slice.
 //
-// Contents come from INIT_FILE when set (fixed at synthesis, e.g. a board
-// build); otherwise, in simulation only, from the +DMEM=<path> plusarg
+// Contents come from INIT_FILE when set (fixed at elaboration, as the
+// CoreMark SoC uses); otherwise, in simulation only, from the +DMEM=<path> plusarg
 // (falling back to "dmem.hex" in the run directory).
 //
 // Only the low address bits are decoded (a 16KB-periodic window at the

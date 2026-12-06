@@ -14,7 +14,7 @@ module cache_top #(
     parameter int    WB_DEPTH     = 4,
     parameter int    MEM_LATENCY  = 10, // +MEMLAT=<cycles> overrides it
 
-    // Main memory: the block-RAM test top's sizes (rtl/memory/imem.sv,
+    // Main memory: the uncached test top's sizes (rtl/memory/imem.sv,
     // dmem.sv), for the same programs
     parameter int    IMEM_DEPTH   = 8192,
     parameter int    DMEM_DEPTH   = 4096

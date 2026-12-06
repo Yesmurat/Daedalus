@@ -5,8 +5,7 @@
 // keeps its partial products.
 //
 // EX splits the unsigned 32x32 product into four 16x16 partial products -
-// small, shallow multipliers, which also fit iCE40 DSP blocks - and works
-// out the sign correction. MEM adds them up:
+// small, shallow multipliers - and works out the sign correction. MEM adds them up:
 //
 //   a * b (unsigned) = hh << 32 + (lh + hl) << 16 + ll
 //
@@ -64,9 +63,7 @@ module multiplier (
     end
 
     // ---- MEM: sum ----
-    // One three-term add. (Adding lh and hl first invites FPGA synthesis to
-    // fold that add into a DSP block's accumulator, taking lh's register
-    // with it and leaving lh's multiply to plain logic.)
+    // One three-term add.
     logic [63:0] product;
     logic [31:0] high;
 

@@ -1,18 +1,16 @@
 # CoreMark on the SoC, in Verilator.
 #
 #   make          build and run it: prints CoreMark's report, then the score
-#                 per MHz and at CLK_HZ
+#                 per MHz
 #   make cached   the same on the SoC with caches (cache/cached_soc.sv):
 #                 ICACHE=<bytes> DCACHE=<bytes> LINE=<bytes> MEMLAT=<cycles>
 #                 (defaults 4096, 4096, 16, 10); WBACK=0 for a write-through
 #                 data cache, with a WB=<entries> write buffer (default 4)
 #   make sweep    CoreMark against cache size and memory latency (a table)
 #
-# The SoC is soc/soc.sv as on the iCEBreaker, but with larger memories
-# (CoreMark's ~12 KB of code doesn't fit the board's block RAM) and clocked
-# at the board's rate. The memories are the same single-cycle synchronous
-# RAMs either way, so the cycle count - and the score per MHz - is what the
-# core would do on the board.
+# The SoC is soc/soc.sv with memories big enough for CoreMark (~12 KB of
+# code). They're single-cycle synchronous RAMs, so the score per MHz is the
+# core's own, with no memory system slowing it.
 
 VERILATOR    ?= verilator
 RISCV_PREFIX ?= riscv64-unknown-elf-
@@ -20,8 +18,10 @@ RISCV_PREFIX ?= riscv64-unknown-elf-
 BUILD := build
 ROOT  := ..
 
-# The SoC's configuration: the iCEBreaker build's clock and baud, larger
-# memories. DMEM_ORIGIN, where data starts, must match link.ld.
+# The SoC's configuration. CLK_HZ is only the simulated clock: it turns the
+# timer's cycles into seconds - CoreMark runs enough iterations for 10 of
+# them, its minimum for a valid run - and sets the UART's bit time. The score per MHz doesn't depend on it. DMEM_ORIGIN, where data
+# starts, must match link.ld.
 CLK_HZ      := 16875000
 BAUD        := 115200
 IMEM_DEPTH  := 8192

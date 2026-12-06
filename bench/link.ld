@@ -1,7 +1,5 @@
-/* soc/sw/link.ld for the benchmark build of the SoC (bench/Makefile), whose
- * memories are larger: 32 KB IMEM, 16 KB DMEM. Otherwise the same:
- *
- * Memory map of soc/soc.sv.
+/* Linker script for the benchmark build of the SoC (bench/Makefile): 32 KB
+ * IMEM, 16 KB DMEM, in soc/soc.sv's memory map.
  * Code goes to IMEM; everything the data bus reads - constants included,
  * since IMEM isn't data-readable - goes to DMEM, merged into one .data
  * section so scripts/elf2hex.py's .data extraction picks it all up.

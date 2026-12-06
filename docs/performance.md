@@ -8,14 +8,12 @@ Correct operation validated. See README.md for run and reporting rules.
 
 PASS: 600 iterations in 218128404 cycles
 CoreMark/MHz: 2.751
-CoreMark:     46.42 at 16.875 MHz
 ```
 
-It's the iCEBreaker SoC at its 16.875 MHz, with bigger memories (32 KB
-IMEM, 16 KB DMEM) since CoreMark doesn't fit the UP5K's block RAM - the
-same single-cycle RAM, so the cycle count is the board's. CoreMark is
-unmodified (`bench/coremark/`); the port (`bench/port/`) uses the SoC's
-cycle timer and UART. GCC 13, `-O2 -march=rv32im`, a valid 10 s run
+It's the SoC (`soc/soc.sv`) with 32 KB IMEM and 16 KB DMEM of
+single-cycle RAM, so the score is the core's own, with no memory system
+slowing it. CoreMark is unmodified (`bench/coremark/`); the port
+(`bench/port/`) uses the SoC's cycle timer and UART. GCC 13, `-O2 -march=rv32im`, a valid 10 s run
 (simulated). CoreMark prints integers only (no libm on bare metal), so the
 testbench computes the exact score from its cycle and iteration counts.
 
@@ -73,7 +71,7 @@ CoreMark/MHz: 2.638
 | `jalr` | 1.7% |
 | instruction-cache misses | 1.7% |
 
-4% slower than single-cycle block RAM. Per 1000 instructions the caches
+4% slower than single-cycle memory. Per 1000 instructions the caches
 miss 1.4 times each, and 0.64 dirty lines are written back. A clean miss
 costs about 16 cycles - 10 to the first word, 3 more for the rest of the
 line, a cycle to settle, sometimes a wait for the bus - and one that evicts

@@ -4,8 +4,8 @@
 Builds the cached SoC's simulator once per cache size (bench/Makefile's
 `cached` configuration, instruction and data caches the same size), runs
 CoreMark on each at every memory latency, in parallel, and prints a table of
-CoreMark/MHz - the block-RAM SoC's score, single-cycle memory without
-caches, for reference.
+CoreMark/MHz - the SoC's score with single-cycle memory and no caches,
+for reference.
 
     cache_sweep.py [--sizes 1024,2048,...] [--latencies 1,5,...] [--line 16]
                    [--write-through [--wb 4]] [--write <cycles>] [--jobs N]
@@ -68,7 +68,7 @@ def main():
     write = f"{a.write} cycle(s)" if a.write else "as long as a read"
     policy = f"write-through, {a.wb}-entry write buffer" if a.write_through else "write-back"
     print(f"CoreMark/MHz: {a.line}-byte lines, {policy}, a write keeps memory busy {write}")
-    print(f"(block RAM, no caches: {base_score:.3f})\n")
+    print(f"(single-cycle memory, no caches: {base_score:.3f})\n")
     print("| Caches (each) | " + " | ".join(f"latency {l}" for l in a.latencies) + " |")
     print("|---|" + "---|" * len(a.latencies))
     for s in a.sizes:
