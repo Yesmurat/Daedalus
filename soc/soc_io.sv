@@ -39,10 +39,10 @@ module soc_io #(
     localparam int CLKS_PER_BIT = (CLK_HZ + BAUD / 2) / BAUD;
 
     logic        store_q;     // the access registered out of EX: a store?
-    logic [3:0]  region_q;    //   its address's top bits
-    logic [1:0]  bank_q;      //   which bank of registers
-    logic [1:0]  io_reg_q;    //   which register in it
-    logic [31:0] wdata_q;     //   store data
+    logic [3:0]  region_q;    // 	its address's top bits
+    logic [1:0]  bank_q;      // 	which bank of registers
+    logic [1:0]  io_reg_q;    // 	which register in it
+    logic [31:0] wdata_q;     // 	store data
 
     always_ff @(posedge clk) begin
 

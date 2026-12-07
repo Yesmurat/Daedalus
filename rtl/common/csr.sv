@@ -5,12 +5,12 @@ PC; it becomes a bubble), lets a pending interrupt in after it (mepc = the
 next PC; not after a CSR access or mret), returns (mret), or does its CSR
 access. Traps and mret redirect fetch. Nothing changes while stall is high.
 
-  mstatus   MIE, MPIE; MPP reads M     mie, mip  MSI, MTI, MEI
-  mtvec     direct or vectored         misa      RV32IM, read-only
-  mscratch, mepc (low bits zero), mcause, mtval (bad address or target)
-  mcycle, minstret (64-bit); cycle, time (= mtime), instret read-only
-  zero: mstatush, mhpmcounter/mhpmevent3-31, mvendorid ... mconfigptr
-  any other CSR, PMP's included, is illegal
+	mstatus   MIE, MPIE; MPP reads M     mie, mip  MSI, MTI, MEI
+	mtvec     direct or vectored         misa      RV32IM, read-only
+	mscratch, mepc (low bits zero), mcause, mtval (bad address or target)
+	mcycle, minstret (64-bit); cycle, time (= mtime), instret read-only
+	zero: mstatush, mhpmcounter/mhpmevent3-31, mvendorid ... mconfigptr
+	any other CSR, PMP's included, is illegal
 */
 module csr (
 
@@ -19,18 +19,18 @@ module csr (
     input  logic        stall,
 
     // the instruction in MEM
-    input  logic        valid,     // an instruction, not a bubble
-    input  logic        csr,       // a CSR instruction...
-    input  logic [11:0] addr,      //   its CSR
-    input  logic [1:0]  op,        //   01 write, 10 set, 11 clear (funct3[1:0])
-    input  logic        src_zero,  //   rs1 / zimm is 0: set and clear write nothing
-    input  logic [31:0] operand,   //   rs1's value or zimm
-    input  logic        exc,       // an exception raised on its way here...
-    input  logic [3:0]  exc_cause, //   its cause
-    input  logic [31:0] exc_tval,  //   and mtval
+    input  logic        valid,     //   an instruction, not a bubble
+    input  logic        csr,       //   a CSR instruction...
+    input  logic [11:0] addr,      // 	its CSR
+    input  logic [1:0]  op,        // 	01 write, 10 set, 11 clear (funct3[1:0])
+    input  logic        src_zero,  // 	rs1 / zimm is 0: set and clear write nothing
+    input  logic [31:0] operand,   // 	rs1's value or zimm
+    input  logic        exc,       //   an exception raised on its way here...
+    input  logic [3:0]  exc_cause, // 	its cause
+    input  logic [31:0] exc_tval,  // 	and mtval
     input  logic        mret,
-    input  logic [31:0] pc,        // its PC
-    input  logic [31:0] next_pc,   // the PC it goes on to
+    input  logic [31:0] pc,        //   its PC
+    input  logic [31:0] next_pc,   //   the PC it goes on to
 
     input  logic        irq_software,
     input  logic        irq_timer,

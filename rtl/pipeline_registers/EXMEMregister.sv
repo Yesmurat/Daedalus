@@ -12,15 +12,15 @@ module EXMEMregister (
     input  logic [1:0]  ResultSrcE,
     input  logic        MemWriteE,
     input  logic [2:0]  funct3E,
-    input  logic        PCSrcE,    // redirect needed, resolved in EX
-    input  logic        MulE,      // M extension: MEM's result comes from
-    input  logic        DivE,      //   the multiplier / the divider
-    input  logic        ValidE,    // an instruction, not a bubble
-    input  logic        CsrE,      // a CSR instruction
+    input  logic        PCSrcE,     // redirect needed, resolved in EX
+    input  logic        MulE,       // M extension: MEM's result comes from
+    input  logic        DivE,       // the multiplier / the divider
+    input  logic        ValidE,     // an instruction, not a bubble
+    input  logic        CsrE,       // a CSR instruction
     input  logic        MretE,
-    input  logic        ExcE,      // an exception raised in ID or EX...
-    input  logic [3:0]  ExcCauseE, //   its mcause
-    input  logic        TakenE,    // a jump or taken branch: it goes on to its target
+    input  logic        ExcE,       // an exception raised in ID or EX...
+    input  logic [3:0]  ExcCauseE,  // its mcause
+    input  logic        TakenE,     // a jump or taken branch: it goes on to its target
     input  logic        TargetMisE, // a jump or branch whose target is misaligned
 
     // MEM stage control signals

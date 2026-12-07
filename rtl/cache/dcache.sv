@@ -155,7 +155,7 @@ module dcache #(
 
     // Control
     logic        miss;         // the access in MEM needs its line fetched
-    logic        evict;        //   and the line it replaces is dirty
+    logic        evict;        // 	and the line it replaces is dirty
     logic        push;         // a store into the write buffer, now
     logic        store_now;    // a store into the line, now
     logic        want_fill, fill_ok, accepted;

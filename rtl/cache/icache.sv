@@ -78,7 +78,7 @@ module icache #(
     state_t state;
 
     logic [31-OFF:0] fill_line; // line address being filled
-    logic [WW-1:0]   fill_way;  //   and the way it goes into
+    logic [WW-1:0]   fill_way;  // 	and the way it goes into
     logic [WOFF-1:0] beat;
     logic            fill_done;
     logic [WW-1:0]   victim;

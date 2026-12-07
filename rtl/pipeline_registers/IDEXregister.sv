@@ -22,7 +22,7 @@ module IDEXregister (
     input  logic        CsrD,       // a CSR instruction
     input  logic        MretD,
     input  logic        ExcD,       // an exception raised in ID...
-    input  logic [3:0]  ExcCauseD,  //   its mcause
+    input  logic [3:0]  ExcCauseD,  // its mcause
 
     // EX stage control signals
     output logic        RegWriteE,

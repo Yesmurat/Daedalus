@@ -2,11 +2,11 @@
 A minimal SoC: the pipeline with single-cycle IMEM and DMEM, and the
 peripherals (soc_io.sv). CoreMark runs on it, in simulation.
 
-  0x8000_0000  IMEM: code, the reset vector; not readable as data
-  0x8001_0000  DMEM: data and stack; peripheral stores also hit its first 16 bytes
-  0x4000_0000  LEDS, UART (W: send a byte; R: busy), TIMER (mtime low), CLK_HZ
-  0x4001_0000  MTIME, MTIMEH, MTIMECMP, MTIMECMPH
-  0x4002_0000  MSIP, IRQ_EN (external interrupt: the UART is ready)
+	0x8000_0000  IMEM: code, the reset vector; not readable as data
+	0x8001_0000  DMEM: data and stack; peripheral stores also hit its first 16 bytes
+	0x4000_0000  LEDS, UART (W: send a byte; R: busy), TIMER (mtime low), CLK_HZ
+	0x4001_0000  MTIME, MTIMEH, MTIMECMP, MTIMECMPH
+	0x4002_0000  MSIP, IRQ_EN (external interrupt: the UART is ready)
 */
 module soc #(
 
