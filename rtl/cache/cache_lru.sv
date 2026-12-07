@@ -1,8 +1,8 @@
 /*
- * LRU replacement for a WAYS-way cache (1, 2 or 4). Each set ranks its ways,
- * 0 the most recent; a touch makes a way rank 0 and ages the more recent
- * ones. The victim is the lowest invalid way, else the one ranked WAYS-1.
- */
+LRU replacement for a WAYS-way cache (1, 2 or 4). Each set ranks its ways,
+0 the most recent; a touch makes a way rank 0 and ages the more recent
+ones. The victim is the lowest invalid way, else the one ranked WAYS-1.
+*/
 module cache_lru #(
 
     parameter int SETS = 64,

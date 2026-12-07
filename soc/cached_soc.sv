@@ -1,8 +1,8 @@
 /*
- * The SoC with caches: the core (rtl/core.sv), soc.sv's peripherals and
- * memory map, and a latency-model main memory (sim/mainmem.sv). Simulation
- * only; CoreMark runs on it (make coremark-cache).
- */
+The SoC with caches: the core (rtl/core.sv), soc.sv's peripherals and
+memory map, and a latency-model main memory (sim/mainmem.sv). Simulation
+only; CoreMark runs on it (make coremark-cache).
+*/
 module cached_soc #(
 
     parameter int CLK_HZ       = 12_000_000,

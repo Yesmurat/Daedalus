@@ -1,9 +1,9 @@
 /*
- * Multiplier (mul, mulh, mulhsu, mulhu) over EX and MEM: EX forms four 16x16
- * partial products and the sign correction (b and/or a off the high word),
- * MEM adds them. One a cycle; holds while the pipeline is frozen. With
- * RISCV_FORMAL_ALTOPS it computes riscv-formal's stand-in instead.
- */
+Multiplier (mul, mulh, mulhsu, mulhu) over EX and MEM: EX forms four 16x16
+partial products and the sign correction (b and/or a off the high word),
+MEM adds them. One a cycle; holds while the pipeline is frozen. With
+RISCV_FORMAL_ALTOPS it computes riscv-formal's stand-in instead.
+*/
 module multiplier (
 
     input  logic        clk,

@@ -1,7 +1,7 @@
 /*
- * The L1 caches on the pipeline's memory ports, and the arbiter giving them
- * one bus to main memory (see README.md).
- */
+The L1 caches on the pipeline's memory ports, and the arbiter giving them
+one bus to main memory (see README.md).
+*/
 module l1 #(
 
     parameter int ICACHE_BYTES = 4096,

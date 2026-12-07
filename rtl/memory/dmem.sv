@@ -1,8 +1,8 @@
 /*
- * Data memory: synchronous read, per-byte writes, accessed from EX. Loaded
- * from INIT_FILE, or +DMEM=<path> in simulation (default dmem.hex). Only the
- * low address bits decode: the arch tests' DMEM wraps to word 0 (elf2hex.py).
- */
+Data memory: synchronous read, per-byte writes, accessed from EX. Loaded
+from INIT_FILE, or +DMEM=<path> in simulation (default dmem.hex). Only the
+low address bits decode: the arch tests' DMEM wraps to word 0 (elf2hex.py).
+*/
 module dmem #(
 
     parameter int DEPTH     = 4096,

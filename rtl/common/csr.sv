@@ -1,17 +1,17 @@
 /*
- * Machine-mode CSRs and trap logic, for the instruction in MEM (the commit
- * point). It traps on an exception or a disallowed CSR access (mepc = its
- * PC; it becomes a bubble), lets a pending interrupt in after it (mepc = the
- * next PC; not after a CSR access or mret), returns (mret), or does its CSR
- * access. Traps and mret redirect fetch. Nothing changes while stall is high.
- *
- *   mstatus   MIE, MPIE; MPP reads M     mie, mip  MSI, MTI, MEI
- *   mtvec     direct or vectored         misa      RV32IM, read-only
- *   mscratch, mepc (low bits zero), mcause, mtval (bad address or target)
- *   mcycle, minstret (64-bit); cycle, time (= mtime), instret read-only
- *   zero: mstatush, mhpmcounter/mhpmevent3-31, mvendorid ... mconfigptr
- *   any other CSR, PMP's included, is illegal
- */
+Machine-mode CSRs and trap logic, for the instruction in MEM (the commit
+point). It traps on an exception or a disallowed CSR access (mepc = its
+PC; it becomes a bubble), lets a pending interrupt in after it (mepc = the
+next PC; not after a CSR access or mret), returns (mret), or does its CSR
+access. Traps and mret redirect fetch. Nothing changes while stall is high.
+
+  mstatus   MIE, MPIE; MPP reads M     mie, mip  MSI, MTI, MEI
+  mtvec     direct or vectored         misa      RV32IM, read-only
+  mscratch, mepc (low bits zero), mcause, mtval (bad address or target)
+  mcycle, minstret (64-bit); cycle, time (= mtime), instret read-only
+  zero: mstatush, mhpmcounter/mhpmevent3-31, mvendorid ... mconfigptr
+  any other CSR, PMP's included, is illegal
+*/
 module csr (
 
     input  logic        clk,

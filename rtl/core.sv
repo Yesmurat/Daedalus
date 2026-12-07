@@ -1,8 +1,8 @@
 /*
- * The core: the pipeline (riscv.sv), its L1 caches (cache/l1.sv), and the
- * uncached path to the peripherals (0x4xxx_xxxx), which take the access in
- * EX themselves (io_*). Main memory is on the caches' bus (m_*).
- */
+The core: the pipeline (riscv.sv), its L1 caches (cache/l1.sv), and the
+uncached path to the peripherals (0x4xxx_xxxx), which take the access in
+EX themselves (io_*). Main memory is on the caches' bus (m_*).
+*/
 module core #(
 
     parameter [31:0] RESET_VECTOR = 32'h80000000,

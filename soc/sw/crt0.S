@@ -1,7 +1,7 @@
 /*
- * Startup: the stack, .bss zeroed, then main. .data is preloaded into DMEM
- * (bench/link.ld), so a reset doesn't restore it.
- */
+Startup: the stack, .bss zeroed, then main. .data is preloaded into DMEM
+(bench/link.ld), so a reset doesn't restore it.
+*/
     .section .text.init
     .globl _start
 _start:

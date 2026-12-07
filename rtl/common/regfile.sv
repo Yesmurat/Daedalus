@@ -1,7 +1,7 @@
 /*
- * Register file: x1-x31 in flip-flops, not reset (RISC-V allows it), read
- * in ID with a write-first bypass from WB; x0 reads zero, even while written.
- */
+Register file: x1-x31 in flip-flops, not reset (RISC-V allows it), read
+in ID with a write-first bypass from WB; x0 reads zero, even while written.
+*/
 module regfile (
 
     input  logic        clk,

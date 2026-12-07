@@ -1,9 +1,9 @@
 /*
- * Data cache: WAYS-way (1, 2 or 4), LRU; write-back, or write-through with a
- * WB_DEPTH-entry write buffer (no allocation on a store miss). Arrays are
- * read from EX and tags compared in MEM; a miss stalls (DMemStall). A store
- * is kept a cycle (fwd_*), as the next access read the arrays before it.
- */
+Data cache: WAYS-way (1, 2 or 4), LRU; write-back, or write-through with a
+WB_DEPTH-entry write buffer (no allocation on a store miss). Arrays are
+read from EX and tags compared in MEM; a miss stalls (DMemStall). A store
+is kept a cycle (fwd_*), as the next access read the arrays before it.
+*/
 module dcache #(
 
     parameter int BYTES      = 4096,
