@@ -34,7 +34,9 @@ module uart_tx #(
             bits_left <= 4'd0;
             clk_count <= '0;
 
-        end else if (!busy) begin
+        end
+
+        else if (!busy) begin
 
             if (start) begin
                 frame     <= {1'b1, data, 1'b0};
@@ -42,14 +44,18 @@ module uart_tx #(
                 clk_count <= '0;
             end
 
-        end else if (clk_count == 0) begin
+        end
+
+        else if (clk_count == 0) begin
 
             // Start of a bit period: drive the next bit for CLKS_PER_BIT clocks.
             tx        <= frame[0];
             frame     <= frame >> 1;
             clk_count <= CW'(CLKS_PER_BIT - 1);
 
-        end else begin
+        end
+
+        else begin
 
             clk_count <= clk_count - 1'b1;
             if (clk_count == 1) bits_left <= bits_left - 1'b1;

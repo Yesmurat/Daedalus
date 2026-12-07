@@ -82,7 +82,9 @@ module EXMEMregister (
             PCPlus4M   <= 32'b0;
             PCTargetM  <= 32'b0;
 
-        end else if (en) begin
+        end
+
+        else if (en) begin
 
             // A wrong-path instruction (during a redirect), or one a divide
             // holds in EX, enters MEM as a bubble
@@ -97,7 +99,9 @@ module EXMEMregister (
                 ExcM      <= 1'b0;
                 TargetMisM <= 1'b0;
 
-            end else begin
+            end
+
+            else begin
 
                 RegWriteM <= RegWriteE;
                 MemWriteM <= MemWriteE;

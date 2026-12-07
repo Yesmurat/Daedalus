@@ -170,10 +170,14 @@ module csr (
             mtval_n  = exc_all && exc ? exc_tval : 32'b0;
             mpie_n   = mstatus_mie;
             mie_n    = 1'b0;
-        end else if (do_mret) begin
+        end
+
+        else if (do_mret) begin
             mie_n  = mstatus_mpie;
             mpie_n = 1'b1;
-        end else if (csr_write) begin
+        end
+
+        else if (csr_write) begin
             case (addr)
                 12'h300: begin mie_n = wval[3]; mpie_n = wval[7]; end
                 12'h304: begin msie_n = wval[3]; mtie_n = wval[7]; meie_n = wval[11]; end
@@ -212,7 +216,9 @@ module csr (
             mcycle       <= 64'b0;
             minstret     <= 64'b0;
 
-        end else begin
+        end
+
+        else begin
 
             if (!stall) begin
                 mstatus_mie  <= mie_n;

@@ -33,7 +33,9 @@ module cache_lru #(
 
         assign victim = '0;
 
-    end else begin : g_lru
+    end
+
+    else begin : g_lru
 
         localparam int WW = $clog2(WAYS);
 
@@ -44,7 +46,9 @@ module cache_lru #(
                 for (int s = 0; s < SETS; s++)
                     for (int w = 0; w < WAYS; w++)
                         rank[s][w] <= WW'(w);
-            end else if (touch) begin
+            end
+
+            else if (touch) begin
                 for (int w = 0; w < WAYS; w++)
                     if (WW'(w) == touch_way)
                         rank[touch_set][w] <= '0;

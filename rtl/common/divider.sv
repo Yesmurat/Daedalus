@@ -62,7 +62,9 @@ module divider (
 
             state <= IDLE;
 
-        end else begin
+        end
+
+        else begin
 
             case (state)
 
@@ -87,7 +89,9 @@ module divider (
                     if (!diff[32]) begin // fits: subtract, quotient bit 1
                         rem <= diff[31:0];
                         quo <= {quo[30:0], 1'b1};
-                    end else begin
+                    end
+
+                    else begin
                         rem <= shifted[31:0];
                         quo <= {quo[30:0], 1'b0};
                     end

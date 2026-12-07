@@ -103,7 +103,9 @@ module dcache #(
         if (rst) begin
             m_read  <= 1'b0;
             m_write <= 1'b0;
-        end else if (!stall) begin
+        end
+
+        else if (!stall) begin
             m_read  <= read;
             m_write <= write;
         end
@@ -181,12 +183,18 @@ module dcache #(
             req_write = 1'b1;
             req_line  = 1'b1;
             req_addr  = {tag_q[way_q], m_idx, {OFF{1'b0}}};
-        end else if (state == WBURST) begin  // its words, one per cycle
+        end
+
+        else if (state == WBURST) begin  // its words, one per cycle
             req_wdata = data_q[way_q];
-        end else if (fill_ok) begin          // a line fill
+        end
+
+        else if (fill_ok) begin          // a line fill
             req_valid = !rst;
             req_addr  = {m_addr[31:OFF], {OFF{1'b0}}};
-        end else if (!wb_empty) begin        // a buffered write
+        end
+
+        else if (!wb_empty) begin        // a buffered write
             req_valid = !rst;
             req_write = 1'b1;
         end
@@ -263,7 +271,9 @@ module dcache #(
             wb_head  <= '0;
             wb_tail  <= '0;
 
-        end else begin
+        end
+
+        else begin
 
             // stores
             if (store_now) begin
@@ -292,7 +302,9 @@ module dcache #(
                     else if (accepted && !req_write) begin
                         beat  <= '0;
                         state <= FILL;
-                    end else                           state <= MISS;
+                    end
+
+                    else                               state <= MISS;
                 end
 
                 MISS: if (accepted && !req_write) begin

@@ -39,7 +39,9 @@ module MEMWBregister (
             RdW         <= 5'b0;
             PCPlus4W    <= 32'b0;
 
-        end else if (en) begin
+        end
+
+        else if (en) begin
 
             RegWriteW  <= RegWriteM & ~bubble;
             ResultSrcW <= ResultSrcM;

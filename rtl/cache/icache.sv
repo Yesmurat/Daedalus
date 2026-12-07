@@ -109,7 +109,9 @@ module icache #(
             state <= LOOKUP;
             valid <= '{default: '0};
 
-        end else begin
+        end
+
+        else begin
 
             case (state)
 

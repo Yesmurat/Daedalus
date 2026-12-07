@@ -92,7 +92,9 @@ module soc_io #(
             uart_irq_en  <= 1'b0;
             irq_timer    <= 1'b0;
 
-        end else begin
+        end
+
+        else begin
 
             if (wr && wsel == 4'b0000) leds <= wdata_q[LED_BITS-1:0];
 

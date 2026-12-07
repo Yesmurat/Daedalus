@@ -79,7 +79,9 @@ module IDEXregister (
 
             // hold
 
-        end else if (clr || !validD) begin
+        end
+
+        else if (clr || !validD) begin
 
             RegWriteE  <= 1'b0;
             ResultSrcE <= 2'b0;
@@ -93,7 +95,9 @@ module IDEXregister (
             MretE      <= 1'b0;
             ExcE       <= 1'b0;
 
-        end else begin
+        end
+
+        else begin
 
             RegWriteE  <= RegWriteD;
             ResultSrcE <= ResultSrcD;
