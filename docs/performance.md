@@ -1,7 +1,7 @@
 # Performance: CoreMark
 
 `make coremark-cache` runs [CoreMark](https://github.com/eembc/coremark) in
-Verilator on the SoC with its memory hierarchy (`cache/cached_soc.sv`,
+Verilator on the SoC with its memory hierarchy (`soc/cached_soc.sv`,
 [the memory system](architecture.md#memory-system)): 4 KB instruction and
 data caches with 16-byte lines - the instruction cache 4-way, the data
 cache 2-way and write-back - over a main memory that takes 10 cycles to

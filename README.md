@@ -13,7 +13,7 @@ and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 | **Pipeline** | IF / ID / EX / MEM / WB with forwarding, branch prediction at fetch, 2-cycle multiplier, 34-cycle divider |
 | **Memory** | split L1: 4 KB instruction (4-way) and data (2-way) caches, LRU, write-back or write-through with a write buffer, over one main memory bus; or single-cycle RAM |
 | **Performance** | 2.728 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.17); 2.750 with single-cycle memory |
-| **ASIC** | SKY130, the core: 137 MHz, 0.41 mm², DRC/LVS clean |
+| **ASIC** | SKY130, the pipeline without its caches (for now): 137 MHz, 0.41 mm², DRC/LVS clean |
 | **Verification** | 62 riscv-tests, 5 interrupt tests, 39 riscv-arch-tests, Spike trace comparison, 184 riscv-formal checks (92 with single-cycle memories, 92 with stalling memory), randomized cache tests, gate-level simulation of every netlist |
 
 ## Architecture
@@ -69,7 +69,7 @@ Tested on Ubuntu 24.04, as in CI.
 | `make mdu-test` | multiplier/divider vs. a C++ model | seconds |
 | `make synth` / `synth-test` | Yosys synthesis / riscv-tests on its netlist | ~1 min |
 | `make coremark-cache` / `cache-sweep` | CoreMark on the SoC with caches / against cache size and memory latency | ~1 min / ~4 min |
-| `make coremark` | CoreMark with single-cycle memory (the core alone) | ~40 s |
+| `make coremark` | CoreMark with single-cycle memory (the pipeline alone) | ~40 s |
 | `make asic` / `asic-test` | SKY130 RTL to GDSII / riscv-tests on the routed netlist (needs Docker) | ~10 min |
 
 ## Documentation
@@ -78,17 +78,16 @@ Tested on Ubuntu 24.04, as in CI.
 - [docs/verification.md](docs/verification.md) - every check, how it works, and the bugs planted to prove it catches them
 - [docs/asic.md](docs/asic.md) - the SKY130 flow, timing, sign-off checks
 - [docs/performance.md](docs/performance.md) - CoreMark, where the cycles go, each optimization step, what caches cost
-- [cache/README.md](cache/README.md) - the caches, the memory bus and the memory model
+- [rtl/cache/README.md](rtl/cache/README.md) - the caches, the memory bus and the memory model
 
 ## Repository layout
 
 ```
-rtl/            the core: riscv.sv, datapath, control, pipeline registers, multiplier, divider
-sim/            Verilator testbench (RTL and netlists); sim/mdu/, sim/cache/ test the multiplier/divider and caches
+rtl/            the core: core.sv (the pipeline, riscv.sv, with its caches in rtl/cache/), datapath, control, pipeline registers, multiplier, divider
+sim/            Verilator testbenches (RTL and netlists), latency-model main memory; sim/mdu/, sim/cache/ test the multiplier/divider and caches
 tests/          vendored riscv-tests (rv32ui, rv32um) and riscv-arch-test (I, M), test environment
 formal/         riscv-formal configuration and wrapper
 synth/          generic Yosys synthesis, for the gate-level netlist check
-cache/          instruction and data caches, memory bus arbiter, latency-model main memory
 soc/            SoC around the core (memories, UART, LEDs, timer), for CoreMark and the tests
 bench/          CoreMark and its port to the SoC
 asic/           SKY130 flow (OpenROAD-flow-scripts in Docker)

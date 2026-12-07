@@ -1,5 +1,5 @@
 // Benchmark top: the SoC (soc/soc.sv), or with CACHED the SoC with caches
-// (cache/cached_soc.sv), plus counters that break the run's clock cycles
+// (soc/cached_soc.sv), plus counters that break the run's clock cycles
 // down by where they go, read by bench/sim_main.cpp. Simulation only.
 //
 // The counters watch the core's pipeline through hierarchical references,
@@ -68,6 +68,11 @@ module bench_top #(
     // The memory system's events (none without caches)
     logic istall, dstall, dstall_store, ifill, dfill, dwback;
 
+    // The pipeline's signals the counters follow (riscv.sv's datapath and
+    // hazard unit), from whichever SoC this is
+    logic pcsrc_m, branch_e, taken_e, pred_e, imm_msb_e, jump_e, jumpreg_e;
+    logic lw_stall, div_busy, front_stall;
+
     /* verilator lint_off PINCONNECTEMPTY */
     if (CACHED) begin : sys
 
@@ -97,12 +102,23 @@ module bench_top #(
 
         );
 
-        assign istall       = u_soc.IMemStall;
-        assign dstall       = u_soc.DMemStall;
-        assign dstall_store = u_soc.mem.dc.full_stall;
-        assign ifill        = u_soc.mem.arb.i_req_valid && u_soc.mem.arb.i_req_ready;
-        assign dfill        = u_soc.mem.arb.d_req_valid && u_soc.mem.arb.d_req_ready && !u_soc.mem.arb.d_req_write;
-        assign dwback       = u_soc.mem.arb.d_req_valid && u_soc.mem.arb.d_req_ready && u_soc.mem.arb.d_req_line;
+        assign istall       = u_soc.core.IMemStall;
+        assign dstall       = u_soc.core.DMemStall;
+        assign dstall_store = u_soc.core.mem.dc.full_stall;
+        assign ifill        = u_soc.core.mem.arb.i_req_valid && u_soc.core.mem.arb.i_req_ready;
+        assign dfill        = u_soc.core.mem.arb.d_req_valid && u_soc.core.mem.arb.d_req_ready && !u_soc.core.mem.arb.d_req_write;
+        assign dwback       = u_soc.core.mem.arb.d_req_valid && u_soc.core.mem.arb.d_req_ready && u_soc.core.mem.arb.d_req_line;
+
+        assign pcsrc_m     = u_soc.core.cpu.dp.PCSrcM;
+        assign branch_e    = u_soc.core.cpu.dp.BranchE;
+        assign taken_e     = u_soc.core.cpu.dp.branchTakenE;
+        assign pred_e      = u_soc.core.cpu.dp.predTakenE;
+        assign imm_msb_e   = u_soc.core.cpu.dp.ImmExtE[31];
+        assign jump_e      = u_soc.core.cpu.dp.JumpE;
+        assign jumpreg_e   = u_soc.core.cpu.dp.jumpRegE;
+        assign lw_stall    = u_soc.core.cpu.hu.lwStall;
+        assign div_busy    = u_soc.core.cpu.hu.DivBusyE;
+        assign front_stall = u_soc.core.cpu.hu.frontStall;
 
     end else begin : sys
 
@@ -131,6 +147,17 @@ module bench_top #(
         assign dfill        = 1'b0;
         assign dwback       = 1'b0;
 
+        assign pcsrc_m     = u_soc.core.dp.PCSrcM;
+        assign branch_e    = u_soc.core.dp.BranchE;
+        assign taken_e     = u_soc.core.dp.branchTakenE;
+        assign pred_e      = u_soc.core.dp.predTakenE;
+        assign imm_msb_e   = u_soc.core.dp.ImmExtE[31];
+        assign jump_e      = u_soc.core.dp.JumpE;
+        assign jumpreg_e   = u_soc.core.dp.jumpRegE;
+        assign lw_stall    = u_soc.core.hu.lwStall;
+        assign div_busy    = u_soc.core.hu.DivBusyE;
+        assign front_stall = u_soc.core.hu.frontStall;
+
     end
     /* verilator lint_on PINCONNECTEMPTY */
 
@@ -138,16 +165,16 @@ module bench_top #(
     // frozen by a data-cache stall.
     logic ex_valid, branch, taken, predicted, backward, jump, jump_reg, stall, div, ibubble;
 
-    assign ex_valid = ~sys.u_soc.core.dp.PCSrcM & ~dstall;
-    assign branch   = ex_valid & sys.u_soc.core.dp.BranchE;
-    assign taken     = sys.u_soc.core.dp.branchTakenE;
-    assign predicted = sys.u_soc.core.dp.predTakenE;
-    assign backward = sys.u_soc.core.dp.ImmExtE[31];
-    assign jump     = ex_valid & sys.u_soc.core.dp.JumpE;
-    assign jump_reg = sys.u_soc.core.dp.jumpRegE;
-    assign stall    = sys.u_soc.core.hu.lwStall & ~sys.u_soc.core.hu.DivBusyE & ex_valid; // load-use, unless squashed
-    assign div      = sys.u_soc.core.hu.DivBusyE & ~dstall;
-    assign ibubble  = istall & ~sys.u_soc.core.hu.frontStall & ex_valid; // fetch held up by the cache alone
+    assign ex_valid  = ~pcsrc_m & ~dstall;
+    assign branch    = ex_valid & branch_e;
+    assign taken     = taken_e;
+    assign predicted = pred_e;
+    assign backward  = imm_msb_e;
+    assign jump      = ex_valid & jump_e;
+    assign jump_reg  = jumpreg_e;
+    assign stall     = lw_stall & ~div_busy & ex_valid; // load-use, unless squashed
+    assign div       = div_busy & ~dstall;
+    assign ibubble   = istall & ~front_stall & ex_valid; // fetch held up by the cache alone
 
     always_ff @(posedge clk) begin
 
@@ -180,7 +207,7 @@ module bench_top #(
             if (branch && !backward && !taken)   br_fwd_not      <= br_fwd_not + 1;
             if (branch && backward && taken)     br_bwd_taken    <= br_bwd_taken + 1;
             if (branch && backward && !taken)    br_bwd_not      <= br_bwd_not + 1;
-            if (sys.u_soc.core.dp.PCSrcM && !dstall) redirects   <= redirects + 1;
+            if (pcsrc_m && !dstall) redirects   <= redirects + 1;
             if (ibubble)                         icache_bubbles  <= icache_bubbles + 1;
             if (dstall && !dstall_store)         dcache_load_stalls  <= dcache_load_stalls + 1;
             if (dstall && dstall_store)          dcache_store_stalls <= dcache_store_stalls + 1;

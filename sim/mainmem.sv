@@ -1,6 +1,6 @@
 // Main memory behind the caches: a latency model, for simulation only.
 //
-// One request at a time over the memory bus (see cache/README.md):
+// One request at a time over the memory bus (see rtl/cache/README.md):
 //
 //   - a read returns a line: LINE_WORDS words, the first `latency` cycles
 //     after the request is accepted, then one per cycle (a burst);

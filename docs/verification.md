@@ -123,7 +123,7 @@ fails 43 to 46.
 
 ## Caches
 
-`make cache-test` checks the caches ([cache/README.md](../cache/README.md))
+`make cache-test` checks the caches ([rtl/cache/README.md](../rtl/cache/README.md))
 three ways. First the riscv-tests, on the core behind them, in fifteen
 configurations of both data-cache policies, chosen to reach the corners -
 lines evicted all the time, a write buffer of one entry, memory from 1 to 20
@@ -155,7 +155,7 @@ I$   128 B, D$   128 B write-through, 4/4-way, 16 B lines, 2-entry buffer, laten
 
 A wrong replacement choice can't make a cache return a wrong value - only
 miss more - so neither of those would notice one. The third check is the
-replacement policy alone (`cache/cache_lru.sv`, `sim/cache/lru_main.cpp`):
+replacement policy alone (`rtl/cache/cache_lru.sv`, `sim/cache/lru_main.cpp`):
 random hits, fills and invalid ways, and every cycle the victim it names
 checked against a model of least-recently-used - a million cycles each for
 2 and 4 ways, from 2 sets to 64.

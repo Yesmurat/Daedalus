@@ -1,9 +1,11 @@
 # Caches
 
-The core's memories, made realistic: an instruction cache and a data cache
-in front of a main memory that takes many cycles to answer. They plug into
-the core's memory ports, which can stall (`IMemStall`, `DMemStall`; the
-protocol is at the top of `rtl/riscv.sv`), with no change to the core.
+The core's L1 caches: an instruction cache and a data cache in front of a
+main memory that takes many cycles to answer. They sit on the pipeline's
+memory ports, which can stall (`IMemStall`, `DMemStall`; the protocol is at
+the top of `rtl/riscv.sv`), with no change to the pipeline. `rtl/core.sv`
+is the pipeline with its caches; main memory and the peripherals are
+outside it.
 
 ![The cached memory system](../docs/memory.svg)
 
@@ -13,10 +15,17 @@ protocol is at the top of `rtl/riscv.sv`), with no change to the core.
 | `dcache.sv` | set-associative data cache: write-back, or write-through with a write buffer |
 | `cache_lru.sv` | least-recently-used replacement, for both |
 | `mem_arbiter.sv` | shares the memory bus between the two |
-| `mainmem.sv` | main memory: a latency model (simulation only) |
-| `memsys.sv` | all four, wired to the core's memory ports |
-| `cache_top.sv` | the core plus `memsys`: runs the test programs (`make cache-test`) |
-| `cached_soc.sv` | the SoC with caches: runs CoreMark (`make -C bench cached`) |
+| `l1.sv` | both caches and the arbiter: the core's side of the memory bus |
+| `../core.sv` | the core: the pipeline (`riscv.sv`), `l1.sv`, and the uncached path to the peripherals |
+
+And for simulation, outside `rtl/`:
+
+| File | |
+|---|---|
+| `sim/mainmem.sv` | main memory: a latency model |
+| `sim/cache_top.sv` | the core, main memory and the peripherals: runs the test programs (`make cache-test`) |
+| `soc/cached_soc.sv` | the SoC with caches: runs CoreMark (`make -C bench cached`) |
+| `sim/cache/memsys.sv` | `l1.sv` and main memory, for the randomized test |
 
 ## The caches
 

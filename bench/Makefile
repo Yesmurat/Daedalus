@@ -2,7 +2,7 @@
 #
 #   make          build and run it: prints CoreMark's report, then the score
 #                 per MHz
-#   make cached   the same on the SoC with caches (cache/cached_soc.sv):
+#   make cached   the same on the SoC with caches (soc/cached_soc.sv):
 #                 ICACHE=<bytes> DCACHE=<bytes> LINE=<bytes> MEMLAT=<cycles>
 #                 (defaults 4096, 4096, 16, 10); WBACK=0 for a write-through
 #                 data cache, with a WB=<entries> write buffer (default 4);
@@ -31,7 +31,7 @@ DMEM_DEPTH  := 4096
 DMEM_ORIGIN := 80010010
 
 CORE_SOURCES := $(filter-out $(ROOT)/rtl/top.sv,$(wildcard $(ROOT)/rtl/*.sv $(ROOT)/rtl/*/*.sv))
-SOURCES      := bench_top.sv $(wildcard $(ROOT)/soc/*.sv) $(wildcard $(ROOT)/cache/*.sv) $(CORE_SOURCES)
+SOURCES      := bench_top.sv $(wildcard $(ROOT)/soc/*.sv) $(ROOT)/sim/mainmem.sv $(CORE_SOURCES)
 
 # The cached SoC's configuration; one simulator per cache configuration,
 # the memory latency given at run time

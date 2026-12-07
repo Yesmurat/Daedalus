@@ -1,8 +1,8 @@
 # ASIC: SkyWater SKY130
 
-`make asic` takes the core from RTL to GDSII in
-[SkyWater SKY130](https://github.com/google/skywater-pdk), an open 130 nm
-process, with
+`make asic` takes the pipeline (`rtl/riscv.sv`: the core without its caches)
+from RTL to GDSII in [SkyWater SKY130](https://github.com/google/skywater-pdk),
+an open 130 nm process, with
 [OpenROAD-flow-scripts](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts)
 (ORFS): Yosys synthesis onto the `sky130hd` standard cells, OpenROAD's
 floorplan, placement, clock tree, routing and timing repair, and KLayout
@@ -15,7 +15,7 @@ make -C asic drc lvs      # sign-off checks (~2 min each)
 make asic-test            # riscv-tests on the routed netlist
 ```
 
-It's the core alone, as a hard macro: memory buses are pins, the register
+It's the pipeline alone, as a hard macro: memory buses are pins, the register
 file and branch predictor are flip-flops.
 
 ```

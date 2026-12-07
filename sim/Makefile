@@ -31,7 +31,7 @@ NETLIST_VFLAGS  ?=
 RAND_BUILD_DIR := obj_dir_rand
 
 # Cached variant (`make cache-test`): the core behind instruction and data
-# caches and a latency-model main memory (cache/), one build per cache
+# caches (rtl/core.sv) and a latency-model main memory, one build per cache
 # configuration - sizes are parameters; the memory's latency is a plusarg.
 ICACHE ?= 4096
 DCACHE ?= 4096
@@ -41,7 +41,7 @@ IWAYS  ?= $(or $(WAYS),4)
 DWAYS  ?= $(or $(WAYS),2)
 WBACK  ?= 1
 CACHE_BUILD_DIR := obj_dir_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWAYS)_$(DWAYS)
-CACHE_SOURCES   := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) $(wildcard ../cache/*.sv) $(SOC_IO)
+CACHE_SOURCES   := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) cache_top.sv mainmem.sv $(SOC_IO)
 
 .PHONY: all synth rand cache clean
 

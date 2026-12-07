@@ -1,4 +1,4 @@
-# RTL to GDSII for the core in SkyWater SKY130, with OpenROAD-flow-scripts
+# RTL to GDSII for the pipeline in SkyWater SKY130, with OpenROAD-flow-scripts
 # (ORFS) running in Docker - see config.mk and constraint.sdc.
 #
 #   make           the whole flow - synthesis, floorplan, placement, clock

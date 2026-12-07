@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Draws docs/memory.svg: the cached memory system (cache/), module for
-module and signal for signal as in cache/cached_soc.sv and memsys.sv.
+"""Draws docs/memory.svg: the core's memory system - the L1 caches
+(rtl/cache/) and what's around them - module for module and signal for
+signal as in rtl/core.sv, rtl/cache/l1.sv and soc/cached_soc.sv.
 
     python3 docs/memory.py      # rewrites docs/memory.svg
 
@@ -9,7 +10,7 @@ simulation model.
 """
 import os
 
-W, H = 1240, 660
+W, H = 1240, 690
 DATA, CTRL = "#111111", "#1f5fbf"
 
 out = []
@@ -68,20 +69,24 @@ for mid, col in (("ad", DATA), ("ac", CTRL)):
          f'markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="{col}"/></marker>')
 emit('</defs>')
 emit(f'<rect width="{W}" height="{H}" fill="#ffffff"/>')
+# the core (rtl/core.sv): the pipeline, its caches and the arbiter
+emit(f'<rect x="16" y="50" width="874" height="440" rx="10" fill="#f6f8fc" stroke="{CTRL}" '
+     f'stroke-width="1.5" stroke-dasharray="7,4"/>')
 
-for x, s in ((95, "Core"), (455, "L1 caches"), (785, "Bus"), (1110, "Main memory")):
+for x, s in ((95, "Pipeline"), (455, "L1 caches"), (785, "Bus"), (1110, "Main memory")):
     text(x, 34, s, 15, anchor="middle", weight="bold")
 
 # ---------------------------------------------------------------- blocks
-CORE = (30, 70, 130, 480)
-box(*CORE, "riscv", "rtl/riscv.sv", fill="#e8eef7")
+CORE = (30, 70, 130, 400)
+box(*CORE, "riscv", "rtl/riscv.sv:\nthe pipeline", fill="#e8eef7")
+text(878, 70, "core (rtl/core.sv)", 12, CTRL, anchor="end", weight="bold")
 IC = (350, 70, 210, 140)
 box(*IC, "Instruction cache", "icache.sv: ICACHE_WAYS-way (4),\nICACHE_BYTES in LINE_BYTES lines;\n"
     "every way read with IMemAddr,\na cycle ahead; LRU replacement")
 DC = (350, 250, 210, 180)
 box(*DC, "Data cache", "dcache.sv: DCACHE_WAYS-way (2),\nLRU; WRITE_BACK: dirty lines,\nwritten back before a refill;\n"
     "else write-through, stores\nqueued in a WB_DEPTH-entry\nwrite buffer")
-IO = (350, 480, 210, 70)
+IO = (350, 515, 210, 60)
 box(*IO, "Peripherals", "soc_io.sv: uncached\n(0x4000_0000: UART, timer, ...)")
 ARB = (700, 90, 170, 280)
 box(*ARB, "Arbiter", "mem_arbiter.sv: one\ntransaction at a time;\nD misses and line writes\n"
@@ -110,21 +115,21 @@ wire([(DC[0], 320), (R, 320)], CTRL)
 text(R + 8, 316, "DMemStall", 8.5, CTRL)
 # the peripherals take the same access, ungated
 dot(332, 270)
-wire([(332, 270), (332, 500), (IO[0], 500)])
+wire([(332, 270), (332, 530), (IO[0], 530)])
 dot(340, 290, CTRL)
-wire([(340, 290), (340, 516), (IO[0], 516)], CTRL)
-text(326, 495, "addr, wdata", 8, anchor="end")
-text(326, 530, "write", 8, CTRL, anchor="end")
+wire([(340, 290), (340, 546), (IO[0], 546)], CTRL)
+text(326, 525, "io_addr, io_wdata", 8, anchor="end")
+text(326, 560, "io_take, io_write", 8, CTRL, anchor="end")
 # RD_data: the cache's word, or a peripheral's
 mx = mux_left(200, 345, 470, [(370, "0"), (450, "1")])
 wire([(DC[0], 370), (218, 370)])
 text(DC[0] - 30, 366, "cache_rd", 8, anchor="end")
-wire([(IO[0], 540), (290, 540), (290, 450), (218, 450)])
-text(IO[0] - 30, 552, "io_rd", 8, anchor="end")
+wire([(IO[0], 562), (232, 562), (232, 450), (218, 450)])
+text(IO[0] - 30, 574, "io_rd", 8, anchor="end")
 wire([(mx[0], mx[1]), (R, mx[1])])
 text(R + 4, mx[1] - 4, "RD_data", 8.5)
-wire([(IO[0] + 20, IO[1] + IO[3]), (IO[0] + 20, 575), (209, 575), (209, 465.5)], CTRL)
-text(214, 590, "io_sel_q (registered)", 8, CTRL)
+wire([(IO[0] + 20, IO[1] + IO[3]), (IO[0] + 20, 600), (209, 600), (209, 465.5)], CTRL)
+text(214, 614, "io_sel_q (registered)", 8, CTRL)
 
 # ---------------------------------------------------------------- caches to the arbiter
 IR = IC[0] + IC[2]
@@ -156,12 +161,12 @@ text(MX - 6, 462, "m_resp_data: a read's line, a word per cycle, to both caches"
 
 # ---------------------------------------------------------------- notes
 notes = [
-    "The core is unchanged: its memory ports can stall (IMemStall holds fetch; DMemStall freezes the pipeline), so the caches sit where single-cycle",
+    "The pipeline is unchanged: its memory ports can stall (IMemStall holds fetch; DMemStall freezes the pipeline), so the caches sit where single-cycle",
     "RAM sits in the plain SoC (soc/soc.sv). A line write's words follow its request on wdata, one per cycle; a write has no response.",
     "Sizes, ways and policy are parameters: make coremark-cache takes ICACHE, DCACHE, LINE, IWAYS, DWAYS, WBACK, WB and MEMLAT.",
 ]
 for i, n in enumerate(notes):
-    text(30, 612 + 15 * i, n, 9.5, "#444444")
+    text(30, 642 + 15 * i, n, 9.5, "#444444")
 
 emit("\n".join(labels))
 emit("</svg>")

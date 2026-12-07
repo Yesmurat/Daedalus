@@ -23,7 +23,7 @@ CONFIGS ?= 4096:4096:16:4:wb:4:2 4096:4096:16:4:wt:4:2 \
 TIMINGS ?= 1:0 3:20 10:0 20:5
 LRU_CONFIGS ?= 2:2 64:2 2:4 16:4
 
-SOURCES := $(wildcard ../../cache/*.sv)
+SOURCES := memsys.sv ../mainmem.sv $(wildcard ../../rtl/cache/*.sv)
 
 .PHONY: all clean
 
@@ -50,10 +50,10 @@ all:
 	done; \
 	exit $$fail
 
-obj_dir_lru_%/Vcache_lru: ../../cache/cache_lru.sv lru_main.cpp Makefile
+obj_dir_lru_%/Vcache_lru: ../../rtl/cache/cache_lru.sv lru_main.cpp Makefile
 	@$(VERILATOR) --cc --exe --build -O3 -Wall --top-module cache_lru \
 		-GSETS=$(LRU_SETS) -GWAYS=$(LRU_WAYS) -CFLAGS "-DSETS=$(LRU_SETS) -DWAYS=$(LRU_WAYS)" \
-		-Mdir $(BUILD) ../../cache/cache_lru.sv --exe $(CURDIR)/lru_main.cpp -o Vcache_lru \
+		-Mdir $(BUILD) ../../rtl/cache/cache_lru.sv --exe $(CURDIR)/lru_main.cpp -o Vcache_lru \
 		> $(BUILD).log 2>&1 || { tail -n 20 $(BUILD).log; exit 1; }
 
 obj_dir_%/Vmemsys: $(SOURCES) cache_main.cpp Makefile

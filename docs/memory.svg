@@ -1,13 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="660" viewBox="0 0 1240 660" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="690" viewBox="0 0 1240 690" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
 <defs>
 <marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/></marker>
 <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1f5fbf"/></marker>
 </defs>
-<rect width="1240" height="660" fill="#ffffff"/>
-<rect x="30" y="70" width="130" height="480" fill="#e8eef7" stroke="#111111" stroke-width="1.5"/>
+<rect width="1240" height="690" fill="#ffffff"/>
+<rect x="16" y="50" width="874" height="440" rx="10" fill="#f6f8fc" stroke="#1f5fbf" stroke-width="1.5" stroke-dasharray="7,4"/>
+<rect x="30" y="70" width="130" height="400" fill="#e8eef7" stroke="#111111" stroke-width="1.5"/>
 <rect x="350" y="70" width="210" height="140" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
 <rect x="350" y="250" width="210" height="180" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<rect x="350" y="480" width="210" height="70" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<rect x="350" y="515" width="210" height="60" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
 <rect x="700" y="90" width="170" height="280" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
 <rect x="1010" y="130" width="200" height="200" fill="#ffffff" stroke="#111111" stroke-width="1.5" stroke-dasharray="5,3"/>
 <path d="M 160,100 L 350,100" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
@@ -17,14 +18,14 @@
 <path d="M 160,290 L 350,290" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <path d="M 350,320 L 160,320" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <circle cx="332" cy="270" r="2.6" fill="#111111"/>
-<path d="M 332,270 L 332,500 L 350,500" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 332,270 L 332,530 L 350,530" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
 <circle cx="340" cy="290" r="2.6" fill="#1f5fbf"/>
-<path d="M 340,290 L 340,516 L 350,516" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 340,290 L 340,546 L 350,546" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <path d="M 218,345 L 200,354 L 200,461 L 218,470 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
 <path d="M 350,370 L 218,370" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 350,540 L 290,540 L 290,450 L 218,450" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 350,562 L 232,562 L 232,450 L 218,450" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
 <path d="M 200,407.5 L 160,407.5" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 370,550 L 370,575 L 209,575 L 209,465.5" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 370,575 L 370,600 L 209,600 L 209,465.5" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <path d="M 560,110 L 700,110" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
 <path d="M 700,140 L 560,140" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <path d="M 560,290 L 700,290" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
@@ -35,12 +36,14 @@
 <path d="M 1110.0,330 L 1110.0,470 L 680,470 L 680,180 L 560,180" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
 <circle cx="680" cy="400" r="2.6" fill="#111111"/>
 <path d="M 680,400 L 560,400" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<text x="95" y="34" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Core</text>
+<text x="95" y="34" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Pipeline</text>
 <text x="455" y="34" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">L1 caches</text>
 <text x="785" y="34" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Bus</text>
 <text x="1110" y="34" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Main memory</text>
-<text x="95.0" y="307.5" font-size="12" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">riscv</text>
-<text x="95.0" y="324.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">rtl/riscv.sv</text>
+<text x="95.0" y="261.5" font-size="12" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">riscv</text>
+<text x="95.0" y="278.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">rtl/riscv.sv:</text>
+<text x="95.0" y="290.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">the pipeline</text>
+<text x="878" y="70" font-size="12" fill="#1f5fbf" text-anchor="end" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">core (rtl/core.sv)</text>
 <text x="455.0" y="119.5" font-size="12" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Instruction cache</text>
 <text x="455.0" y="136.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">icache.sv: ICACHE_WAYS-way (4),</text>
 <text x="455.0" y="148.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ICACHE_BYTES in LINE_BYTES lines;</text>
@@ -53,9 +56,9 @@
 <text x="455.0" y="360.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">else write-through, stores</text>
 <text x="455.0" y="372.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">queued in a WB_DEPTH-entry</text>
 <text x="455.0" y="384.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">write buffer</text>
-<text x="455.0" y="506.5" font-size="12" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Peripherals</text>
-<text x="455.0" y="523.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">soc_io.sv: uncached</text>
-<text x="455.0" y="535.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">(0x4000_0000: UART, timer, ...)</text>
+<text x="455.0" y="536.5" font-size="12" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Peripherals</text>
+<text x="455.0" y="553.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">soc_io.sv: uncached</text>
+<text x="455.0" y="565.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">(0x4000_0000: UART, timer, ...)</text>
 <text x="785.0" y="197.5" font-size="12" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Arbiter</text>
 <text x="785.0" y="214.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">mem_arbiter.sv: one</text>
 <text x="785.0" y="226.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">transaction at a time;</text>
@@ -77,14 +80,14 @@
 <text x="168" y="286" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DMemReadE, DMemWriteE</text>
 <text x="168" y="302" font-size="8" fill="#1f5fbf" text-anchor="start" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">gated by ~io_e: DMemAddrE[31:28] = 4</text>
 <text x="168" y="316" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DMemStall</text>
-<text x="326" y="495" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">addr, wdata</text>
-<text x="326" y="530" font-size="8" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">write</text>
+<text x="326" y="525" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">io_addr, io_wdata</text>
+<text x="326" y="560" font-size="8" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">io_take, io_write</text>
 <text x="215" y="373" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
 <text x="215" y="453" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
 <text x="320" y="366" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">cache_rd</text>
-<text x="320" y="552" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">io_rd</text>
+<text x="320" y="574" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">io_rd</text>
 <text x="164" y="403.5" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD_data</text>
-<text x="214" y="590" font-size="8" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">io_sel_q (registered)</text>
+<text x="214" y="614" font-size="8" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">io_sel_q (registered)</text>
 <text x="568" y="106" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">i_req: valid, addr</text>
 <text x="568" y="136" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">i_req_ready, i_resp_valid</text>
 <text x="568" y="286" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">d_req: valid, write, line,</text>
@@ -94,7 +97,7 @@
 <text x="878" y="194" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">inst, addr, wdata, be</text>
 <text x="878" y="236" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">m_req_ready, m_resp_valid</text>
 <text x="1104.0" y="462" font-size="9" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">m_resp_data: a read's line, a word per cycle, to both caches</text>
-<text x="30" y="612" font-size="9.5" fill="#444444" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">The core is unchanged: its memory ports can stall (IMemStall holds fetch; DMemStall freezes the pipeline), so the caches sit where single-cycle</text>
-<text x="30" y="627" font-size="9.5" fill="#444444" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RAM sits in the plain SoC (soc/soc.sv). A line write's words follow its request on wdata, one per cycle; a write has no response.</text>
-<text x="30" y="642" font-size="9.5" fill="#444444" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Sizes, ways and policy are parameters: make coremark-cache takes ICACHE, DCACHE, LINE, IWAYS, DWAYS, WBACK, WB and MEMLAT.</text>
+<text x="30" y="642" font-size="9.5" fill="#444444" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">The pipeline is unchanged: its memory ports can stall (IMemStall holds fetch; DMemStall freezes the pipeline), so the caches sit where single-cycle</text>
+<text x="30" y="657" font-size="9.5" fill="#444444" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RAM sits in the plain SoC (soc/soc.sv). A line write's words follow its request on wdata, one per cycle; a write has no response.</text>
+<text x="30" y="672" font-size="9.5" fill="#444444" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Sizes, ways and policy are parameters: make coremark-cache takes ICACHE, DCACHE, LINE, IWAYS, DWAYS, WBACK, WB and MEMLAT.</text>
 </svg>

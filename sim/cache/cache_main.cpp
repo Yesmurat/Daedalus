@@ -1,4 +1,4 @@
-// Randomized test of the cached memory system (cache/memsys.sv: both
+// Randomized test of the cached memory system (memsys.sv: both
 // caches, the arbiter and the latency-model memory), driven the way the
 // core drives it (rtl/riscv.sv's memory protocol) and checked against a
 // plain array model of memory:

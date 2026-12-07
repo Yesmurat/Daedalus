@@ -27,9 +27,9 @@ divide's, `lui`'s, `jal`'s or `jalr`'s (MEM forwards only ALU results).
 
 ![The cached memory system](memory.svg)
 
-The core's two memory ports can stall (`IMemStall`, `DMemStall`). Behind
-them, the SoC (`cache/cached_soc.sv`) has split L1 caches over one main
-memory:
+The pipeline's two memory ports can stall (`IMemStall`, `DMemStall`).
+Behind them are split L1 caches (`rtl/cache/`; `rtl/core.sv` is the
+pipeline with its caches), over one main memory:
 
 - **Instruction cache** (`icache.sv`): 4 KB of 16-byte lines, 4-way
   set-associative by default. A miss holds fetch while the line is read.
@@ -40,7 +40,7 @@ memory:
 - **Arbiter** (`mem_arbiter.sv`): one bus, one transaction at a time - data
   misses and write-backs first, then instruction fills, then write-through
   stores.
-- **Main memory** (`mainmem.sv`): a latency model, in simulation - the
+- **Main memory** (`sim/mainmem.sv`): a latency model, in simulation - the
   first word 10 cycles after the request by default, then one a cycle.
 - **Peripherals** (`0x4000_0000`) bypass the data cache.
 
@@ -56,7 +56,7 @@ never stall (`soc/soc.sv`): the core on its own. `make cache-test` and
 `make coremark-cache` use the caches, `make test` and `make coremark` the
 plain RAMs. CoreMark: 2.728 per MHz with the caches, 2.750 without
 ([performance.md](performance.md)). Sizes, policy and memory latency are
-parameters; the details are in [cache/README.md](../cache/README.md), and
+parameters; the details are in [rtl/cache/README.md](../rtl/cache/README.md), and
 the figure is drawn by `docs/memory.py`.
 
 ## Changes from the textbook

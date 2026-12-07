@@ -106,7 +106,7 @@ stall-test: sim tests
 	done; \
 	exit $$fail
 
-# riscv-tests on the core behind caches (cache/): instruction and data
+# riscv-tests on the core with its caches (rtl/core.sv): instruction and data
 # caches, a write buffer and a latency-model main memory - then the memory
 # system alone, under random traffic (sim/cache/cache_main.cpp). Each
 # configuration is <icache bytes>:<dcache bytes>:<line bytes>:<write-buffer
@@ -196,7 +196,7 @@ arch-test-check: sim arch-tests spike
 coremark:
 	@$(MAKE) --no-print-directory -C bench
 
-# The same on the SoC with caches (cache/cached_soc.sv): ICACHE, DCACHE,
+# The same on the SoC with caches (soc/cached_soc.sv): ICACHE, DCACHE,
 # LINE, WB and MEMLAT pass through (see bench/Makefile).
 coremark-cache:
 	@$(MAKE) --no-print-directory -C bench cached

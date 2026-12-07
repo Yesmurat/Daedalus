@@ -1,4 +1,4 @@
-// Unit test of the caches' replacement (cache/cache_lru.sv) against a C++
+// Unit test of the caches' replacement (rtl/cache/cache_lru.sv) against a C++
 // model of least-recently-used: random touches (a hit or a finished fill,
 // any set and way) and random valid bits, and every cycle the victim the
 // hardware names for a random set must be the model's - the lowest invalid

@@ -9,7 +9,9 @@ TOP       := riscv
 # ($readmemh/plusarg-loaded, combinational read) rather than hardware - on
 # a real chip they'd be replaced by SRAM macros, caches or an external bus.
 SIM_ONLY    := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/imem.sv $(RTL_DIR)/memory/dmem.sv
-RTL_SOURCES := $(filter-out $(SIM_ONLY),$(wildcard $(RTL_DIR)/*.sv $(RTL_DIR)/*/*.sv))
+# The caches and the core around them (rtl/core.sv) aren't part of riscv.sv
+NOT_RISCV   := $(RTL_DIR)/core.sv $(wildcard $(RTL_DIR)/cache/*.sv)
+RTL_SOURCES := $(filter-out $(SIM_ONLY) $(NOT_RISCV),$(wildcard $(RTL_DIR)/*.sv $(RTL_DIR)/*/*.sv))
 
 READ := read_verilog -sv $(RTL_SOURCES); hierarchy -check -top $(TOP)
 

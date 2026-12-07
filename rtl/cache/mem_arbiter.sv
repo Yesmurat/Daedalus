@@ -1,5 +1,5 @@
 // Shares the memory bus between the instruction and data caches (see
-// cache/README.md for the bus).
+// README.md for the bus).
 //
 // Priority: the data cache's line fills and line writes (a dirty line
 // written back before a fill), then instruction-cache fills, then the data
