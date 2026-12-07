@@ -1,26 +1,7 @@
-// Divider for div, divu, rem and remu: iterative, one quotient bit per
-// cycle, on the operands' magnitudes, with the signs put back at the end.
-//
-// A divide sits in EX while this runs: `busy` stalls everything behind it
-// and leaves bubbles going into MEM (see hazard.sv). The cycle it comes into
-// EX it starts, then takes STEPS cycles, then a last cycle in which it isn't
-// busy and moves on to MEM - with the result registered as it goes, for MEM
-// to pick up (see datapath.sv). 34 cycles in EX in all.
-//
-// `start` must only be high for a divide that's on the right path; if it
-// drops before the divide finishes (the divide was squashed), the divider
-// goes back to idle.
-//
-// Division by zero gives all ones for the quotient and the dividend for the
-// remainder, and the one overflow, -2^31 / -1, gives -2^31 remainder 0, as
-// the ISA has it - both fall out of the magnitude division, except that a
-// quotient by zero must not be negated.
-//
-// Formal builds with RISCV_FORMAL_ALTOPS compute riscv-formal's stand-in
-// functions instead (rs1 - rs2, XORed with a constant per instruction), and
-// take 3 steps instead of 32, so a divide can finish inside the proofs'
-// depth; the state machine is the same. The real arithmetic and latency are
-// checked by the test suites.
+// Divider: a quotient bit a cycle on the magnitudes, signs restored; 34
+// cycles in EX, stalling what's behind (busy); dropping start abandons it.
+// Gives the ISA's results for x / 0 and -2^31 / -1. With RISCV_FORMAL_ALTOPS,
+// riscv-formal's stand-in, in 3 steps.
 module divider (
 
     input  logic        clk,
@@ -58,8 +39,7 @@ module divider (
 
     assign busy = start && (state != DONE);
 
-    // One step: shift the next dividend bit into the partial remainder and
-    // subtract the divisor if it fits.
+    // One step: shift the next dividend bit in; subtract the divisor if it fits
     logic [32:0] shifted, diff;
 
     assign shifted = {rem, quo[31]};

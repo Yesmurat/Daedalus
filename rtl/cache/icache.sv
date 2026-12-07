@@ -1,21 +1,6 @@
-// Instruction cache: BYTES in lines of LINE_BYTES, WAYS-way set-associative
-// (1, 2 or 4; 1 is direct-mapped), least-recently-used replacement
-// (cache_lru.sv).
-//
-// It sits where the instruction memory was and keeps its timing: the core
-// gives the next fetch address (IMemAddr) a cycle ahead, and every way's
-// data, tag and valid arrays are read with it, synchronously, so they can
-// be SRAM. The next cycle compares each way's tag against that address, now
-// the core's PCF: a hit selects that way's instruction, a miss raises stall
-// (IMemStall) and fetches the line from memory into the victim way.
-//
-// While it stalls, the core keeps giving the same address - or a new one,
-// when a mispredict redirects fetch; a line fill already started still
-// completes, and the next lookup is then for the new address.
-//
-// The arrays are written by a fill while they're read; a read in the cycle
-// of a write sees the old contents, so a fill is followed by one cycle in
-// which nothing is decided (SETTLE) before the address is looked up again.
+// Instruction cache: WAYS-way (1, 2 or 4), LRU. Arrays read with IMemAddr,
+// tags compared against PCF; a miss stalls fetch and fills the victim way,
+// then waits a cycle (SETTLE), as a read during a write sees old data.
 module icache #(
 
     parameter int BYTES      = 4096,
@@ -58,8 +43,7 @@ module icache #(
     logic [TAGW-1:0] tag_ram  [WAYS][SETS];
     logic [SETS-1:0] valid    [WAYS];
 
-    // Lookup: every way read at the address the core gives, compared the
-    // next cycle
+    // Lookup: every way read at the address given, compared the next cycle
     logic [31:0]     a_q;
     logic [31:0]     data_q  [WAYS];
     logic [TAGW-1:0] tag_q   [WAYS];

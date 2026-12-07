@@ -1,36 +1,7 @@
-// Data cache: BYTES in lines of LINE_BYTES, WAYS-way set-associative (1,
-// 2 or 4; 1 is direct-mapped), least-recently-used replacement
-// (cache_lru.sv); write-back (WRITE_BACK, the default) or write-through
-// with a WB_DEPTH-entry write buffer.
-//
-// It sits where the data memory was and keeps its timing: the core gives
-// each access from EX (DMemReadE/DMemWriteE, DMemAddrE, ...), every way's
-// arrays are read with it, synchronously, and the next cycle - the access
-// now in MEM - compares each way's tag. A load that hits returns the word
-// from that way; one that misses raises stall (DMemStall, which freezes the
-// pipeline), fetches the line from memory into the victim way, and returns
-// the word once it's in. The victim is chosen when the miss is seen and
-// kept (way_q) until the fill is done. Stores depend on the policy:
-//
-//   - write-back: a store that hits writes the line and marks it dirty; one
-//     that misses fetches the line first, like a load, then writes it. A
-//     miss that evicts a dirty line first writes it back to memory, a line
-//     write, then fetches the new line.
-//   - write-through: a store goes into the write buffer, and into the line
-//     too if it's present (no allocation on a store miss); it stalls only if
-//     the buffer is full. The buffer drains to memory whenever the bus is
-//     free. A line fill goes ahead of buffered writes, unless one of them is
-//     to the line being filled: then it waits for the buffer to drain that
-//     far, so it reads what the program wrote.
-//
-// A store writes the line in its MEM cycle, while the next access reads
-// the arrays from EX - and a read in the cycle of a write sees the old
-// word. So the store is kept for a cycle (fwd_*) and merged into that next
-// access's data if it's to the same word. A line fill instead finishes
-// before any access is taken (DONE).
-//
-// The data array has one read port: during a write-back it reads out the
-// dirty line, a word a cycle ahead of the bus.
+// Data cache: WAYS-way (1, 2 or 4), LRU; write-back, or write-through with a
+// WB_DEPTH-entry write buffer (no allocation on a store miss). Arrays are
+// read from EX and tags compared in MEM; a miss stalls (DMemStall). A store
+// is kept a cycle (fwd_*), as the next access read the arrays before it.
 module dcache #(
 
     parameter int BYTES      = 4096,
@@ -54,8 +25,7 @@ module dcache #(
     output logic [31:0] rdata,  // RD_data
     output logic        stall,  // DMemStall
 
-    // memory bus: line reads; line writes (write-back) or word writes
-    // (write-through)
+    // memory bus: line reads; line writes (write-back), word writes (write-through)
     output logic        req_valid,
     input  logic        req_ready,
     output logic        req_write,
@@ -82,7 +52,6 @@ module dcache #(
     end
 
     // A store's value, copied to every byte lane its enables could pick
-    // (as dmem.sv does)
     logic [31:0] wrep;
 
     always_comb begin
@@ -102,8 +71,7 @@ module dcache #(
     typedef enum logic [2:0] { LOOKUP, MISS, FILL, DONE, WBACK, WBURST } state_t;
     state_t state;
 
-    // The access in MEM, and what the arrays held for it. Taken from EX
-    // only when not stalling.
+    // The access in MEM and what the arrays held for it (taken when not stalling)
     logic            m_read, m_write;
     logic [31:0]     m_addr, m_wdata;
     logic [3:0]      m_be;
@@ -115,14 +83,12 @@ module dcache #(
     logic [IDX-1:0]  m_idx;
     logic [WOFF-1:0] beat;
 
-    // The way a miss replaces: chosen in LOOKUP (victim), kept until the
-    // fill is done (way_q)
+    // The way a miss replaces: chosen in LOOKUP, kept until the fill is done
     logic [WW-1:0]   victim, way_q, vway;
 
     assign m_idx = m_addr[OFF+IDX-1:OFF];
 
-    // The data arrays' read: the access in EX, or during a write-back the
-    // next word of the dirty line (read from every way; way_q's is sent)
+    // The data arrays' read: the access in EX, or the dirty line's next word
     logic                rd_en;
     logic [IDX+WOFF-1:0] rd_word;
 
@@ -174,6 +140,7 @@ module dcache #(
     assign wb_full  = &wb_valid;
     assign wb_empty = ~|wb_valid;
 
+    // A fill waits for buffered writes to its line, to read what was written
     always_comb begin
         conflict = 1'b0;
         for (int i = 0; i < WB_DEPTH; i++)
@@ -261,8 +228,7 @@ module dcache #(
                                 ? fwd_data[8*i +: 8] : data_q[hit_way][8*i +: 8];
     end
 
-    // Replacement: a load or store that hits, or the line just filled,
-    // becomes the most recent
+    // Replacement: a hit, or the line just filled, becomes the most recent
     logic fill_done, swap;
     assign fill_done = state == FILL && resp_valid && beat == WOFF'(LINE_WORDS - 1);
     assign swap      = state == LOOKUP && (m_read || m_write) && hit;
@@ -280,7 +246,7 @@ module dcache #(
 
     );
 
-    // The way a store writes: the one it hit, or the one just filled for it
+    // A store writes the way it hit, or the one just filled for it
     logic [WW-1:0] st_way;
     assign st_way = state == LOOKUP ? hit_way : way_q;
 

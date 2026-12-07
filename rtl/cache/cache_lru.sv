@@ -1,13 +1,6 @@
-// Least-recently-used replacement for a WAYS-way cache (1, 2 or 4 ways).
-//
-// Each set keeps a rank per way, 0 the most recently used: the ranks are
-// always a permutation of 0..WAYS-1. Touching a way - a hit, or a fill
-// completing - makes it rank 0 and moves each way that was more recent one
-// rank older. The victim for a miss is an invalid way if the set has one
-// (the lowest-numbered), else the way ranked WAYS-1.
-//
-// With one way there's nothing to choose: the victim is way 0 and no state
-// is kept.
+// LRU replacement for a WAYS-way cache (1, 2 or 4). Each set ranks its ways,
+// 0 the most recent; a touch makes a way rank 0 and ages the more recent
+// ones. The victim is the lowest invalid way, else the one ranked WAYS-1.
 module cache_lru #(
 
     parameter int SETS = 64,

@@ -1,7 +1,5 @@
-// The L1 caches: an instruction cache and a data cache (with its write
-// buffer) on the pipeline's memory ports (riscv.sv), and the arbiter that
-// gives them one bus to main memory, which is outside the core (see
-// README.md for the bus).
+// The L1 caches on the pipeline's memory ports, and the arbiter giving them
+// one bus to main memory (see README.md).
 module l1 #(
 
     parameter int ICACHE_BYTES = 4096,

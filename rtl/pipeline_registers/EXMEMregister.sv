@@ -84,10 +84,8 @@ module EXMEMregister (
 
         end else if (en) begin
 
-            // While a redirect is under way (PCSrcM), the instruction in EX
-            // is on the wrong path: entering MEM it becomes a bubble - no
-            // register or memory write, and no redirect of its own. Likewise
-            // while a divide holds in EX: it isn't moving on yet.
+            // A wrong-path instruction (during a redirect), or one a divide
+            // holds in EX, enters MEM as a bubble
             if (redirect || bubble) begin
 
                 RegWriteM <= 1'b0;

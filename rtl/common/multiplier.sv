@@ -1,24 +1,7 @@
-// Multiplier for mul, mulh, mulhsu and mulhu: two pipeline stages, EX and
-// MEM. One multiply can start every cycle; its result comes out in MEM, the
-// cycle after its operands went in, alongside load data (see datapath.sv).
-// While the pipeline is frozen (hold), it holds too, so the multiply in MEM
-// keeps its partial products.
-//
-// EX splits the unsigned 32x32 product into four 16x16 partial products -
-// small, shallow multipliers - and works out the sign correction. MEM adds them up:
-//
-//   a * b (unsigned) = hh << 32 + (lh + hl) << 16 + ll
-//
-// Signed operands: read as signed, a is a - 2^32 when its top bit is set, so
-// the 64-bit product loses b << 32 (and a << 32 likewise for b, while the
-// 2^64 term drops out). Only the high word changes: mulh/mulhsu subtract b
-// and/or a from it.
-//
-// Formal builds with RISCV_FORMAL_ALTOPS compute riscv-formal's stand-in
-// functions instead (rs1 +/- rs2, XORed with a constant per instruction), so
-// its checks can prove the pipeline around the multiplier without having to
-// reason about multiplication; the real arithmetic is checked by the test
-// suites.
+// Multiplier (mul, mulh, mulhsu, mulhu) over EX and MEM: EX forms four 16x16
+// partial products and the sign correction (b and/or a off the high word),
+// MEM adds them. One a cycle; holds while the pipeline is frozen. With
+// RISCV_FORMAL_ALTOPS it computes riscv-formal's stand-in instead.
 module multiplier (
 
     input  logic        clk,

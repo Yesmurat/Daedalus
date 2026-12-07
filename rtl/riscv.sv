@@ -7,28 +7,17 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic [31:0] RD_instr,
     input  logic [31:0] RD_data,
 
-    // Interrupts, level-sensitive (mip.MSIP, MTIP, MEIP - see csr.sv), and
-    // the SoC's machine timer, which the time CSR reads. Interrupts are
-    // taken between instructions, in MEM, when enabled.
+    // Interrupts (level-sensitive) and the machine timer, for csr.sv
     input  logic        irq_software,
     input  logic        irq_timer,
     input  logic        irq_external,
     input  logic [63:0] mtime,
 
-    // Memory ports, addressed a cycle ahead for synchronous-read (block)
-    // RAMs - see datapath.sv - with a stall from each memory for when it
-    // can't answer in a cycle (a cache miss, slow memory):
-    //
-    // - Instruction port: every cycle the core gives IMemAddr, the PC it
-    //   will fetch next; RD_instr must be the instruction at PCF, unless
-    //   IMemStall is high, which holds fetch until it is.
-    // - Data port: every cycle the core gives the access in EX (DMemReadE,
-    //   DMemWriteE, DMemAddrE, DMemWDataE, DMemBEE). The memory takes it in a
-    //   cycle where DMemStall is low; RD_data in the next such cycle is the
-    //   answer. DMemStall high says the access in MEM isn't done: the whole
-    //   pipeline freezes, and the access in EX is held and not taken.
-    //
-    // Tie both stalls low for single-cycle memories.
+    // Memory ports, addressed a cycle ahead. Instruction: IMemAddr is the next
+    // PC; RD_instr is the instruction at PCF unless IMemStall, which holds
+    // fetch. Data: the access in EX (DMem*E) is taken in a cycle without
+    // DMemStall, and RD_data answers it in the next such cycle; DMemStall
+    // freezes the pipeline. Tie both stalls low for single-cycle memories.
     input  logic        IMemStall,
     input  logic        DMemStall,
     output logic [31:0] IMemAddr,
@@ -38,18 +27,15 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic [31:0] DMemWDataE,
     output logic [3:0]  DMemBEE,
 
-    // Stores as they retire through MEM, and the current fetch PC - for
-    // external observation, not needed to drive memory. MemWriteM and
-    // RegWriteW below are raised once per instruction, in the cycle it moves
-    // on: a data stall holds MEM and WB, and would otherwise repeat them.
+    // Observation only. MemWriteM and RegWriteW pulse once per instruction,
+    // though a data stall holds MEM and WB.
     output logic [31:0] PCF,
     output logic [31:0] ALUResultM,
     output logic [31:0] WriteDataM,
     output logic        MemWriteM,
     output logic [3:0]  byteEnable,
 
-    // Outputs for external retirement/commit tracing (e.g. a golden-model
-    // comparison harness) - not used by the core itself
+    // For retirement tracing (e.g. against Spike)
     output logic        RegWriteW,
     output logic [4:0]  RdW,
     output logic [31:0] ResultW,
@@ -112,8 +98,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [1:0] ForwardAD, ForwardBD;
     logic       RedirectM;
 
-    // The datapath's store and writeback strobes, before they're reported
-    // (see the ports above)
+    // The strobes before they're masked for reporting (see the ports above)
     logic       MemWriteMi, RegWriteWi;
     assign MemWriteM = MemWriteMi & ~DMemStall;
     assign RegWriteW = RegWriteWi & ~StallW;

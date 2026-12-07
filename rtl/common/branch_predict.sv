@@ -1,28 +1,7 @@
-// Branch prediction at fetch.
-//
-// Decodes the instruction coming out of the instruction memory in IF and
-// predicts whether it's taken. A predicted-taken instruction redirects
-// fetch to its target straight away, so when the prediction is right it
-// costs no cycles. EX checks the prediction (it travels with the
-// instruction), and a wrong one is redirected from MEM.
-//
-// - jal: always taken, and its target is PC + imm, so always right.
-// - jalr: not predicted - its target is in a register - so it's
-//   redirected from MEM.
-// - Conditional branches: a static rule - backward taken (most likely a
-//   loop), forward not - corrected per branch by a table of 2-bit
-//   saturating counters, indexed by the branch's address. A counter tracks
-//   whether its branch disagrees with the rule: predict the opposite once
-//   it's 2 or more. The table starts at zero, so cold branches follow the
-//   rule.
-//
-// The table is synchronous-read RAM, read with the address fetch
-// will be at next cycle (fetch_addr, as for the instruction memory), so the
-// counter arrives with the instruction. The counter read travels with the
-// branch to EX, which hands it back with the outcome (update_*); the write
-// lands a cycle later, from registers, keeping EX's late branch compare off
-// the RAM's inputs. Two copies of a branch in flight at once (a tight loop)
-// update from the same old value, losing a step - harmless for a predictor.
+// Branch prediction at fetch: jal is taken, jalr isn't predicted, and a
+// branch is taken if backward, not if forward, unless its 2-bit counter
+// disagrees. Counters are read a cycle ahead (fetch_addr) and written a
+// cycle after EX resolves the branch.
 module branch_predict #(
 
     parameter int ENTRIES = 128 // counters; a power of two
@@ -60,21 +39,16 @@ module branch_predict #(
     assign imm_b = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};
     assign imm_j = {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0};
 
-    // Both targets are added at once, straight from the instruction's bits,
-    // and the decode only picks one at the end. Decoding first would put it
-    // ahead of the adder, on fetch's longest path: instruction in, next fetch
-    // address out, within one cycle.
+    // Both targets are added at once and the decode picks one at the end, off
+    // fetch's longest path (instruction in, next fetch address out)
     assign target_b = pc + imm_b;
     assign target_j = pc + imm_j;
 
     // The counter table
     logic [1:0] table_mem [ENTRIES];
 
-    // Zero at the start of simulation. Synthesis drops it - flip-flops have
-    // no power-up value - and formal verification (riscv-formal) leaves it
-    // out, so the table starts with arbitrary contents there: what it
-    // predicts must never affect what the core computes. A reset leaves the
-    // table as it was, too.
+    // Zero in simulation only; synthesis and formal leave it arbitrary, as
+    // what the table predicts must never change what the core computes
 `ifndef RISCV_FORMAL
     initial
         for (int i = 0; i < ENTRIES; i++) table_mem[i] = 2'b00;
@@ -85,8 +59,7 @@ module branch_predict #(
     assign taken  = is_jal | (is_branch & (instr[31] ^ counter[1]));
     assign target = is_jal ? target_j : target_b;
 
-    // Update: count towards "disagree" when the outcome went against the
-    // static rule, towards "agree" when it didn't.
+    // Count towards "disagree" when the outcome went against the static rule
     logic          disagree;
     logic [1:0]    next_counter;
     logic          we_q;

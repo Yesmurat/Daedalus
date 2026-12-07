@@ -1,7 +1,5 @@
-// Startup: set up the stack, zero .bss, run main. .data needs no copying:
-// DMEM is preloaded with it, from the program's memory image (see
-// bench/link.ld) - but that also means a reset doesn't restore it, so
-// software mustn't count on writable initialized globals after a reset.
+// Startup: the stack, .bss zeroed, then main. .data is preloaded into DMEM
+// (bench/link.ld), so a reset doesn't restore it.
     .section .text.init
     .globl _start
 _start:

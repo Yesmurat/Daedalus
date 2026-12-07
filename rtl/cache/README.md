@@ -59,10 +59,10 @@ recent. The data cache picks the victim when it sees the miss and keeps it
     unless the buffer holds a write to that line - then the fill waits
     until it's written.
 
-Each module's header comment has the cycle-level detail: the cycle after a
-fill in which nothing is decided (an array read in the cycle of a write
-sees the old contents), and the store kept for a cycle to be forwarded to a
-load right behind it.
+Two cycle-level details: an array read in the cycle of a write sees the
+old contents, so a fill is followed by a cycle in which nothing is decided
+(`SETTLE`, `DONE`), and a store is kept for a cycle (`fwd_*`) to be
+forwarded to the access right behind it.
 
 ## The memory bus
 

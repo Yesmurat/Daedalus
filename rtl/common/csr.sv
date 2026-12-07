@@ -1,44 +1,15 @@
-// The machine-mode CSRs, and the trap logic, for the instruction in MEM -
-// where the core commits: everything older has retired, nothing younger
-// has changed anything that lasts (a store in EX is still cancellable).
+// Machine-mode CSRs and trap logic, for the instruction in MEM (the commit
+// point). It traps on an exception or a disallowed CSR access (mepc = its
+// PC; it becomes a bubble), lets a pending interrupt in after it (mepc = the
+// next PC; not after a CSR access or mret), returns (mret), or does its CSR
+// access. Traps and mret redirect fetch. Nothing changes while stall is high.
 //
-// The instruction in MEM either:
-//
-//   - traps, if it raised an exception on the way (illegal instruction,
-//     ecall, ebreak, a misaligned access or jump target) or is a CSR access
-//     this core doesn't allow (an unimplemented CSR, a write to a read-only
-//     one). It doesn't commit: mepc gets its PC, and it's replaced by a
-//     bubble on its way to WB;
-//   - is followed by an interrupt, if one is pending and enabled: it
-//     commits, then the trap is taken, mepc getting the PC it would have
-//     gone on to. Not after a CSR access or mret, whose effects on the
-//     interrupt enables the decision would miss - the next instruction
-//     takes it;
-//   - returns from a trap (mret), to mepc;
-//   - or reads and writes its CSR, if it's a CSR instruction.
-//
-// Any of the first three redirects fetch (redirect, target), squashing
-// everything younger, like a mispredict. Nothing changes while stall is
-// high (the data memory has frozen the pipeline): the decision is made
-// again, and acted on, in the cycle MEM moves on.
-//
-// CSRs (privileged spec 1.12, machine mode only):
-//
-//   mstatus    MIE, MPIE; MPP reads as M (no other mode)
-//   mstatush   zero
-//   misa       RV32IM, writes ignored
-//   mie, mip   MSI, MTI, MEI; mip follows the interrupt inputs
-//   mtvec      direct or vectored (interrupts to BASE + 4 x cause)
-//   mscratch, mepc, mcause, mtval
-//   mcycle, minstret (64-bit, and their h halves), and cycle, time,
-//   instret, read-only, for user code (Zicntr); time is the SoC's mtime
-//   mhpmcounter3-31, mhpmevent3-31: zero, writes ignored
-//   mvendorid, marchid, mimpid, mhartid, mconfigptr: zero
-//
-// Any other CSR is illegal - PMP's included: with no PMP entries, as in
-// Spike, its CSRs don't exist. mepc's two low bits are zero: there are no
-// 16-bit instructions. mtval gets the address of a misaligned access or
-// jump target, and zero for other exceptions.
+//   mstatus   MIE, MPIE; MPP reads M     mie, mip  MSI, MTI, MEI
+//   mtvec     direct or vectored         misa      RV32IM, read-only
+//   mscratch, mepc (low bits zero), mcause, mtval (bad address or target)
+//   mcycle, minstret (64-bit); cycle, time (= mtime), instret read-only
+//   zero: mstatush, mhpmcounter/mhpmevent3-31, mvendorid ... mconfigptr
+//   any other CSR, PMP's included, is illegal
 module csr (
 
     input  logic        clk,
@@ -170,8 +141,7 @@ module csr (
     end
 
     // ---------------------------------------------------------------
-    // Next state: what the instruction in MEM leaves, written in the cycle
-    // it moves on
+    // Next state, written in the cycle MEM moves on
     logic        mie_n, mpie_n, msie_n, mtie_n, meie_n, mtvec_mode_n;
     logic [29:0] mtvec_base_n, mepc_n;
     logic [31:0] mscratch_n, mcause_n, mtval_n;
@@ -219,8 +189,7 @@ module csr (
         end
     end
 
-    // A counter written by the instruction holds its new value; otherwise
-    // mcycle counts every cycle and minstret every instruction that commits.
+    // A counter write wins; else mcycle counts cycles, minstret commits
     logic cycle_written, instret_written;
 
     assign cycle_written   = csr_write && (addr == 12'hB00 || addr == 12'hB80);
@@ -267,10 +236,8 @@ module csr (
     end
 
 `ifdef RISCV_FORMAL
-    // A CSR instruction's write is reported as the value it wrote, before
-    // the CSR's read-only and WARL bits apply (riscv-formal's convention:
-    // what the CSR then holds shows in the next read); any other change -
-    // a trap's, mret's - as the CSR's new value.
+    // A CSR instruction's write is reported raw, before read-only and WARL
+    // bits apply (riscv-formal's convention); a trap's or mret's, as stored.
     function automatic logic [31:0] rvfi_w(input logic [11:0] a, input logic [31:0] next);
         if (csr_write && addr == a) rvfi_w = wval;
         else                        rvfi_w = next;

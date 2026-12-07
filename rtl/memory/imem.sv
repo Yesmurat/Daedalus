@@ -1,15 +1,6 @@
-// Instruction memory: synchronous read, like an SRAM macro.
-// The core addresses it a cycle ahead (riscv's IMemAddr), so rd is the
-// instruction at the PC the core holds in the cycle after `a` was given.
-//
-// Contents come from INIT_FILE when set (fixed at elaboration, as the
-// CoreMark SoC uses); otherwise, in simulation only, from the +IMEM=<path> plusarg
-// (falling back to "imem.hex" in the run directory).
-//
-// The default DEPTH=8192 (32KB) is for simulation: riscv-arch-test's
-// coverage tests run much larger (tests/env/arch_test_link.ld's IMEM budget
-// assumes this size - see tests/riscv-arch-test/README.md). Only the low
-// address bits are decoded.
+// Instruction memory: synchronous read, addressed a cycle ahead. Loaded from
+// INIT_FILE, or in simulation +IMEM=<path> (default imem.hex). 32 KB by
+// default, for the arch tests' larger programs; low address bits decode.
 module imem #(
 
     parameter int DEPTH     = 8192,

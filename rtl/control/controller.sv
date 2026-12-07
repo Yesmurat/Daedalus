@@ -1,11 +1,6 @@
-// Decodes the instruction in ID into the pipeline's control signals: the
-// main decoder (maindec.sv) by opcode, the ALU decoder (aludec.sv), and
-// here the M extension, the system instructions, and legality.
-//
-// Anything that isn't a legal RV32IM + Zicsr instruction of this machine-mode
-// core - an unknown opcode or function code, a 16-bit encoding, fence.i
-// (no Zifencei) - is IllegalD: every other control signal is cleared, so it
-// does nothing on its way to MEM, where it traps (csr.sv).
+// Decodes the instruction in ID: maindec.sv by opcode, aludec.sv, and here
+// the M extension, system instructions and legality. An illegal instruction
+// (IllegalD) has its other controls cleared and traps in MEM.
 module controller (
 
     input  logic [31:0] instr,
@@ -73,17 +68,12 @@ module controller (
 
     );
 
-    // M extension: R-type with funct7 = 0000001. Its results come out of the
-    // multiplier and divider in MEM, alongside load data, so it takes the
-    // loads' result source (01): written back from MEM's result, forwarded
-    // from WB, and an instruction using it straight away stalls a cycle (see
-    // hazard.sv). The ALU's result for it is computed and ignored.
+    // M extension (funct7 0000001): results come in MEM, so it takes the
+    // loads' result source (01) - forwarded from WB, a dependent stalls.
     assign MExt = (op == 7'b0110011) && (funct7 == 7'b0000001);
 
-    // System instructions (opcode 1110011). The CSR instructions read and
-    // write their CSR in MEM (csr.sv), so their result comes from MEM too
-    // (01, like loads); ImmSrc 101 packs the CSR address and the 5-bit
-    // immediate into ImmExt. wfi may be a no-op, and is.
+    // System: CSR accesses happen in MEM (result source 01); ImmSrc 101 packs
+    // the CSR address and zimm. wfi is a no-op.
     logic Wfi;
 
     assign SystemOp = op == 7'b1110011;

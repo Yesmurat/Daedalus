@@ -1,26 +1,7 @@
-// The SoC's memory-mapped peripherals (see soc.sv for the map): LEDs, a
-// UART transmitter, the clock rate, and the machine timer and interrupt
-// lines the core's CSRs see (mtime, mtimecmp, msip, an external interrupt).
-//
-// The data access is registered as it leaves EX, then decoded, so a
-// peripheral write takes effect a cycle after the store - in time for a
-// load straight after it to see it, so software can't tell - and a read's
-// data is ready in MEM, the cycle after EX, as the core expects. An access
-// is only registered when the core's memory takes it (take: not stalled),
-// so a stall can't repeat a write.
-//
-// Registers come in banks of four, at 0x4000_0000 + bank * 0x1_0000, so
-// that the SoC's DMEM - which every store also writes, decoding only its
-// low address bits - takes all of them in the same first 16 bytes.
-//
-//   bank 0  LEDS, UART, TIMER (mtime's low word), CLK_HZ
-//   bank 1  MTIME, MTIMEH, MTIMECMP, MTIMECMPH
-//   bank 2  MSIP, IRQ_EN
-//
-// mtime counts clock cycles. The timer interrupt is mtime >= mtimecmp,
-// which starts at its maximum (no interrupt until software sets it); the
-// software interrupt is MSIP bit 0; the external interrupt is the UART
-// being ready to send, when IRQ_EN bit 0 enables it.
+// The SoC's peripherals (map in soc.sv), in banks of four registers 64 KB
+// apart so their stores alias into DMEM's first 16 bytes. The access is
+// registered out of EX when taken. Interrupts: mtime >= mtimecmp (reset to
+// all ones), MSIP, and the UART being ready (if IRQ_EN).
 module soc_io #(
 
     parameter int CLK_HZ   = 12_000_000,
@@ -132,8 +113,7 @@ module soc_io #(
     assign irq_software = msip;
     assign irq_external = uart_irq_en & ~uart_busy;
 
-    // Reads, picked in MEM from the registered access. A store just ahead of
-    // the load has taken effect by then (its write is in the load's EX cycle).
+    // Reads, from the registered access; a store just ahead has landed by then
     always_comb begin
 
         case ({bank_q, io_reg_q})

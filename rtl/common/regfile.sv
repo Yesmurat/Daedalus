@@ -1,13 +1,5 @@
-// Register file: 31 registers of flip-flops (x0 isn't stored), two read
-// ports read combinationally in ID, one write port written from WB.
-//
-// Not reset: x1-x31 power up undefined, which RISC-V allows. x0 reads as
-// zero.
-//
-// The write lands at the end of the cycle, so a read in ID of the register
-// WB is writing now gets the value being written (write-first bypass). x0
-// wins over that: an instruction writing x0 (e.g. `j`/`ret`) is common, and
-// a read of x0 (e.g. any `li`) must still see zero.
+// Register file: x1-x31 in flip-flops, not reset (RISC-V allows it), read
+// in ID with a write-first bypass from WB; x0 reads zero, even while written.
 module regfile (
 
     input  logic        clk,

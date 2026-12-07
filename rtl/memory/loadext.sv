@@ -1,5 +1,4 @@
-// Place this module in the MEM stage, connecting its input RD_data
-// to Data Memory's RD_data output
+// Load extension, in MEM: the loaded byte or halfword, sign- or zero-extended
 module loadext (
 
     input  logic [2:0]  LoadTypeM, // which is funct3M propagated from funct3D from the control unit

@@ -17,14 +17,8 @@ module IFIDregister (
 
 );
 
-    // clr is FlushD | (global reset), FlushD being a taken branch/jump's
-    // redirect (see hazard.sv). A flush only has to stop the instruction in
-    // ID from doing anything, so it clears validD alone and the datapath
-    // fields keep loading as normal - IDEXregister squashes the control
-    // signals of an invalid instruction on its way into EX. Clearing every
-    // field instead puts a large fan-out on the redirect path.
-    //
-    // Synchronous, like every register in the core.
+    // A flush (clr: FlushD or reset) clears validD alone, keeping its fan-out
+    // small; IDEXregister squashes an invalid instruction's controls.
     always_ff @(posedge clk) begin
 
         if (en) begin

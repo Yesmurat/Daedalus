@@ -1,33 +1,11 @@
-// A minimal SoC around the core: instruction and data memory (single-cycle
-// synchronous RAM, loaded with the program) and a few memory-mapped
-// peripherals. It's what CoreMark runs on (bench/), in simulation.
+// A minimal SoC: the pipeline with single-cycle IMEM and DMEM, and the
+// peripherals (soc_io.sv). CoreMark runs on it, in simulation.
 //
-// Memory map (only the address bits needed to tell these apart decode):
-//
-//   0x8000_0000  IMEM, IMEM_DEPTH words - code; the reset vector. Only
-//                fetched: the data bus can't read it, so constant data
-//                lives in DMEM (see bench/link.ld).
-//   0x8001_0000  DMEM, DMEM_DEPTH words - .rodata/.data/.bss and the stack.
-//                Its first 4 words also take every peripheral store (see
-//                the dmem below), so software leaves them unused.
-//   0x4000_0000  LEDS     R/W  leds output (low LED_BITS bits)
-//   0x4000_0004  UART     W: send the low byte (dropped while busy)
-//                         R: bit 0 = transmitter busy
-//   0x4000_0008  TIMER    R    clock cycles since reset (mtime's low word)
-//   0x4000_000C  CLK_HZ   R    the clock frequency, so firmware can time
-//                              itself without hard-coding it
-//   0x4001_0000  MTIME, MTIMEH        R/W  the machine timer: clock cycles
-//   0x4001_0008  MTIMECMP, MTIMECMPH  R/W  timer interrupt when mtime >= this
-//   0x4002_0000  MSIP     R/W  bit 0: software interrupt
-//   0x4002_0004  IRQ_EN   R/W  bit 0: external interrupt when the UART is
-//                              ready to send
-//
-// (soc_io.sv has the peripherals; their banks are 64 KB apart so DMEM's
-// first 4 words are all their stores alias to.)
-//
-// A load from either returns its data in MEM, the cycle after EX, as the
-// core expects (see riscv.sv): DMEM because it reads synchronously, the
-// peripherals because their access is registered on the way (see below).
+//   0x8000_0000  IMEM: code, the reset vector; not readable as data
+//   0x8001_0000  DMEM: data and stack; peripheral stores also hit its first 16 bytes
+//   0x4000_0000  LEDS, UART (W: send a byte; R: busy), TIMER (mtime low), CLK_HZ
+//   0x4001_0000  MTIME, MTIMEH, MTIMECMP, MTIMECMPH
+//   0x4002_0000  MSIP, IRQ_EN (external interrupt: the UART is ready)
 module soc #(
 
     parameter int CLK_HZ     = 12_000_000,
@@ -103,11 +81,8 @@ module soc #(
 
     );
 
-    // Every store writes DMEM, peripheral ones included. The address comes
-    // from the ALU and its top bits settle last, so gating the write enable
-    // on "is this a peripheral?" would set the clock rate. A peripheral store
-    // also lands in DMEM's first words (only the low address bits index it),
-    // which bench/link.ld leaves unused for that reason.
+    // Every store writes DMEM, peripheral ones too: gating the write on the
+    // address's late top bits would set the clock rate
     dmem #(.DEPTH(DMEM_DEPTH), .INIT_FILE(DMEM_INIT)) dm (
 
         .clk        ( clk        ),
@@ -121,8 +96,7 @@ module soc #(
     );
 
     // ----------------------------------------------------------------
-    // Peripherals (soc_io.sv), their accesses registered out of EX like
-    // DMEM's. Single-cycle memory: every access is taken.
+    // Peripherals (soc_io.sv); single-cycle memory, so every access is taken
     logic        io_sel_q;
     logic [31:0] io_rd;
 

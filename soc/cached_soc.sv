@@ -1,10 +1,6 @@
-// The SoC with caches: the core with its L1 caches (rtl/core.sv), the same
-// peripherals as soc.sv, and a latency-model main memory (sim/mainmem.sv)
-// on the caches' bus. Simulation only, for the main memory; it's what
-// CoreMark runs on (bench/, `make coremark-cache`).
-//
-// The memory map is soc.sv's. Peripheral accesses (0x4000_0000) bypass the
-// data cache and go straight to the peripherals, uncached (core.sv).
+// The SoC with caches: the core (rtl/core.sv), soc.sv's peripherals and
+// memory map, and a latency-model main memory (sim/mainmem.sv). Simulation
+// only; CoreMark runs on it (make coremark-cache).
 module cached_soc #(
 
     parameter int CLK_HZ       = 12_000_000,

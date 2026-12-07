@@ -69,19 +69,10 @@ module IDEXregister (
 
 );
 
-    // clr is FlushE | (global reset). A bubble only needs the control
-    // signals with an architectural or hazard effect cleared - register
-    // writes, memory writes, jumps/branches, and ResultSrc (whose bit 0
-    // drives the hazard unit's load-use stall). Everything else in a bubble
-    // is ignored downstream, so it loads unconditionally rather than adding
-    // to the flush's fan-out. The same control signals are squashed for an
-    // instruction IFIDregister has marked invalid (flushed in ID). DivE is
-    // one of them: it starts the divider and stalls the pipeline.
-    //
-    // While a divide runs (en low), everything holds, the divide included -
-    // the hold wins over a flush.
-    //
-    // Synchronous, like every register in the core.
+    // A bubble (clr: FlushE or reset), or an instruction flushed in ID, clears
+    // only the controls with an effect - writes, jumps, branches, ResultSrc,
+    // DivE; the rest loads anyway, off the flush's fan-out. While a divide
+    // runs (en low) everything holds, beating a flush.
     always_ff @(posedge clk) begin
 
         if (!en) begin

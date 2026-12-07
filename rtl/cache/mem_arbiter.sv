@@ -1,15 +1,7 @@
-// Shares the memory bus between the instruction and data caches (see
-// README.md for the bus).
-//
-// Priority: the data cache's line fills and line writes (a dirty line
-// written back before a fill), then instruction-cache fills, then the data
-// cache's buffered word writes. A data miss stalls the whole pipeline, an
-// instruction fill only fetch, and a buffered write nothing until the
-// buffer fills up. The core is in order, so nobody starves: an instruction
-// fill waiting on writes stops new stores from being fetched.
-//
-// The memory takes one request at a time; a read's response beats go back
-// to whichever cache asked for it.
+// Shares the memory bus (see README.md) between the caches, one request at a
+// time: data fills and line writes, then instruction fills, then buffered
+// word writes. Nothing starves: the core is in order. Read data goes back to
+// the cache that asked.
 module mem_arbiter (
 
     input  logic        clk,

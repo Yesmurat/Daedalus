@@ -46,12 +46,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic        irq_external,
     input  logic [63:0] mtime,
 
-    // Memory ports, addressed a cycle ahead so both memories can be
-    // synchronous-read RAM (SRAM, or a cache's arrays): the instruction
-    // memory gets the PC IF will hold next cycle, and the data memory is read
-    // and written from EX, so load data is ready in MEM. A store writes from
-    // EX safely: the only thing that can still cancel it there is a redirect
-    // from MEM (RedirectM), decided from flops: a mispredict, a trap or mret.
+    // Memory ports, a cycle ahead: the next PC, and the access in EX. A store
+    // from EX is safe: only RedirectM, from flops, can still cancel it.
     output logic [31:0] IMemAddr,
     output logic [31:0] DMemAddrE,
     output logic        DMemWriteE,
@@ -123,9 +119,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
 );
 
-    // Which byte lanes a store writes: funct3 gives the width (sb/sh/sw),
-    // the address's low bits the lane. Zero for anything that isn't a store
-    // width (the write enable is what actually gates the write).
+    // A store's byte lanes, from its width (funct3) and address
     function automatic logic [3:0] store_byte_enable(input logic [2:0] funct3,
                                                      input logic [1:0] byte_addr);
         case (funct3)
@@ -136,15 +130,9 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         endcase
     endfunction
 
-    // Forwarding. The hazard unit picks each operand's source a cycle early,
-    // from the instruction in ID (see hazard.sv): 10 = MEM, 01 = WB. For WB
-    // that's the instruction in MEM now, and its ResultSrcM says which of
-    // WB's two results it will have: MEM's own (ResultSrc 01: load data, a
-    // multiply, divide or CSR read) or the rest, merged in MEM (ExecResult).
-    // The choice goes into ID/EX one-hot - register file, MEM's ALU result,
-    // WB's ExecResult, WB's MemResult - so EX picks an operand with one
-    // AND-OR level straight from registers, with WB's result mux off EX's
-    // critical path.
+    // Forwarding, one-hot: register file, MEM's ALU result, or WB's two
+    // results (MemResult or ExecResult, told apart by ResultSrcM), so EX picks
+    // an operand from registers with one AND-OR level.
     function automatic logic [3:0] fwd_onehot(input logic [1:0] sel,
                                               input logic [1:0] result_src_m);
         logic from_wb_mem;
@@ -165,10 +153,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [1:0]  ResultSrcM;
     logic [31:0] ExecResultW, MemResultW;
 
-    // PC mux. Fetch goes on to PC+4, or to the target of a branch or jump
-    // predicted taken in IF (see branch_predict.sv) - unless a mispredicted
-    // branch, a jalr, a trap or mret in MEM redirects it (RedirectM), which takes priority:
-    // everything behind that instruction is on the wrong path.
+    // PC mux: PC+4 or a predicted-taken target, unless RedirectM overrides
     logic [31:0] PCPlus4F, PCTargetE, PCTargetM, PCF_new;
     logic        predTakenF;
     logic [31:0] predTargetF, PCNextF;
@@ -214,9 +199,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    // Instruction memory address: what the PC register below will hold
-    // after this edge, so a synchronous-read memory has the instruction at
-    // PCF ready on RD_instr throughout the cycle PCF holds it.
+    // What PCF will hold next, so a synchronous read is ready when it does
     assign IMemAddr = clr ? RESET_VECTOR : (StallF ? PCF : PCF_new);
 
     // Instruction Fetch (IF) stage
@@ -385,24 +368,15 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    // Redirect from MEM: a branch whose prediction was wrong - to its target
-    // if it's taken after all, to PC+4 if not - or a jalr, which isn't
-    // predicted. jal never needs one: IF always predicts it, correctly.
-    // (Selecting the redirect target here, after the branch compare, places
-    // and routes faster than registering the select and picking it in MEM.)
+    // Redirect from MEM: a mispredicted branch (to its target or PC+4) or a
+    // jalr. The target is picked here, after the compare: it routes faster.
     logic        PCSrcE, PCSrcM;
     logic [31:0] RedirectE;
     assign PCSrcE    = (BranchE & (branchTakenE ^ predTakenE)) | (JumpE & jumpRegE);
     assign RedirectE = (BranchE & ~branchTakenE) ? PCPlus4E : PCTargetE;
 
-    // Exceptions found in EX: a load or store to a misaligned address, which
-    // then doesn't access memory, or a jump or branch to one - which traps
-    // only if taken, so that's decided in MEM, from TakenM. ID's (illegal
-    // instruction, ecall, ebreak) come first; they never access memory or
-    // jump. All are taken in MEM (csr.sv).
-    //
-    // Only the addresses' two low bits matter, so they're added on their
-    // own, off the ALU's and target adder's long paths.
+    // Misaligned accesses (no memory access) and jump targets (a trap only if
+    // taken, decided in MEM). Only the low two bits matter, added on their own.
     logic       TakenE, misalignedE, targetMisE, ExcOutE;
     logic [1:0] addr_lo, target_lo;
     logic [3:0] ExcCauseOutE;
@@ -473,9 +447,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    // M extension: rs1 and rs2 after forwarding go to the multiplier (two
-    // stages, EX and MEM) and the divider (iterative, holding the divide in
-    // EX while it runs). Both deliver their result in MEM - see below.
+    // M extension: both units take the forwarded operands; results come in MEM
     logic [31:0] MulResultM, DivResult;
 
     multiplier mul (
@@ -503,9 +475,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    // Data memory access from EX (see the port list). A store in EX is
-    // squashed while a redirect is under way, exactly as EXMEMregister
-    // squashes it on entry to MEM, and nothing writes during reset.
+    // The access in EX; no write during a redirect (as EXMEMregister) or reset
     assign DMemAddrE  = SrcAE_input1 + ImmExtE;
     assign DMemWriteE = MemWriteE & ~misalignedE & ~RedirectM & ~clr;
     assign DMemReadE  = MemReadE & ~misalignedE & ~RedirectM & ~clr;
@@ -596,16 +566,11 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    // The result MEM produces (ResultSrc 01): load data, or the multiplier's
-    // or divider's result. Picked here, before MEM/WB, rather than as another
-    // input to WB's result mux, which starts the forwarding path.
+    // MEM's own result (ResultSrc 01): load data, multiply, divide, CSR read
     logic [31:0] MemResultM;
     assign MemResultM = CsrM ? CsrResultM : MulM ? MulResultM : DivM ? DivResult : load_data;
 
-    // Every other result (ResultSrc 00, 10, 11): the ALU's, PC+4 (jal, jalr)
-    // or the immediate (lui). Merged here too, from MEM's registers, so WB
-    // has just two results to choose from - and EX's forwarding takes either
-    // straight from MEM/WB (see forward() above).
+    // Every other result (ALU, PC+4, lui), merged here: WB picks from two
     logic [31:0] ExecResultM;
     assign ExecResultM = ResultSrcM[1] ? (ResultSrcM[0] ? ImmExtM : PCPlus4M) : ALUResultM;
 
@@ -678,9 +643,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    // A trap or mret goes ahead of a mispredict's redirect (the instruction
-    // in MEM can be a misaligned taken branch, or one followed by an
-    // interrupt).
+    // A trap or mret beats a mispredict (a misaligned taken branch traps)
     assign RedirectM       = PCSrcM | csrRedirectM;
     assign RedirectTargetM = csrRedirectM ? csrTargetM : PCTargetM;
 
@@ -722,15 +685,9 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
 `ifdef RISCV_FORMAL
     // ----------------------------------------------------------------
-    // RVFI: a record per instruction, built up as it goes down the pipeline
-    // and reported as it leaves WB. It reports what the core actually did -
-    // the operand values after forwarding, the next PC as the core worked
-    // it out - and riscv-formal checks that against the ISA spec, and each
-    // instruction against the next (see formal/). The record's valid bit
-    // follows the pipeline's own squashes: an instruction flushed in ID
-    // (validD), turned into a bubble entering EX (FlushE: a load-use stall
-    // or a redirect), or squashed in EX by a redirect from MEM never
-    // retires.
+    // RVFI: a record per instruction, built down the pipeline and reported as
+    // it leaves WB - what the core actually did, which riscv-formal checks.
+    // Squashed instructions never retire.
 
     // Which bytes a load reads, as store_byte_enable does for stores.
     function automatic logic [3:0] load_byte_mask(input logic [2:0] funct3,
@@ -764,9 +721,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         endcase
     end
 
-    // A divide's operands are read the cycle it comes into EX (the divider
-    // takes them then); by the time it leaves, the forwarding paths it took
-    // them from have moved on. So hold them from that first cycle.
+    // A divide's operands, held from its first cycle in EX (when it takes them)
     logic        stallE_q;
     logic [31:0] rs1_held, rs2_held, rvfi_rs1_E, rvfi_rs2_E;
 
@@ -843,9 +798,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         // Retirement order
         if (clr)             rvfi_order <= 64'd0;
         else if (rvfi_valid) rvfi_order <= rvfi_order + 64'd1;
-        // The first instruction of a trap handler (rvfi_intr) is the one
-        // retiring after an instruction that trapped or was followed by an
-        // interrupt.
+        // rvfi_intr: the first instruction retiring after a trap or interrupt
         if (clr)             rvfi_intr <= 1'b0;
         else if (rvfi_valid) rvfi_intr <= rvfi_trap | rvfi_intr_next;
 

@@ -11,8 +11,7 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic [3:0]  byteEnable,
     output logic [31:0] PCF,
 
-    // Outputs for external retirement/commit tracing (e.g. a golden-model
-    // comparison harness) - not used by the core itself
+    // For retirement tracing (e.g. against Spike)
     output logic        RegWriteW,
     output logic [4:0]  RdW,
     output logic [31:0] ResultW,
@@ -27,10 +26,8 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic        DMemWriteE, DMemReadE;
     logic [3:0]  DMemBEE;
 
-    // The memories here always answer in a cycle, but can pretend not to:
-    // +ISTALL=<percent> and +DSTALL=<percent> raise each memory's stall at
-    // random (per +verilator+seed), to test the core's handling of slow
-    // memory (see riscv.sv for the protocol). Default 0: no stalls.
+    // +ISTALL=/+DSTALL=<percent> make the memories stall at random, to test
+    // the core with slow memory (default 0)
     int unsigned istall_pct = 0, dstall_pct = 0;
     logic        IMemStall, DMemStall;
     logic [31:0] dmem_rd, io_rd;
@@ -100,9 +97,7 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    // The SoC's peripherals: a store to one also writes a DMEM word, as in
-    // the SoC (dmem decodes only its low address bits), which the test
-    // programs don't use.
+    // The peripherals; their stores also write DMEM's low words, as in the SoC
     /* verilator lint_off PINCONNECTEMPTY */
     soc_io io (
 

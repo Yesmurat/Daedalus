@@ -17,8 +17,7 @@ module maindec (
 
     always_comb begin
 
-        // Defaults - every signal is inactive unless the case below says
-        // otherwise, so each opcode only has to state what it actually needs.
+        // Defaults: inactive; each opcode sets what it needs
         RegWriteD  = 1'b0;
         ImmSrcD    = 3'b000;
         ALUSrcD    = 1'b0;
@@ -89,8 +88,7 @@ module maindec (
                 ALUSrcD    = 1'b1;
                 ResultSrcD = 2'b11;
                 jumpRegD   = 1'b1;
-                // SrcAsrcD left at its default: lui has no rs1/PC operand,
-                // so its value has never mattered here.
+                // SrcAsrcD left at its default: lui has no rs1 operand
 
             end
 

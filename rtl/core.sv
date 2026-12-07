@@ -1,11 +1,6 @@
-// The core: the pipeline (riscv.sv) with its L1 caches (cache/l1.sv), and
-// the uncached path to the peripherals.
-//
-// Outside it are main memory, on the bus the two caches share (m_*, see
-// cache/README.md), and the peripherals (soc/soc_io.sv), which take the
-// data access in EX themselves (io_*) and answer a load in MEM. Accesses to
-// 0x4000_0000 and up to 0x4FFF_FFFF are the peripherals': they bypass the
-// data cache.
+// The core: the pipeline (riscv.sv), its L1 caches (cache/l1.sv), and the
+// uncached path to the peripherals (0x4xxx_xxxx), which take the access in
+// EX themselves (io_*). Main memory is on the caches' bus (m_*).
 module core #(
 
     parameter [31:0] RESET_VECTOR = 32'h80000000,
@@ -34,8 +29,7 @@ module core #(
     input  logic        m_resp_valid,
     input  logic [31:0] m_resp_data,
 
-    // the peripherals: the data access in EX, taken when io_take is high,
-    // and for the access in MEM whether it was theirs and their answer
+    // the peripherals: the access in EX (taken when io_take), and their answer
     output logic        io_take,
     output logic        io_write,
     output logic [31:0] io_addr,
@@ -136,8 +130,7 @@ module core #(
 
     );
 
-    // The peripherals see every access; they take it when the pipeline
-    // moves on, as a cache would
+    // The peripherals take the access when the pipeline moves on
     assign io_take  = ~DMemStall;
     assign io_write = DMemWriteE;
     assign io_addr  = DMemAddrE;
