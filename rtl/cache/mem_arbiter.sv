@@ -1,7 +1,9 @@
-// Shares the memory bus (see README.md) between the caches, one request at a
-// time: data fills and line writes, then instruction fills, then buffered
-// word writes. Nothing starves: the core is in order. Read data goes back to
-// the cache that asked.
+/*
+ * Shares the memory bus (see README.md) between the caches, one request at a
+ * time: data fills and line writes, then instruction fills, then buffered
+ * word writes. Nothing starves: the core is in order. Read data goes back to
+ * the cache that asked.
+ */
 module mem_arbiter (
 
     input  logic        clk,

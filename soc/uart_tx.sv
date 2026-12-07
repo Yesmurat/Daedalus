@@ -1,6 +1,8 @@
-// UART transmitter, 8N1: one start bit, 8 data bits LSB first, one stop
-// bit. Pulse `start` for a cycle with `data` while `busy` is low to send a
-// byte; a start while busy is ignored. `tx` idles high.
+/*
+ * UART transmitter, 8N1: one start bit, 8 data bits LSB first, one stop
+ * bit. Pulse `start` for a cycle with `data` while `busy` is low to send a
+ * byte; a start while busy is ignored. `tx` idles high.
+ */
 module uart_tx #(
 
     parameter int CLKS_PER_BIT = 104 // clock frequency / baud rate

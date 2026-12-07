@@ -1,6 +1,8 @@
-// Instruction memory: synchronous read, addressed a cycle ahead. Loaded from
-// INIT_FILE, or in simulation +IMEM=<path> (default imem.hex). 32 KB by
-// default, for the arch tests' larger programs; low address bits decode.
+/*
+ * Instruction memory: synchronous read, addressed a cycle ahead. Loaded from
+ * INIT_FILE, or in simulation +IMEM=<path> (default imem.hex). 32 KB by
+ * default, for the arch tests' larger programs; low address bits decode.
+ */
 module imem #(
 
     parameter int DEPTH     = 8192,

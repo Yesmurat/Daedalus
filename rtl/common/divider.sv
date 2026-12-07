@@ -1,7 +1,9 @@
-// Divider: a quotient bit a cycle on the magnitudes, signs restored; 34
-// cycles in EX, stalling what's behind (busy); dropping start abandons it.
-// Gives the ISA's results for x / 0 and -2^31 / -1. With RISCV_FORMAL_ALTOPS,
-// riscv-formal's stand-in, in 3 steps.
+/*
+ * Divider: a quotient bit a cycle on the magnitudes, signs restored; 34
+ * cycles in EX, stalling what's behind (busy); dropping start abandons it.
+ * Gives the ISA's results for x / 0 and -2^31 / -1. With RISCV_FORMAL_ALTOPS,
+ * riscv-formal's stand-in, in 3 steps.
+ */
 module divider (
 
     input  logic        clk,

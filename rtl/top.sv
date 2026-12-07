@@ -1,5 +1,7 @@
-// Test top: the core with instruction and data memories, and the SoC's
-// peripherals (soc/soc_io.sv) for the timer and interrupts. Simulation only.
+/*
+ * Test top: the core with instruction and data memories, and the SoC's
+ * peripherals (soc/soc_io.sv) for the timer and interrupts. Simulation only.
+ */
 
 module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 

@@ -1,7 +1,9 @@
-// Branch prediction at fetch: jal is taken, jalr isn't predicted, and a
-// branch is taken if backward, not if forward, unless its 2-bit counter
-// disagrees. Counters are read a cycle ahead (fetch_addr) and written a
-// cycle after EX resolves the branch.
+/*
+ * Branch prediction at fetch: jal is taken, jalr isn't predicted, and a
+ * branch is taken if backward, not if forward, unless its 2-bit counter
+ * disagrees. Counters are read a cycle ahead (fetch_addr) and written a
+ * cycle after EX resolves the branch.
+ */
 module branch_predict #(
 
     parameter int ENTRIES = 128 // counters; a power of two

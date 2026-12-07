@@ -1,6 +1,8 @@
-// Instruction cache: WAYS-way (1, 2 or 4), LRU. Arrays read with IMemAddr,
-// tags compared against PCF; a miss stalls fetch and fills the victim way,
-// then waits a cycle (SETTLE), as a read during a write sees old data.
+/*
+ * Instruction cache: WAYS-way (1, 2 or 4), LRU. Arrays read with IMemAddr,
+ * tags compared against PCF; a miss stalls fetch and fills the victim way,
+ * then waits a cycle (SETTLE), as a read during a write sees old data.
+ */
 module icache #(
 
     parameter int BYTES      = 4096,

@@ -1,6 +1,8 @@
-// Decodes the instruction in ID: maindec.sv by opcode, aludec.sv, and here
-// the M extension, system instructions and legality. An illegal instruction
-// (IllegalD) has its other controls cleared and traps in MEM.
+/*
+ * Decodes the instruction in ID: maindec.sv by opcode, aludec.sv, and here
+ * the M extension, system instructions and legality. An illegal instruction
+ * (IllegalD) has its other controls cleared and traps in MEM.
+ */
 module controller (
 
     input  logic [31:0] instr,
