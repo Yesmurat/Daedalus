@@ -15,7 +15,7 @@ RVMODEL_HALT just stores to a fixed address (like tests/env/riscv_test.h's
 SIGNATURE_ADDR convention) that sim/sim_main.cpp watches for in arch-test
 mode to know the run is done and dump the [begin_signature, end_signature)
 region it's been shadowing from the data-memory write bus. HALT_ADDR sits
-at the very top of DMEM's window (tests/env/arch_test_link.ld), as far as
+at the very top of the data window (tests/env/arch_test_link.ld), as far as
 possible from where the signature region grows from the bottom, so a large
 test's data can't collide with it.
 */

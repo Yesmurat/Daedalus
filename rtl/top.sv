@@ -1,6 +1,7 @@
 /*
-Test top: the core with instruction and data memories, and the SoC's
-peripherals (soc/soc_io.sv) for the timer and interrupts. Simulation only.
+Test top: the core with one RAM for instructions and data (64 KB at
+0x8000_0000), and the SoC's peripherals (soc/soc_io.sv, 0x4xxx_xxxx) for
+the timer and interrupts. Simulation only.
 */
 
 module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
@@ -32,8 +33,8 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // the core with slow memory (default 0)
     int unsigned istall_pct = 0, dstall_pct = 0;
     logic        IMemStall, DMemStall;
-    logic [31:0] dmem_rd, io_rd;
-    logic        io_sel_q;
+    logic [31:0] ram_rd, io_rd;
+    logic        io_e, io_sel_q;
     logic [63:0] mtime;
     logic        irq_timer, irq_software, irq_external;
 
@@ -79,27 +80,23 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    imem im (
+    // The access in EX is a peripheral's: RAM doesn't take it
+    assign io_e = DMemAddrE[31:28] == 4'h4;
 
-        .clk ( clk      ),
-        .a   ( IMemAddr ),
-        .rd  ( RD_instr )
+    ram #(.DEPTH(16384)) mem (
 
-    );
-
-    dmem dm (
-
-        .clk        ( clk        ),
-        .en         ( ~DMemStall ), // an access is only taken when not stalling
-        .we         ( DMemWriteE ),
-        .byteEnable ( DMemBEE    ),
-        .a          ( DMemAddrE  ),
-        .wd         ( DMemWDataE ),
-        .rd         ( dmem_rd    )
+        .clk        ( clk                 ),
+        .ia         ( IMemAddr            ),
+        .ird        ( RD_instr            ),
+        .en         ( ~DMemStall          ), // an access is only taken when not stalling
+        .we         ( DMemWriteE & ~io_e  ),
+        .byteEnable ( DMemBEE             ),
+        .a          ( DMemAddrE           ),
+        .wd         ( DMemWDataE          ),
+        .rd         ( ram_rd              )
 
     );
 
-    // The peripherals; their stores also write DMEM's low words, as in the SoC
     /* verilator lint_off PINCONNECTEMPTY */
     soc_io io (
 
@@ -121,6 +118,6 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     );
     /* verilator lint_on PINCONNECTEMPTY */
 
-    assign RD_data = io_sel_q ? io_rd : dmem_rd;
+    assign RD_data = io_sel_q ? io_rd : ram_rd;
 
 endmodule

@@ -17,7 +17,7 @@ RTL_INCDIRS := $(sort $(dir $(RTL_SOURCES)))
 # netlist is machine-generated, so -Wall's style warnings would be noise.
 SYNTH_BUILD_DIR := obj_dir_synth
 NETLIST         := ../synth/build/riscv_netlist.v
-NETLIST_SOURCES := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/imem.sv $(RTL_DIR)/memory/dmem.sv \
+NETLIST_SOURCES := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/ram.sv \
                    netlist_wrapper.sv $(NETLIST) $(SOC_IO)
 # Extra Verilator flags for the netlist build (asic/Makefile's gate-level
 # test passes some for its standard-cell netlist).

@@ -1,7 +1,7 @@
 /*
 Startup: traps to the kernel's handler (direct mode), the stack, .bss
 zeroed, then main. Interrupts stay off (mstatus.MIE = 0 from reset) until
-the first task starts. .data is preloaded into DMEM (link.ld).
+the first task starts. .data is preloaded into RAM (link.ld).
 */
 	.section .text.init
 	.globl _start

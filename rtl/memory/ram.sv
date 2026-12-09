@@ -1,21 +1,31 @@
 /*
-Data memory: synchronous read, per-byte writes, accessed from EX. Loaded
-from INIT_FILE, or +DMEM=<path> in simulation (default dmem.hex). Only the
-low address bits decode: the arch tests' DMEM wraps to word 0 (elf2hex.py).
+Main memory for the single-cycle systems (rtl/top.sv, soc/soc.sv): one
+array, two ports - instructions (read) and data (read, per-byte write) -
+both synchronous, addressed a cycle ahead. One address map: a store is
+seen by later loads and fetches at its address. Only the low address bits
+decode. Loaded from INIT_FILE, or in simulation +MEM=<path>: a hex file of
+words from the base, with @ directives (scripts/elf2hex.py). Simulation
+model; not synthesized.
 */
-module dmem #(
+module ram #(
 
-    parameter int DEPTH     = 4096,
+    parameter int DEPTH     = 16384, // words
     parameter     INIT_FILE = ""
 
 ) (
 
     input  logic        clk,
+
+    // instructions
+    input  logic [31:0] ia,
+    output logic [31:0] ird,
+
+    // data
     input  logic        en,         // 0 = ignore this cycle's access (the core is stalled)
     input  logic        we,
     input  logic [3:0]  byteEnable,
     input  logic [31:0] a,
-    input  logic [31:0] wd,
+    input  logic [31:0] wd,         // store data, in its low bits (see the datapath)
     output logic [31:0] rd
 
 );
@@ -30,8 +40,8 @@ module dmem #(
 `ifndef SYNTHESIS
         else begin
             string memfile;
-            memfile = "dmem.hex";
-            void'($value$plusargs("DMEM=%s", memfile));
+            memfile = "mem.hex";
+            void'($value$plusargs("MEM=%s", memfile));
             $readmemh(memfile, RAM);
         end
 `endif
@@ -52,15 +62,17 @@ module dmem #(
 
     always_ff @(posedge clk) begin
 
+        ird <= RAM[ia[AWIDTH+1:2]];
+
         if (en) begin
 
             for (int i = 0; i < 4; i++)
                 if (we && byteEnable[i]) RAM[a[AWIDTH+1:2]][8*i +: 8] <= wdata[8*i +: 8];
 
-            rd <= RAM[a[AWIDTH+1:2]]; // word-aligned
+            rd <= RAM[a[AWIDTH+1:2]];
 
         end
 
     end
 
-endmodule // Data memory
+endmodule // ram

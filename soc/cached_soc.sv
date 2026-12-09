@@ -16,10 +16,8 @@ module cached_soc #(
     parameter int ICACHE_WAYS  = 4,
     parameter int DCACHE_WAYS  = 2,
     parameter int MEM_LATENCY  = 10,  // +MEMLAT=<cycles> overrides it
-    parameter int IMEM_DEPTH   = 8192,
-    parameter int DMEM_DEPTH   = 4096,
-    parameter     IMEM_INIT    = "",
-    parameter     DMEM_INIT    = ""
+    parameter int MEM_DEPTH    = 32768, // main memory, words: 128 KB
+    parameter     MEM_INIT     = ""
 
 ) (
 
@@ -88,12 +86,10 @@ module cached_soc #(
 
     mainmem #(
 
-        .IDEPTH     ( IMEM_DEPTH     ),
-        .DDEPTH     ( DMEM_DEPTH     ),
+        .DEPTH      ( MEM_DEPTH      ),
         .LINE_WORDS ( LINE_BYTES / 4 ),
         .LATENCY    ( MEM_LATENCY    ),
-        .IINIT      ( IMEM_INIT      ),
-        .DINIT      ( DMEM_INIT      )
+        .INIT       ( MEM_INIT       )
 
     ) mm (
 

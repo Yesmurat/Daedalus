@@ -52,7 +52,7 @@ $(SPIKE_BIN):
 define run_riscv_tests
 	@fail=0; \
 	for t in $(TESTS); do \
-	  $(1) +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex || fail=1; \
+	  $(1) +TESTNAME=$$t +MEM=tests/build/$$t.hex || fail=1; \
 	done; \
 	exit $$fail
 endef
@@ -74,7 +74,7 @@ rand-test: tests
 	  pass=0; \
 	  for t in $(TESTS); do \
 	    if out=$$(sim/obj_dir_rand/Vtop +verilator+rand+reset+2 +verilator+seed+$$s \
-	              +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex 2>&1); then \
+	              +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
 	    else \
 	      fail=1; echo "seed $$s: $$out"; \
@@ -96,7 +96,7 @@ stall-test: sim tests
 	  pass=0; \
 	  for t in $(TESTS); do \
 	    if out=$$(sim/obj_dir/Vtop +verilator+seed+$$s +ISTALL=$(STALL_PCT) +DSTALL=$(STALL_PCT) +MAX_CYCLES=5000000 \
-	              +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex 2>&1); then \
+	              +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
 	    else \
 	      fail=1; echo "seed $$s: $$out"; \
@@ -130,7 +130,7 @@ cache-test: tests
 	  pass=0; \
 	  for t in $(TESTS); do \
 	    if out=$$(sim/obj_dir_cache_$$1_$$2_$$3_$$4_$$7_$$8_$$9/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 +MAX_CYCLES=5000000 \
-	              +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex 2>&1); then \
+	              +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
 	    else \
 	      fail=1; echo "$$c: $$out"; \
@@ -164,7 +164,7 @@ spike-check: sim tests spike
 	@fail=0; \
 	for t in $(SPIKE_TESTS); do \
 	  SIM_TRACE=tests/build/$$t.trace.log \
-	    sim/obj_dir/Vtop +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex >/dev/null; \
+	    sim/obj_dir/Vtop +TESTNAME=$$t +MEM=tests/build/$$t.hex >/dev/null; \
 	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/spike_diff.py tests/build/$$t.elf tests/build/$$t.trace.log 2>&1) || fail=1; \
 	  printf "%-12s %s\n" $$t "$$result"; \
 	done; \
@@ -184,7 +184,7 @@ arch-test-check: sim arch-tests spike
 	  sig_start=$$(riscv64-unknown-elf-nm $$elf | awk '$$3=="begin_signature"{print $$1}'); \
 	  sig_end=$$(riscv64-unknown-elf-nm $$elf | awk '$$3=="end_signature"{print $$1}'); \
 	  SIM_SIG=tests/build-arch/$$t.sig.log \
-	    sim/obj_dir/Vtop +TESTNAME=$$t +IMEM=tests/build-arch/$$t.imem.hex +DMEM=tests/build-arch/$$t.dmem.hex \
+	    sim/obj_dir/Vtop +TESTNAME=$$t +MEM=tests/build-arch/$$t.hex \
 	    +SIG_START=$$sig_start +SIG_END=$$sig_end >/dev/null; \
 	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/arch_test_diff.py $$elf tests/build-arch/$$t.sig.log 2>&1) || fail=1; \
 	  printf "%-12s %s\n" $$t "$$result"; \

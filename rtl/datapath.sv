@@ -714,7 +714,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     assign rvfi_pc_wdata_E = (JumpE | (BranchE & branchTakenE)) ? PCTargetE : PCPlus4E;
 
     always_comb begin
-        case (funct3E[1:0]) // the store data in every lane it can land in, as dmem.sv writes it
+        case (funct3E[1:0]) // the store data in every lane it can land in, as memory writes it
             2'b00:   rvfi_mem_wdata_E = {4{WriteDataE[7:0]}};
             2'b01:   rvfi_mem_wdata_E = {2{WriteDataE[15:0]}};
             default: rvfi_mem_wdata_E = WriteDataE;

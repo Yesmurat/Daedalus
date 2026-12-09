@@ -1,7 +1,7 @@
 /*
 Verilator testbench: a program on the SoC (soc/soc.sv or cached_soc.sv,
 configured by bench/Makefile), wrapped in bench_top.sv for its cycle
-counters. The program is loaded at run time: +IMEM=<hex> +DMEM=<hex>.
+counters. The program is loaded at run time: +MEM=<hex>.
 
 Holds reset for a few cycles, then plays the host on the UART: decodes the
 TX line (8N1) and prints what arrives. Stops at the first line starting
@@ -74,13 +74,9 @@ int main(int argc, char** argv) {
 	VerilatedContext contextp;
 	contextp.commandArgs(argc, argv);
 
-	for (const char* mem : {"+IMEM=", "+DMEM="}) {
-
-		if (std::string(contextp.commandArgsPlusMatch(mem + 1)).size() <= strlen(mem)) {
-			std::printf("FAIL: no program: give %s<hex file> (see bench/Makefile)\n", mem);
-			return 1;
-		}
-
+	if (std::string(contextp.commandArgsPlusMatch("MEM=")).size() <= strlen("+MEM=")) {
+		std::printf("FAIL: no program: give +MEM=<hex file> (see bench/Makefile)\n");
+		return 1;
 	}
 
 	double max_seconds = 60;

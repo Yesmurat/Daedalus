@@ -2,7 +2,7 @@
 Startup for picolibc programs: the stack, tp at the thread-local block
 (picolibc's errno), .bss zeroed (the block's zeroed part with it), then
 main, and exit with its result (picolibc flushes stdout, then _exit
-reports it, see runtime.c). .data is preloaded into DMEM (link.ld).
+reports it, see runtime.c). .data is preloaded into RAM (link.ld).
 */
 	.section .text.init
 	.globl _start

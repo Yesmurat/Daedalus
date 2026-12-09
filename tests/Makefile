@@ -26,16 +26,15 @@ ARCH_TEST_M_DIR   := riscv-arch-test/riscv-test-suite/rv32i_m/M/src
 ARCH_TEST_ENV_DIR := riscv-arch-test/riscv-test-suite/env
 ARCH_BUILD_DIR    := build-arch
 ARCH_LDSCRIPT     := $(ENV_DIR)/arch_test_link.ld
-ARCH_DMEM_ORIGIN  := 80008000 # must match arch_test_link.ld's DMEM origin
 
 ARCH_TESTS := $(basename $(notdir $(wildcard $(ARCH_TEST_SRC_DIR)/*.S $(ARCH_TEST_M_DIR)/*.S)))
 
 .PHONY: all clean arch-tests
 .SECONDARY: # keep intermediate .elf files around for objdump inspection
 
-all: $(foreach t,$(TESTS),$(BUILD_DIR)/$(t).imem.hex $(BUILD_DIR)/$(t).dmem.hex)
+all: $(foreach t,$(TESTS),$(BUILD_DIR)/$(t).hex)
 
-arch-tests: $(foreach t,$(ARCH_TESTS),$(ARCH_BUILD_DIR)/$(t).imem.hex $(ARCH_BUILD_DIR)/$(t).dmem.hex)
+arch-tests: $(foreach t,$(ARCH_TESTS),$(ARCH_BUILD_DIR)/$(t).hex)
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -78,19 +77,13 @@ $(ARCH_BUILD_DIR)/%.elf: $(ARCH_TEST_M_DIR)/%.S $(ENV_DIR)/model_test.h $(ARCH_L
 	$(CC) $(ARCH) -DXLEN=32 -DTEST_CASE_1 -nostdlib -nostartfiles -I$(ENV_DIR) -I$(ARCH_TEST_ENV_DIR) \
 		-T$(ARCH_LDSCRIPT) -o $@ $<
 
-# elf2hex.py produces both hex files from one .elf in a single invocation;
-# the dmem rule just piggybacks on the imem rule's recipe.
-$(BUILD_DIR)/%.imem.hex: $(BUILD_DIR)/%.elf
-	python3 ../scripts/elf2hex.py $< $(BUILD_DIR)/$*.imem.hex $(BUILD_DIR)/$*.dmem.hex
+# The memory image (scripts/elf2hex.py): code and data, at their addresses
+# in the one RAM (rtl/memory/ram.sv).
+$(BUILD_DIR)/%.hex: $(BUILD_DIR)/%.elf
+	python3 ../scripts/elf2hex.py $< $@
 
-$(BUILD_DIR)/%.dmem.hex: $(BUILD_DIR)/%.imem.hex
-	@:
-
-$(ARCH_BUILD_DIR)/%.imem.hex: $(ARCH_BUILD_DIR)/%.elf
-	python3 ../scripts/elf2hex.py $< $(ARCH_BUILD_DIR)/$*.imem.hex $(ARCH_BUILD_DIR)/$*.dmem.hex $(ARCH_DMEM_ORIGIN)
-
-$(ARCH_BUILD_DIR)/%.dmem.hex: $(ARCH_BUILD_DIR)/%.imem.hex
-	@:
+$(ARCH_BUILD_DIR)/%.hex: $(ARCH_BUILD_DIR)/%.elf
+	python3 ../scripts/elf2hex.py $< $@
 
 clean:
 	rm -rf $(BUILD_DIR) $(ARCH_BUILD_DIR)

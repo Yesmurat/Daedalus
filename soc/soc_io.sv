@@ -1,6 +1,6 @@
 /*
 The SoC's peripherals (map in soc.sv), in banks of four registers 64 KB
-apart so their stores alias into DMEM's first 16 bytes. The access is
+apart. The access is
 registered out of EX when taken. Interrupts: mtime >= mtimecmp (reset to
 all ones), MSIP, and the UART being ready (if IRQ_EN).
 */

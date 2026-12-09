@@ -71,7 +71,7 @@ test: $(NETLIST)
 		|| { tail -n 20 $(BUILD)/gls_build.log; exit 1; }
 	@cd $(ROOT) && fail=0; \
 	for t in $$($(MAKE) --no-print-directory -s print-tests); do \
-	  sim/obj_dir_asic/Vtop +TESTNAME=$$t +IMEM=tests/build/$$t.imem.hex +DMEM=tests/build/$$t.dmem.hex || fail=1; \
+	  sim/obj_dir_asic/Vtop +TESTNAME=$$t +MEM=tests/build/$$t.hex || fail=1; \
 	done; exit $$fail
 
 image:

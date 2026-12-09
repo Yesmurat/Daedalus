@@ -1,86 +1,65 @@
 #!/usr/bin/env python3
-"""Split a linked RV32I test ELF into $readmemh hex files for imem/dmem.
+"""Turn a linked RV32 ELF into a $readmemh memory image.
 
-Usage: elf2hex.py <elf> <imem.hex> <dmem.hex> [dmem_origin_hex]
+Usage: elf2hex.py <elf> <hex> [base_hex]
 
-.text goes to imem.hex starting at word 0. .data/.sdata/.tdata go to dmem.hex
-prefixed with an `@<word-addr>` directive matching DMEM's origin - default
-0x80002000, tests/env/link.ld's - so $readmemh drops them at the right
-offset in the dmem RAM array. Pass dmem_origin_hex (e.g. 80008000) to
-override for a different linker script, such as
-tests/env/arch_test_link.ld's, which moves DMEM out from under IMEM's
-larger budget.
+Writes every loadable segment's bytes as 32-bit words, each run of them
+after an `@<word index>` directive counted from the memory's base - default
+0x80000000, where RAM starts in every system (rtl/memory/ram.sv,
+sim/mainmem.sv) - so $readmemh puts code, constants and data at their
+addresses in the one memory. .bss isn't written: the startup code zeroes it.
 """
 import struct
-import subprocess
 import sys
-import tempfile
-import os
 
-OBJCOPY             = "riscv64-unknown-elf-objcopy"
-DEFAULT_DMEM_ORIGIN = 0x80002000  # must match tests/env/link.ld
-DMEM_DEPTH_WORDS    = 4096        # must match rtl/memory/dmem.sv's DEPTH default
+DEFAULT_BASE = 0x80000000
+PT_LOAD      = 1
 
-def dmem_word_base(dmem_origin):
+def segments(elf):
+
 	"""
-	rtl/memory/dmem.sv only decodes the low bits of whatever address
-	it's given - a word index into its RAM array is dmem_origin modulo the
-	memory's own byte size, not dmem_origin itself. With dmem_origin far
-	above the array's size, skipping the modulo would silently place the
-	hex file's data at the wrong RAM index.
+	The loadable segments' (address, bytes), from the program headers.
 	"""
-	return (dmem_origin % (DMEM_DEPTH_WORDS * 4)) // 4
 
-def extract_section(elf, *sections):
+	data = open(elf, "rb").read()
 
-	with tempfile.NamedTemporaryFile(delete=False) as tmp:
-		tmp_path = tmp.name
+	if data[:4] != b"\x7fELF" or data[4] != 1 or data[5] != 1:
+		sys.exit(f"{elf}: not a 32-bit little-endian ELF")
 
-	try:
+	phoff, = struct.unpack_from("<I", data, 28)
+	phentsize, phnum = struct.unpack_from("<HH", data, 42)
+	out = []
 
-		cmd = [OBJCOPY, "-O", "binary"]
-		cmd += [f"--only-section={s}" for s in sections]
-		cmd += [elf, tmp_path]
+	for i in range(phnum):
+		p_type, p_offset, _, p_paddr, p_filesz = struct.unpack_from("<IIIII", data, phoff + i * phentsize)
 
-		result = subprocess.run(cmd, capture_output=True, text=True)
+		if p_type == PT_LOAD and p_filesz:
+			out.append((p_paddr, data[p_offset:p_offset + p_filesz]))
 
-		if result.returncode != 0:
-			return b""
-
-		with open(tmp_path, "rb") as f:
-			return f.read()
-
-	finally:
-		os.unlink(tmp_path)
-
-def to_hex_lines(data):
-
-	if len(data) % 4:
-		data = data + b"\x00" * (4 - len(data) % 4)
-
-	return [f"{struct.unpack_from('<I', data, i)[0]:08x}" for i in range(0, len(data), 4)]
+	return sorted(out)
 
 def main():
 
-	if len(sys.argv) not in (4, 5):
-		print(f"usage: {sys.argv[0]} <elf> <imem.hex> <dmem.hex> [dmem_origin_hex]", file=sys.stderr)
+	if len(sys.argv) not in (3, 4):
+		print(f"usage: {sys.argv[0]} <elf> <hex> [base_hex]", file=sys.stderr)
 
 		return 1
 
-	elf, imem_hex, dmem_hex = sys.argv[1:4]
-	dmem_origin             = int(sys.argv[4], 16) if len(sys.argv) == 5 else DEFAULT_DMEM_ORIGIN
+	elf, hex_path = sys.argv[1:3]
+	base          = int(sys.argv[3], 16) if len(sys.argv) == 4 else DEFAULT_BASE
+	lines         = []
 
-	text = extract_section(elf, ".text")
-	data = extract_section(elf, ".data", ".sdata", ".tdata")
+	for addr, payload in segments(elf):
 
-	with open(imem_hex, "w") as f:
-		lines = to_hex_lines(text)
-		f.write("\n".join(lines) + ("\n" if lines else ""))
+		if addr < base or addr % 4:
+			sys.exit(f"{elf}: a segment at {addr:#x}, below the base {base:#x} or not word-aligned")
 
-	with open(dmem_hex, "w") as f:
-		f.write(f"@{dmem_word_base(dmem_origin):x}\n")
-		lines = to_hex_lines(data)
-		f.write("\n".join(lines) + ("\n" if lines else ""))
+		payload += b"\x00" * (-len(payload) % 4)
+		lines.append(f"@{(addr - base) // 4:x}")
+		lines += [f"{w:08x}" for w, in struct.iter_unpack("<I", payload)]
+
+	with open(hex_path, "w") as f:
+		f.write("\n".join(lines) + "\n")
 
 	return 0
 

@@ -39,7 +39,7 @@ def build(size, line, wb, wback, iways, dways):
 
 	return sim
 
-CM_ARGS = ["+IMEM=build/coremark.imem.hex", "+DMEM=build/coremark.dmem.hex"]
+CM_ARGS = ["+MEM=build/coremark.hex"]
 
 def run(sim, args):
 
@@ -71,7 +71,7 @@ def main():
 	if a.ways:
 		a.iways = a.dways = a.ways
 
-	subprocess.run(["make", "-s", "-C", BENCH, "build/sim/Vbench_top", "build/coremark.imem.hex"], check=True)
+	subprocess.run(["make", "-s", "-C", BENCH, "build/sim/Vbench_top", "build/coremark.hex"], check=True)
 
 	with ThreadPoolExecutor(a.jobs) as pool:
 		wback = 0 if a.write_through else 1

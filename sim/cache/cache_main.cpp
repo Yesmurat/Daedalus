@@ -117,7 +117,10 @@ static void present(Vmemsys& top, const Access& x) {
 
 }
 
-static void write_hex(const std::string& path, const std::vector<uint32_t>& mem) {
+// The memory image: each region's words after an @ directive, counted in
+// words from RAM's base (as scripts/elf2hex.py writes them)
+static void write_hex(const std::string& path, const std::vector<uint32_t>& imem,
+	const std::vector<uint32_t>& dmem) {
 
 	FILE* f = std::fopen(path.c_str(), "w");
 
@@ -126,7 +129,14 @@ static void write_hex(const std::string& path, const std::vector<uint32_t>& mem)
 		std::exit(2);
 	}
 
-	for (uint32_t w : mem)
+	std::fprintf(f, "@0\n"); // instructions at the base
+
+	for (uint32_t w : imem)
+		std::fprintf(f, "%08x\n", w);
+
+	std::fprintf(f, "@%x\n", (DBASE - IBASE) / 4);
+
+	for (uint32_t w : dmem)
 		std::fprintf(f, "%08x\n", w);
 
 	std::fclose(f);
@@ -152,7 +162,7 @@ int main(int argc, char** argv) {
 
 	rng.seed(seed);
 
-	// Random memory contents, given to the model through its files
+	// Random memory contents, given to the model through its image
 	std::vector<uint32_t> imem(IWORDS), dmem(DWORDS);
 
 	for (auto& w : imem)
@@ -161,14 +171,11 @@ int main(int argc, char** argv) {
 	for (auto& w : dmem)
 		w = rng();
 
-	std::string ifile = "cache_imem_" + std::to_string(seed) + ".hex";
-	std::string dfile = "cache_dmem_" + std::to_string(seed) + ".hex";
-	write_hex(ifile, imem);
-	write_hex(dfile, dmem);
+	std::string file = "cache_mem_" + std::to_string(seed) + ".hex";
+	write_hex(file, imem, dmem);
 
 	std::vector<std::string> args(argv, argv + argc);
-	args.push_back("+IMEM=" + ifile);
-	args.push_back("+DMEM=" + dfile);
+	args.push_back("+MEM=" + file);
 	args.push_back("+verilator+seed+" + std::to_string(seed));
 	std::vector<const char*> cargs;
 
@@ -301,8 +308,7 @@ int main(int argc, char** argv) {
 
 	}
 
-	std::remove(ifile.c_str());
-	std::remove(dfile.c_str());
+	std::remove(file.c_str());
 	std::printf("PASS: %llu fetches, %llu loads, %llu stores checked\n",
 		(unsigned long long)fetches, (unsigned long long)loads, (unsigned long long)stores);
 	return 0;

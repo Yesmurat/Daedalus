@@ -28,7 +28,7 @@ STAMP := $(CORE)/.generated
 
 # The pipeline's sources (riscv.sv), minus the simulation top and memories,
 # and the caches and the core around them (rtl/core.sv).
-RTL := $(filter-out %/rtl/top.sv %/memory/imem.sv %/memory/dmem.sv %/rtl/core.sv \
+RTL := $(filter-out %/rtl/top.sv %/memory/ram.sv %/rtl/core.sv \
          $(abspath $(wildcard $(ROOT)/rtl/cache/*.sv)),\
        $(abspath $(wildcard $(ROOT)/rtl/*.sv $(ROOT)/rtl/*/*.sv)))
 

@@ -15,10 +15,9 @@ module cache_top #(
     parameter int    DCACHE_WAYS  = 2,
     parameter int    MEM_LATENCY  = 10, // +MEMLAT=<cycles> overrides it
 
-    // Main memory: the uncached test top's sizes (rtl/memory/imem.sv,
-    // dmem.sv), for the same programs
-    parameter int    IMEM_DEPTH   = 8192,
-    parameter int    DMEM_DEPTH   = 4096
+    // Main memory: the uncached test top's size (rtl/top.sv), for the same
+    // programs
+    parameter int    MEM_DEPTH    = 16384
 
 ) (
 
@@ -94,8 +93,7 @@ module cache_top #(
 
     mainmem #(
 
-        .IDEPTH     ( IMEM_DEPTH     ),
-        .DDEPTH     ( DMEM_DEPTH     ),
+        .DEPTH      ( MEM_DEPTH      ),
         .LINE_WORDS ( LINE_BYTES / 4 ),
         .LATENCY    ( MEM_LATENCY    )
 

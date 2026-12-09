@@ -1,9 +1,9 @@
 /*
-A minimal SoC: the pipeline with single-cycle IMEM and DMEM, and the
-peripherals (soc_io.sv). CoreMark runs on it, in simulation.
+A minimal SoC: the pipeline with one single-cycle RAM for instructions
+and data, and the peripherals (soc_io.sv). The benchmarks run on it, in
+simulation.
 
-	0x8000_0000  IMEM: code, the reset vector; not readable as data
-	0x8001_0000  DMEM: data and stack; peripheral stores also hit its first 16 bytes
+	0x8000_0000  RAM: code, the reset vector, data, stack (MEM_DEPTH words)
 	0x4000_0000  LEDS, UART (W: send a byte; R: busy), TIMER (mtime low), CLK_HZ
 	0x4001_0000  MTIME, MTIMEH, MTIMECMP, MTIMECMPH
 	0x4002_0000  MSIP, IRQ_EN (external interrupt: the UART is ready)
@@ -12,10 +12,8 @@ module soc #(
 
     parameter int CLK_HZ     = 12_000_000,
     parameter int BAUD       = 115_200,
-    parameter int IMEM_DEPTH = 1024,
-    parameter int DMEM_DEPTH = 1024,
-    parameter     IMEM_INIT  = "",  // memory images (hex) to preload; the
-    parameter     DMEM_INIT  = "",  // testbench supplies them (imem/dmem.sv)
+    parameter int MEM_DEPTH  = 32768, // words: 128 KB
+    parameter     MEM_INIT   = "",    // a memory image (hex) to preload; else +MEM (ram.sv)
     parameter int LED_BITS   = 7
 
 ) (
@@ -72,28 +70,23 @@ module soc #(
     );
 
     // ----------------------------------------------------------------
-    // Memories
-    logic [31:0] dmem_rd;
+    // Memory: RAM doesn't take a peripheral's store
+    logic [31:0] ram_rd;
+    logic        io_e;
 
-    imem #(.DEPTH(IMEM_DEPTH), .INIT_FILE(IMEM_INIT)) im (
+    assign io_e = DMemAddrE[31:28] == 4'h4;
 
-        .clk ( clk      ),
-        .a   ( IMemAddr ),
-        .rd  ( RD_instr )
+    ram #(.DEPTH(MEM_DEPTH), .INIT_FILE(MEM_INIT)) mem (
 
-    );
-
-    // Every store writes DMEM, peripheral ones too: gating the write on the
-    // address's late top bits would set the clock rate
-    dmem #(.DEPTH(DMEM_DEPTH), .INIT_FILE(DMEM_INIT)) dm (
-
-        .clk        ( clk        ),
-        .en         ( 1'b1       ),
-        .we         ( DMemWriteE ),
-        .byteEnable ( DMemBEE    ),
-        .a          ( DMemAddrE  ),
-        .wd         ( DMemWDataE ),
-        .rd         ( dmem_rd    )
+        .clk        ( clk                ),
+        .ia         ( IMemAddr           ),
+        .ird        ( RD_instr           ),
+        .en         ( 1'b1               ),
+        .we         ( DMemWriteE & ~io_e ),
+        .byteEnable ( DMemBEE            ),
+        .a          ( DMemAddrE          ),
+        .wd         ( DMemWDataE         ),
+        .rd         ( ram_rd             )
 
     );
 
@@ -121,6 +114,6 @@ module soc #(
 
     );
 
-    assign RD_data = io_sel_q ? io_rd : dmem_rd;
+    assign RD_data = io_sel_q ? io_rd : ram_rd;
 
 endmodule

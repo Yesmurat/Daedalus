@@ -5,7 +5,7 @@ kernel's generic RISC-V port (machine timer, no chip extensions).
 	clock      SOC_CLK_HZ, from the Makefile (bench/Makefile's CLK_HZ);
 	           mtime counts clock cycles, so one tick is CLK_HZ / 1000 of them
 	ISR stack  main()'s stack, reused once the scheduler runs (link.ld)
-	heap       heap_4, in DMEM
+	heap       heap_4, in RAM
 */
 #ifndef FREERTOS_CONFIG_H
 #define FREERTOS_CONFIG_H

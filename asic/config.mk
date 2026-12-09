@@ -12,7 +12,7 @@ export PLATFORM        = sky130hd
 
 # The pipeline's sources, minus the simulation top and memories, and the
 # caches and the core around them (rtl/core.sv).
-export VERILOG_FILES = $(filter-out %/rtl/top.sv %/memory/imem.sv %/memory/dmem.sv %/rtl/core.sv \
+export VERILOG_FILES = $(filter-out %/rtl/top.sv %/memory/ram.sv %/rtl/core.sv \
                        $(wildcard $(ROOT_DIR)/rtl/cache/*.sv),\
                        $(sort $(wildcard $(ROOT_DIR)/rtl/*.sv $(ROOT_DIR)/rtl/*/*.sv)))
 export SDC_FILE      = $(ASIC_DIR)/constraint.sdc

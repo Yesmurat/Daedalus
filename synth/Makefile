@@ -5,10 +5,10 @@ TOP       := riscv
 
 # Technology-independent synthesis of the core (rtl/riscv.sv and below)
 # only; the ASIC flow (asic/) maps it to real SKY130 cells. rtl/top.sv just
-# glues it to rtl/memory/imem.sv and dmem.sv, which are simulation models
-# ($readmemh/plusarg-loaded, combinational read) rather than hardware - on
-# a real chip they'd be replaced by SRAM macros, caches or an external bus.
-SIM_ONLY    := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/imem.sv $(RTL_DIR)/memory/dmem.sv
+# glues it to rtl/memory/ram.sv, a simulation model ($readmemh/plusarg-
+# loaded) rather than hardware - on a chip, the caches and a bus take its
+# place.
+SIM_ONLY    := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/ram.sv
 # The caches and the core around them (rtl/core.sv) aren't part of riscv.sv
 NOT_RISCV   := $(RTL_DIR)/core.sv $(wildcard $(RTL_DIR)/cache/*.sv)
 RTL_SOURCES := $(filter-out $(SIM_ONLY) $(NOT_RISCV),$(wildcard $(RTL_DIR)/*.sv $(RTL_DIR)/*/*.sv))

@@ -12,10 +12,10 @@
 #   make dhrystone / dhrystone-cached   Dhrystone 2.1: DMIPS/MHz
 #   make embench / embench-cached       Embench-IoT 1.0: its 19 programs and
 #                 the score per MHz (scripts/embench.py)
-#   make run IMEM=<hex> DMEM=<hex>          any program (absolute paths),
-#   make run-cached IMEM=<hex> DMEM=<hex>   on either SoC; ARGS=<plusargs>
+#   make run MEM=<hex>          any program (an absolute path), on either
+#   make run-cached MEM=<hex>   SoC; ARGS=<plusargs>
 #
-# The simulators load programs at run time (+IMEM, +DMEM), so one per
+# The simulators load programs at run time (+MEM), so one per
 # configuration serves them all; sim_main.cpp runs a program until it
 # prints a PASS or FAIL line (CoreMark: its verdict).
 #
@@ -30,10 +30,8 @@ BUILD := build
 ROOT  := ..
 
 # The SoC's configuration (soc.mk). CoreMark runs enough iterations for 10
-# simulated seconds, its minimum for a valid run. DMEM_ORIGIN, where data
-# starts, must match link.ld.
+# simulated seconds, its minimum for a valid run.
 include $(dir $(lastword $(MAKEFILE_LIST)))soc.mk
-DMEM_ORIGIN := 80010010
 
 CORE_SOURCES := $(filter-out $(ROOT)/rtl/top.sv,$(wildcard $(ROOT)/rtl/*.sv $(ROOT)/rtl/*/*.sv))
 SOURCES      := bench_top.sv $(wildcard $(ROOT)/soc/*.sv) $(ROOT)/sim/mainmem.sv $(CORE_SOURCES)
@@ -59,8 +57,8 @@ CM_CFLAGS  := -march=rv32im -mabi=ilp32 $(CM_OPT) -ffreestanding -nostdlib -nost
 CM_DEFINES := -DITERATIONS=0 -DFLAGS_STR='"$(CM_OPT)"'
 CM_SOURCES := $(ROOT)/soc/sw/crt0.S $(wildcard coremark/*.c) $(wildcard port/*.c)
 CM_DEPS    := $(CM_SOURCES) $(wildcard coremark/*.h port/*.h) $(ROOT)/soc/sw/soc.h link.ld Makefile soc.mk
-CM_HEX     := $(BUILD)/coremark.imem.hex
-CM_ARGS    := +IMEM=$(BUILD)/coremark.imem.hex +DMEM=$(BUILD)/coremark.dmem.hex
+CM_HEX     := $(BUILD)/coremark.hex
+CM_ARGS    := +MEM=$(BUILD)/coremark.hex
 
 # Programs built with picolibc (Ubuntu's picolibc-riscv64-unknown-elf):
 # our startup, linker script and stdio (runtime/), each program's port.
@@ -77,15 +75,15 @@ DHRY_WARN  := -Wno-implicit-int -Wno-implicit-function-declaration -Wno-return-t
 	-Wno-builtin-declaration-mismatch -Wno-int-conversion -Wno-old-style-definition
 DHRY_FLAGS := $(LIBC_CFLAGS) $(DHRY_WARN) -DRUNS=$(DHRY_RUNS) -DHZ=$(CLK_HZ) -Idhrystone-port -Idhrystone
 DHRY_SRC   := dhrystone/dhry_1.c dhrystone/dhry_2.c dhrystone-port/port.c
-DHRY_HEX   := $(BUILD)/dhrystone.imem.hex
-DHRY_ARGS  := +IMEM=$(BUILD)/dhrystone.imem.hex +DMEM=$(BUILD)/dhrystone.dmem.hex +MAX_SECONDS=5
+DHRY_HEX   := $(BUILD)/dhrystone.hex
+DHRY_ARGS  := +MEM=$(BUILD)/dhrystone.hex +MAX_SECONDS=5
 
 # Embench-IoT 1.0 (vendor/embench-iot, unmodified), built as its reference
 # platform's speed runs are: -O2, function sections, unused ones dropped;
 # CPU_MHZ=1, so its time in ms is cycles / 1000.
 EMBENCH      := $(ROOT)/vendor/embench-iot
 EMBENCH_PROG := $(notdir $(wildcard $(EMBENCH)/src/*))
-EMBENCH_HEX  := $(EMBENCH_PROG:%=$(BUILD)/embench/%.imem.hex)
+EMBENCH_HEX  := $(EMBENCH_PROG:%=$(BUILD)/embench/%.hex)
 EMBENCH_FLAGS = $(LIBC_CFLAGS) -ffunction-sections -DCPU_MHZ=1 -DWARMUP_HEAT=1 -DBENCH_NAME=$* \
 	-I$(EMBENCH)/support -I$(EMBENCH)/src/$*
 
@@ -105,10 +103,10 @@ sweep: $(CM_HEX)
 	@python3 $(ROOT)/scripts/cache_sweep.py
 
 run: $(SIM)
-	@$(SIM) +IMEM=$(IMEM) +DMEM=$(DMEM) $(ARGS)
+	@$(SIM) +MEM=$(MEM) $(ARGS)
 
 run-cached: $(CACHE_SIM)/Vbench_top
-	@$(CACHE_SIM)/Vbench_top +IMEM=$(IMEM) +DMEM=$(DMEM) +MEMLAT=$(MEMLAT) $(ARGS)
+	@$(CACHE_SIM)/Vbench_top +MEM=$(MEM) +MEMLAT=$(MEMLAT) $(ARGS)
 
 sim: $(SIM)
 cache-sim: $(CACHE_SIM)/Vbench_top
@@ -131,15 +129,15 @@ $(BUILD)/dhrystone.elf: $(DHRY_SRC) $(LIBC_DEPS) $(wildcard dhrystone/*.h dhryst
 	@$(RISCV_PREFIX)gcc $(DHRY_FLAGS) -o $@ $(LIBC_SRC) $(DHRY_SRC)
 
 $(DHRY_HEX): $(BUILD)/dhrystone.elf
-	@python3 $(ROOT)/scripts/elf2hex.py $< $(BUILD)/dhrystone.imem.hex $(BUILD)/dhrystone.dmem.hex $(DMEM_ORIGIN)
+	@python3 $(ROOT)/scripts/elf2hex.py $< $@
 
 $(BUILD)/embench/%.elf: $(EMBENCH)/src/% embench-port/board.c $(LIBC_DEPS)
 	@mkdir -p $(BUILD)/embench
 	@$(RISCV_PREFIX)gcc $(EMBENCH_FLAGS) -o $@ $(LIBC_SRC) embench-port/board.c \
 		$(EMBENCH)/support/main.c $(EMBENCH)/support/beebsc.c $(wildcard $(EMBENCH)/src/$*/*.c) -lm
 
-$(BUILD)/embench/%.imem.hex: $(BUILD)/embench/%.elf
-	@python3 $(ROOT)/scripts/elf2hex.py $< $(BUILD)/embench/$*.imem.hex $(BUILD)/embench/$*.dmem.hex $(DMEM_ORIGIN)
+$(BUILD)/embench/%.hex: $(BUILD)/embench/%.elf
+	@python3 $(ROOT)/scripts/elf2hex.py $< $@
 
 $(BUILD):
 	@mkdir -p $(BUILD)
@@ -149,18 +147,18 @@ $(BUILD)/coremark.elf: $(CM_DEPS) | $(BUILD)
 		-T link.ld -o $@ $(CM_SOURCES) -lgcc
 
 $(CM_HEX): $(BUILD)/coremark.elf
-	@python3 $(ROOT)/scripts/elf2hex.py $< $(BUILD)/coremark.imem.hex $(BUILD)/coremark.dmem.hex $(DMEM_ORIGIN)
+	@python3 $(ROOT)/scripts/elf2hex.py $< $@
 
 $(SIM): $(SOURCES) sim_main.cpp Makefile soc.mk | $(BUILD)
 	@$(VERILATOR) --cc --exe --build -O3 -Wall -Wno-UNUSEDSIGNAL --top-module bench_top \
-		-GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GIMEM_DEPTH=$(IMEM_DEPTH) -GDMEM_DEPTH=$(DMEM_DEPTH) \
+		-GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GMEM_DEPTH=$(MEM_DEPTH) \
 		-CFLAGS "-O2 -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD)" -Mdir $(BUILD)/sim \
 		$(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vbench_top > $(BUILD)/sim.log 2>&1 \
 		|| { tail -n 20 $(BUILD)/sim.log; exit 1; }
 
 $(CACHE_SIM)/Vbench_top: $(SOURCES) sim_main.cpp Makefile soc.mk | $(BUILD)
 	@$(VERILATOR) --cc --exe --build -O3 -Wall -Wno-UNUSEDSIGNAL --top-module bench_top \
-		-GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GIMEM_DEPTH=$(IMEM_DEPTH) -GDMEM_DEPTH=$(DMEM_DEPTH) \
+		-GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GMEM_DEPTH=$(MEM_DEPTH) \
 		-GCACHED="1'b1" -GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) \
 		-GICACHE_WAYS=$(IWAYS) -GDCACHE_WAYS=$(DWAYS) \
 		-GWRITE_BACK="1'b$(WBACK)" \

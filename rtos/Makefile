@@ -15,7 +15,6 @@ KERNEL := $(ROOT)/vendor/freertos
 PORT   := $(KERNEL)/portable/GCC/RISC-V
 
 include $(ROOT)/bench/soc.mk
-DMEM_ORIGIN := 80010010
 
 SOURCES := start.S main.c console.c libc/string.c \
 	$(addprefix $(KERNEL)/,tasks.c queue.c list.c timers.c portable/MemMang/heap_4.c) \
@@ -29,8 +28,8 @@ CFLAGS := -march=rv32im_zicsr -mabi=ilp32 -O2 -g -Wall -Wextra \
 	-I. -Ilibc -I$(ROOT)/soc/sw -I$(KERNEL)/include -I$(PORT) \
 	-I$(PORT)/chip_specific_extensions/RISCV_MTIME_CLINT_no_extensions
 
-HEX  := $(BUILD)/rtos.imem.hex $(BUILD)/rtos.dmem.hex
-RUN  := IMEM=$(BUILD)/rtos.imem.hex DMEM=$(BUILD)/rtos.dmem.hex ARGS=+MAX_SECONDS=2
+HEX  := $(BUILD)/rtos.hex
+RUN  := MEM=$(BUILD)/rtos.hex ARGS=+MAX_SECONDS=2
 
 .PHONY: all cached test clean
 
@@ -52,7 +51,7 @@ $(BUILD)/rtos.elf: $(SOURCES) $(wildcard *.h libc/*.h) link.ld Makefile $(ROOT)/
 	@$(RISCV_PREFIX)size $@
 
 $(HEX): $(BUILD)/rtos.elf
-	@python3 $(ROOT)/scripts/elf2hex.py $< $(BUILD)/rtos.imem.hex $(BUILD)/rtos.dmem.hex $(DMEM_ORIGIN)
+	@python3 $(ROOT)/scripts/elf2hex.py $< $@
 
 clean:
 	rm -rf $(BUILD)

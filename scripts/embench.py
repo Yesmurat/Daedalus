@@ -29,7 +29,7 @@ PASS_RE = re.compile(r"^PASS: (\S+): (\d+) cycles$", re.M)
 
 def run(sim, prog, args):
 
-	cmd = [sim, f"+IMEM={BUILD}/{prog}.imem.hex", f"+DMEM={BUILD}/{prog}.dmem.hex", "+MAX_SECONDS=10"] + args
+	cmd = [sim, f"+MEM={BUILD}/{prog}.hex", "+MAX_SECONDS=10"] + args
 	out = subprocess.run(cmd, cwd=BENCH, capture_output=True, text=True).stdout
 	m   = PASS_RE.search(out)
 

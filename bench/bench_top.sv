@@ -25,10 +25,8 @@ module bench_top #(
 
     parameter int CLK_HZ     = 16_875_000,
     parameter int BAUD       = 115_200,
-    parameter int IMEM_DEPTH = 8192,
-    parameter int DMEM_DEPTH = 4096,
-    parameter     IMEM_INIT  = "",
-    parameter     DMEM_INIT  = "",
+    parameter int MEM_DEPTH  = 32768,
+    parameter     MEM_INIT   = "",
 
     // CACHED: the SoC with caches, configured by the rest
     parameter bit CACHED       = 1'b0,
@@ -91,10 +89,8 @@ module bench_top #(
             .ICACHE_WAYS  ( ICACHE_WAYS  ),
             .DCACHE_WAYS  ( DCACHE_WAYS  ),
             .MEM_LATENCY  ( MEM_LATENCY  ),
-            .IMEM_DEPTH   ( IMEM_DEPTH   ),
-            .DMEM_DEPTH   ( DMEM_DEPTH   ),
-            .IMEM_INIT    ( IMEM_INIT    ),
-            .DMEM_INIT    ( DMEM_INIT    )
+            .MEM_DEPTH    ( MEM_DEPTH    ),
+            .MEM_INIT     ( MEM_INIT     )
 
         ) u_soc (
 
@@ -130,10 +126,8 @@ module bench_top #(
 
             .CLK_HZ     ( CLK_HZ     ),
             .BAUD       ( BAUD       ),
-            .IMEM_DEPTH ( IMEM_DEPTH ),
-            .DMEM_DEPTH ( DMEM_DEPTH ),
-            .IMEM_INIT  ( IMEM_INIT  ),
-            .DMEM_INIT  ( DMEM_INIT  )
+            .MEM_DEPTH  ( MEM_DEPTH  ),
+            .MEM_INIT   ( MEM_INIT   )
 
         ) u_soc (
 

@@ -1,5 +1,5 @@
 /*
-Startup: the stack, .bss zeroed, then main. .data is preloaded into DMEM
+Startup: the stack, .bss zeroed, then main. .data is preloaded into RAM
 (bench/link.ld), so a reset doesn't restore it.
 */
     .section .text.init

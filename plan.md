@@ -106,8 +106,19 @@ fills, write-backs) and multiple outstanding transactions (non-blocking
 caches, Phase 10; the L2, Phase 14). Before the SKY130 chip, so the chip's
 pins are AXI from the start.
 
-Decided: AXI4 for memory; peripherals on AXI4-Lite or APB through a
-bridge.
+Decided:
+- two masters, as Rocket and BOOM have: AXI4 for cacheable memory (line
+  fills and write-backs as bursts) and AXI4-Lite for uncached I/O; the
+  peripherals become AXI4-Lite slaves (no interconnect or APB bridge), so
+  an I/O access never waits behind a cache fill;
+- protocol checking with our own properties - assertions in Verilator,
+  and the same rules proven on the masters with SymbiYosys; no download;
+- an error response (SLVERR, DECERR) to an I/O access raises a load or
+  store access fault; one to a line fill or write-back is flagged by the
+  assertions, and trapped once the memory-region table exists (Phase 13);
+- the single-cycle-memory systems (the riscv-tests top, the benchmark
+  SoC) stay, with one dual-ported RAM and one address map instead of IMEM
+  and DMEM, so they share the unified memory's behaviour.
 
 9. The arbiter's port to main memory becomes an AXI4 master: line fills
    and write-backs as bursts, word writes (write-through) as single beats.

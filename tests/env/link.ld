@@ -1,35 +1,23 @@
-/* Linker script for the RV32I core's Harvard-style memories.
- *
- * imem and dmem are independent physical arrays in the RTL
- * (rtl/memory/imem.sv, DEPTH=8192 words/32KB;
- * rtl/memory/dmem.sv, DEPTH=4096 words/16KB), each addressed
- * from byte 0 internally - the RTL just decodes the low bits of whatever
- * address arrives on each memory's own bus, truncating everything above
- * that. But this address MAP (as opposed to the RTL's internal indexing) is
- * written as one unified, non-overlapping space starting at the standard
- * RISC-V bare-metal RAM base (0x80000000, matching upstream riscv-tests and
- * the RTL's own RESET_VECTOR default): it's what lets the exact same
- * compiled ELF also run on a real, single-address-space reference model
- * like Spike for golden-model comparison, instead of only this core.
- *
- * DMEM's origin below must match DEFAULT_DMEM_ORIGIN in scripts/elf2hex.py and the
- * SIGNATURE_ADDR reserved at the top of that window in
- * tests/env/riscv_test.h.
+/* Linker script for the riscv-tests: code at RAM's base (0x80000000, the
+ * reset vector), data at 0x80002000, in the one RAM of rtl/top.sv and
+ * sim/cache_top.sv - the same map Spike runs them in, for the golden-model
+ * comparison. The data window's top word is SIGNATURE_ADDR
+ * (tests/env/riscv_test.h), which the testbench watches.
  */
 OUTPUT_ARCH(riscv)
 ENTRY(_start)
 
 MEMORY
 {
-    IMEM (rx) : ORIGIN = 0x80000000, LENGTH = 8K
-    DMEM (rw) : ORIGIN = 0x80002000, LENGTH = 4K
+    CODE (rx) : ORIGIN = 0x80000000, LENGTH = 8K
+    DATA (rw) : ORIGIN = 0x80002000, LENGTH = 4K
 }
 
 SECTIONS
 {
-    .text : { *(.text*) } > IMEM
-    .data : { *(.data*) *(.sdata*) } > DMEM
-    .bss (NOLOAD) : { *(.bss*) *(.sbss*) *(COMMON) } > DMEM
+    .text : { *(.text*) } > CODE
+    .data : { *(.data*) *(.sdata*) } > DATA
+    .bss (NOLOAD) : { *(.bss*) *(.sbss*) *(COMMON) } > DATA
 
     /DISCARD/ : { *(.riscv.attributes) *(.comment) *(.eh_frame) }
 }
