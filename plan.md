@@ -95,9 +95,8 @@ bridge.
 Decided (after Phase 0): the caches' arrays in flip-flops, standard cells
 only, 1 KB each by default (CoreMark 2.564 at 10-cycle memory, against 2.728
 with 4 KB); peripherals on chip; if 137 MHz doesn't hold, cheap fixes first
-(e.g. a 2-way I-cache), then step the clock down. SRAM macros can be
-revisited later with a correct abstract (derived from the macro's GDS) or
-another source (DFFRAM, efabless's OpenRAM macros).
+(e.g. a 2-way I-cache), then step the clock down. SRAM macros come back
+in Phase 8 (step 31).
 
 13. Area and timing of the cache arrays in flip-flops at 1 and 2 KB each
     (2 KB: CoreMark 2.657); pick the size. Cycle counts must not change.
@@ -149,7 +148,7 @@ Better prediction pays off more once the pipeline is deeper (Phase 8).
     load-use stalls). Kept only if it doesn't cost the clock more than it
     saves in cycles.
 
-## Phase 8: deeper pipeline (2-4 days, an experiment)
+## Phase 8: deeper pipeline (3-6 days, an experiment)
 
 29. ASAP7: the same RTL through ORFS's predictive 7 nm kit, as a second
     measuring stick for clock speed on a modern node (not manufacturable;
@@ -158,21 +157,27 @@ Better prediction pays off more once the pipeline is deeper (Phase 8).
     into a 7-8 stage pipeline. Keep it only if performance (clock times
     CoreMark/MHz, and the other benchmarks) improves in SKY130; else
     document why and revert.
+31. SRAM caches, revisited: macros with a correct abstract (obstructions
+    rebuilt from the macro's GDS), or efabless's OpenRAM or DFFRAM macros
+    (downloads: ask first); Magic/Netgen sign-off, which knows the bit cells
+    (see Phase 0, `asic/sram_probe/`); cache access in its own pipeline
+    stage(s), sized by the macro's real access time. Back to 4 KB caches or
+    more if it closes.
 
 Decision at the start: the target stage count, from a timing study.
 
 ## Phase 9: dual-issue in-order (a week or more)
 
-31. Trace study first: replay the benchmarks' instruction streams through a
+32. Trace study first: replay the benchmarks' instruction streams through a
     pairing model to measure how often two instructions can issue
     together, and which pairing rules matter.
-32. 64-bit fetch and two decoders; the instruction cache's arrays widen
+33. 64-bit fetch and two decoders; the instruction cache's arrays widen
     for 64-bit fetch.
-33. A register file with 4 read and 2 write ports, a second ALU, forwarding
+34. A register file with 4 read and 2 write ports, a second ALU, forwarding
     across both lanes, pairing and hazard rules, in-order completion.
-34. riscv-formal with two retire channels (NRET=2).
+35. riscv-formal with two retire channels (NRET=2).
 
-Decision after step 31: the pairing rules, and whether the measured gain
+Decision after step 32: the pairing rules, and whether the measured gain
 justifies the area.
 
 ## Phase 10: out-of-order (weeks)
@@ -180,25 +185,25 @@ justifies the area.
 A new core alongside the in-order one, not an edit of it, written
 `XLEN`-parameterized from the start.
 
-35. Register renaming, a reorder buffer, issue queues, a load/store queue.
-36. Non-blocking caches.
-37. riscv-formal on the in-order retirement.
+36. Register renaming, a reorder buffer, issue queues, a load/store queue.
+37. Non-blocking caches.
+38. riscv-formal on the in-order retirement.
 
 Decisions at the start: issue width, window sizes, which units it shares
 with the in-order core.
 
 ## Phase 11: C extension (2-3 days)
 
-38. 16-bit instructions: an expander in fetch, instructions straddling
+39. 16-bit instructions: an expander in fetch, instructions straddling
     words (and cache lines), `mepc`/jump targets at 2-byte alignment,
     misaligned-target exceptions removed.
-39. Code size measured with Embench; I-cache miss rates before and after.
+40. Code size measured with Embench; I-cache miss rates before and after.
 
 ## Phase 12: floating point, F and D (a week or more)
 
-40. An FPU: add, multiply, fused multiply-add, divide and square root,
+41. An FPU: add, multiply, fused multiply-add, divide and square root,
     conversions, compares; the floating-point register file and `fcsr`.
-41. Verification: the F/D riscv-tests and arch tests, Spike; formal
+42. Verification: the F/D riscv-tests and arch tests, Spike; formal
     coverage is limited (riscv-formal has no FP checks), so heavier random
     testing against a reference model (e.g. Berkeley SoftFloat).
 
@@ -206,20 +211,20 @@ Decision at the start: pipelined or iterative divide and square root.
 
 ## Phase 13: Linux-capable (weeks)
 
-42. The A extension (atomics, LR/SC), for synchronization.
-43. Supervisor mode, user mode, trap delegation, and the S-mode CSRs.
-44. An MMU: Sv39 page tables, TLBs, a page-table walker; `sfence.vma`.
-45. A Linux boot in simulation (OpenSBI, a minimal kernel and root
+43. The A extension (atomics, LR/SC), for synchronization.
+44. Supervisor mode, user mode, trap delegation, and the S-mode CSRs.
+45. An MMU: Sv39 page tables, TLBs, a page-table walker; `sfence.vma`.
+46. A Linux boot in simulation (OpenSBI, a minimal kernel and root
     filesystem): RV64GC with the phases before.
 
 ## Phase 14: L2 cache (several days)
 
-46. A shared L2 behind both L1s, with a wider bus to main memory;
+47. A shared L2 behind both L1s, with a wider bus to main memory;
     measured with the benchmarks against a slower memory model.
 
 ## Phase 15: multicore (weeks)
 
-47. Two or more cores with cache coherence (a snooping or directory
+48. Two or more cores with cache coherence (a snooping or directory
     protocol), atomics across cores, and SMP FreeRTOS or Linux.
 
 ## Not in this plan
