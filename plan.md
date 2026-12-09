@@ -61,6 +61,12 @@ Decided:
    single-cycle memory and through the caches, through the generalized
    runner, its output checked; in CI.
 
+Done: FreeRTOS passes with and without caches, with no hardware changes;
+the demo also drives the UART by interrupt, and 7 planted bugs (4 in the
+RTL) all fail it (docs/verification.md). The runner's cycle counters now
+count traps, interrupts and `mret` (CoreMark has none: its results are
+unchanged). The demo's code is 28 KB of IMEM's 32 KB at `-O2`.
+
 Later, not required: an interrupt controller (PLIC) for more than one
 external interrupt; a `wfi` that gates the clock; user mode and PMP to
 isolate tasks.

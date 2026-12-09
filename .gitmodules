@@ -13,3 +13,4 @@
 [submodule "vendor/freertos"]
 	path = vendor/freertos
 	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git
+	shallow = true

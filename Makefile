@@ -21,7 +21,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all print-tests sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test rand-test coremark formal asic asic-test mdu-test stall-test cache-test coremark-cache cache-sweep
+.PHONY: all print-tests sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test rand-test coremark formal asic asic-test mdu-test stall-test cache-test coremark-cache cache-sweep rtos rtos-test
 
 all: test
 
@@ -206,6 +206,15 @@ coremark-cache:
 cache-sweep:
 	@$(MAKE) --no-print-directory -C bench sweep
 
+# FreeRTOS on the simulated SoC (see rtos/Makefile): the demo, which tests
+# itself and prints PASS. rtos-test runs it with single-cycle memory and
+# through the caches. Needs the vendor/freertos submodule.
+rtos:
+	@$(MAKE) --no-print-directory -C rtos
+
+rtos-test:
+	@$(MAKE) --no-print-directory -C rtos test
+
 # Formal verification with riscv-formal (see formal/Makefile): every RV32I
 # instruction against the ISA spec, plus register, PC, ordering and
 # liveness consistency, up to a bounded depth. Needs the vendor/riscv-formal
@@ -234,5 +243,6 @@ clean:
 	$(MAKE) -C tests clean
 	$(MAKE) -C synth clean
 	$(MAKE) -C bench clean
+	$(MAKE) -C rtos clean
 	$(MAKE) -C formal clean
 	$(MAKE) -C asic clean

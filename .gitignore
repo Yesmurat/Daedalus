@@ -9,8 +9,9 @@ sim/mdu/build.log
 # Yosys synthesis output
 synth/build/
 
-# CoreMark build and simulation
+# Programs on the simulated SoC: CoreMark, FreeRTOS
 bench/build/
+rtos/build/
 
 # Formal verification (riscv-formal checks and their logs)
 formal/build/

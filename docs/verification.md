@@ -12,6 +12,7 @@ Independent checks, all open source, all but Spike in CI:
 | [riscv-arch-test](#riscv-arch-test) | 39 signature tests (base integer + M) against Spike | `make arch-test-check` |
 | [riscv-formal](#formal-verification) | every instruction against the ISA spec, for every program, to 25 cycles, and with stalling memory | `make formal` |
 | [Multiplier/divider](#multiplier-and-divider) | the M arithmetic against a C++ model | `make mdu-test` |
+| [FreeRTOS](#freertos) | a real-time OS on the SoC: context switches, the tick, interrupts in and out of critical sections, with and without caches | `make rtos-test` |
 
 Plus gate-level simulation of synthesized netlists - see
 [Gate-level netlists](#gate-level-netlists) (`make synth-test`) and
@@ -370,6 +371,43 @@ values (0, +-1, `0x80000000`, `0x7fffffff`, ...) for every operation, then
 200,000 random operand pairs (`RANDOM=`, `SEED=`), and each divide's
 34-cycle latency. A remainder with the divisor's sign, or `mulh` testing the
 wrong sign bit, fails it with the operands named.
+
+## FreeRTOS
+
+`make rtos-test` runs FreeRTOS V11.3.3 on the simulated SoC (rtos/), with
+single-cycle memory and through the caches. The kernel and its generic
+RISC-V port are unmodified (vendor/freertos); ours are the configuration,
+the startup code, a console and a minimal C library (rtos/libc/: the four
+string functions the kernel and GCC call - the toolchain has none).
+
+The demo checks itself and prints a line per test, then PASS or FAIL;
+bench/sim_main.cpp stops on that line:
+
+| Test | What it exercises |
+|---|---|
+| queue | a producer and a consumer through a 4-deep queue, both blocking: 32 items, in order |
+| timer | an auto-reload software timer giving a semaphore every 10 ticks: period exact to the tick |
+| mutex | two priorities taking turns on a shared counter, holding the mutex across a delay (priority inheritance): no lost updates |
+| tick | `xTaskDelayUntil` for 50 ticks, against `mtime`'s clock cycles |
+| slicing | two equal-priority tasks that never block both progressing: preemption by the tick |
+
+All output goes through an interrupt-driven UART driver (the UART-ready
+interrupt, `FromISR` calls), so the external interrupt runs throughout,
+and a failed assertion, an unexpected trap, a stack overflow or running
+out of heap print FAIL too. Each run takes about 1.7 M cycles (80 ticks of
+1 ms at the simulated 16.875 MHz), a few seconds.
+
+Planted bugs (each FAIL in the first configuration run):
+
+| Bug | Result |
+|---|---|
+| An exception's `mepc` = the next instruction (the kernel adds 4 itself) | FAIL: exception, a load from a stack-fill address |
+| An interrupt's `mepc` = the instruction just committed, so it runs twice | FAIL: exception, the same |
+| Writes to `mtimecmp`'s high word ignored: no tick | FAIL: no PASS within 2 s |
+| Interrupts taken with `mstatus.MIE` clear, inside critical sections | FAIL: no PASS within 2 s |
+| `memcpy` copying one byte less | FAIL: no PASS within 2 s (the console's 1-byte items are lost) |
+| The UART interrupt never disabled once the queue is empty | FAIL: no PASS within 2 s (an interrupt storm) |
+| The mutex test without its mutex | FAIL: mutex, count 16 instead of 20 |
 
 ## Gate-level netlists
 
