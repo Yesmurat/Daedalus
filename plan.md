@@ -157,14 +157,19 @@ Better prediction pays off more once the pipeline is deeper (Phase 8).
     into a 7-8 stage pipeline. Keep it only if performance (clock times
     CoreMark/MHz, and the other benchmarks) improves in SKY130; else
     document why and revert.
-31. SRAM caches, revisited: macros with a correct abstract (obstructions
-    rebuilt from the macro's GDS), or efabless's OpenRAM or DFFRAM macros
-    (downloads: ask first); Magic/Netgen sign-off, which knows the bit cells
-    (see Phase 0, `asic/sram_probe/`); cache access in its own pipeline
-    stage(s), sized by the macro's real access time. Back to 4 KB caches or
-    more if it closes.
+31. SRAM caches, revisited (the bundled macros failed in Phase 0, see
+    `asic/sram_probe/`), with one of:
+    - efabless's OpenRAM SKY130 macros: used in real tape-outs on shuttle
+      runs, with abstracts that were actually signed off; real SRAM bit
+      cells, so Magic/Netgen sign-off, which knows them;
+    - the DFFRAM generator: RAMs from standard cells, densely placed - no
+      custom bit cells, so the standard DRC/LVS works; denser than
+      synthesized flip-flops, less than real SRAM.
+    Cache access in its own pipeline stage(s), sized by the RAM's real
+    access time. Back to 4 KB caches or more if it closes.
 
-Decision at the start: the target stage count, from a timing study.
+Decisions at the start: the target stage count, from a timing study; for
+step 31, efabless's OpenRAM macros or DFFRAM (both third-party downloads).
 
 ## Phase 9: dual-issue in-order (a week or more)
 
