@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Golden-model comparison for riscv-arch-test: diff the RTL's dumped
+"""
+Golden-model comparison for riscv-arch-test: diff the RTL's dumped
 [begin_signature, end_signature) region against Spike's own.
 
 Usage: arch_test_diff.py <elf> <dut_signature>
@@ -14,6 +15,7 @@ mode writes it out to match Spike's `--signature-granularity=4` exactly.
 Exits 0 and prints "MATCH (n words)" if the files agree exactly, or 1 with
 the first mismatching word otherwise.
 """
+
 import os
 import subprocess
 import sys

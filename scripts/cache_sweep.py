@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""CoreMark against cache size and memory latency (`make -C bench sweep`).
+"""
+CoreMark against cache size and memory latency (`make -C bench sweep`).
 
 Builds the cached SoC's simulator once per cache size (bench/Makefile's
 `cached` configuration, instruction and data caches the same size), runs
@@ -17,6 +18,7 @@ write-back unless --write-through (with a --wb-entry
 write buffer). --write sets the cycles a write keeps the memory busy, past
 its words (the memory's +MEMWRITE); by default as long as a read's latency.
 """
+
 import argparse
 import os
 import re
@@ -35,7 +37,7 @@ def build(size, line, wb, wback, iways, dways):
 
 	subprocess.run(["make", "-s", "-C", BENCH, sim, f"ICACHE={size}", f"DCACHE={size}",
 	                f"LINE={line}", f"WB={wb}", f"WBACK={wback}", f"IWAYS={iways}", f"DWAYS={dways}"],
-	               check=True)
+					check=True)
 
 	return sim
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Golden-model comparison: diff the RTL's retirement trace against Spike's.
+"""
+Golden-model comparison: diff the RTL's retirement trace against Spike's.
 
 Usage: spike_diff.py <elf> <rtl_trace>
 
@@ -15,6 +16,7 @@ Exits 0 and prints "MATCH (n instructions)" if the two traces agree exactly
 over the RTL trace's length, or 1 with the first mismatching instruction
 otherwise.
 """
+
 import os
 import re
 import subprocess
@@ -30,9 +32,12 @@ COMMIT_RE = re.compile(
 	r"core\s+\d+:\s+\d+\s+(0x[0-9a-f]+)\s+\((0x[0-9a-f]+)\)\s+x(\d+)\s+(0x[0-9a-f]+)"
 )
 
-# CSRs whose values the two may rightly differ on: implementation IDs
-# (Spike has its own marchid), and counters, which depend on timing. A
-# register written by reading one is left out of the comparison, both sides.
+
+"""
+CSRs whose values the two may rightly differ on: implementation IDs
+(Spike has its own marchid), and counters, which depend on timing. A
+register written by reading one is left out of the comparison, both sides.
+"""
 
 UNCOMPARED_CSRS = {0xF11, 0xF12, 0xF13,                       # mvendorid, marchid, mimpid
                    0xB00, 0xB80, 0xB02, 0xB82,                # mcycle(h), minstret(h)
@@ -52,10 +57,7 @@ def run_spike(elf, instructions):
 
 def parse_spike_log(log_text):
 
-	"""
-	Spike's register writes, and the PCs of instructions that read a CSR
-	in UNCOMPARED_CSRS.
-	"""
+	# Spike's register writes, and the PCs of instructions that read a CSR in UNCOMPARED_CSRS.
 
 	commits, skip_pcs = [], set()
 
@@ -113,11 +115,13 @@ def main():
 
 	rtl_commits = parse_rtl_trace(rtl_trace_path)
 
-	# Give spike enough headroom to cover the RTL trace plus its own boot
-	# stub, with margin for instructions that don't write a register. Spike
-	# runs in batches of 5000 steps, and a trap ends a batch early - and the
-	# run, if it's the last batch - so allow plenty: the tests end in a
-	# tight loop, which spike runs through quickly.
+	"""
+	Give spike enough headroom to cover the RTL trace plus its own boot
+	stub, with margin for instructions that don't write a register. Spike
+	runs in batches of 5000 steps, and a trap ends a batch early - and the
+	run, if it's the last batch - so allow plenty: the tests end in a
+	tight loop, which spike runs through quickly.
+	"""
 
 	spike_log               = run_spike(elf, instructions=max(len(rtl_commits) * 4 + 1000, 1000000))
 	spike_commits, skip_pcs = parse_spike_log(spike_log)

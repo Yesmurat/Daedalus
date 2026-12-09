@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Summarize an OpenROAD-flow-scripts run of the core (asic/Makefile).
+"""
+Summarize an OpenROAD-flow-scripts run of the core (asic/Makefile).
 
 Usage: asic_report.py <ORFS WORK_HOME> <flow variant> <clock period, ns>
 
 Prints a box: timing at the target clock, area, power, and
 the DRC/LVS results if they've been run.
 """
+
 import json
 import os
 import sys

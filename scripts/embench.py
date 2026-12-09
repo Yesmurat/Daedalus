@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Embench-IoT 1.0 on the simulated SoC (`make -C bench embench`).
+"""
+Embench-IoT 1.0 on the simulated SoC (`make -C bench embench`).
 
 Usage: embench.py <simulator> [plusargs...]
 
@@ -14,6 +15,7 @@ score per MHz - and geometric standard deviation.
 
 Exits 1 unless every program passed.
 """
+
 import json
 import math
 import os

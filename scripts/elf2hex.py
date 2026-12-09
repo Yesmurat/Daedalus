@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Turn a linked RV32 ELF into a $readmemh memory image.
+"""
+Turn a linked RV32 ELF into a $readmemh memory image.
 
 Usage: elf2hex.py <elf> <hex> [base_hex]
 
@@ -9,6 +10,7 @@ after an `@<word index>` directive counted from the memory's base - default
 sim/mainmem.sv) - so $readmemh puts code, constants and data at their
 addresses in the one memory. .bss isn't written: the startup code zeroes it.
 """
+
 import struct
 import sys
 
@@ -17,9 +19,7 @@ PT_LOAD      = 1
 
 def segments(elf):
 
-	"""
-	The loadable segments' (address, bytes), from the program headers.
-	"""
+	# The loadable segments' (address, bytes), from the program headers.
 
 	data = open(elf, "rb").read()
 
