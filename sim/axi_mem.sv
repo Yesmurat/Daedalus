@@ -13,7 +13,10 @@
 // `latency` is LATENCY unless overridden at run time with +MEMLAT=<cycles>,
 // and `write_cycles` is the latency unless set with +MEMWRITE=<cycles>;
 // +MEMJITTER=<cycles> adds a random 0..<cycles> to each (per
-// +verilator+seed), to vary the caches' timing. Loaded like
+// +verilator+seed), to vary the caches' timing - and then also holds its
+// READYs low in a quarter of the cycles, and pauses between read beats, so
+// the master must hold its VALIDs and data steady (AXI4 lets a slave do
+// both). Loaded like
 // rtl/memory/ram.sv: from INIT, or the +MEM plusarg.
 module axi_mem #(
 
@@ -97,8 +100,16 @@ module axi_mem #(
         jit = jitter > 0 ? int'($urandom % (jitter + 1)) : 0;
     endfunction
 
-    typedef enum logic [2:0] { IDLE, RWAIT, RBURST, WDATA, BWAIT, BRESP } state_t;
+    typedef enum logic [2:0] { IDLE, RWAIT, RBURST, RGAP, WDATA, BWAIT, BRESP } state_t;
     state_t state;
+
+    // With jitter: busy now and then (READYs low), and a pause after a beat
+    logic busy, pause;
+
+    always_ff @(posedge clk) begin
+        busy  <= jitter > 0 && ($urandom % 4) == 0;
+        pause <= jitter > 0 && ($urandom % 4) == 0;
+    end
 
     int          count; // waiting cycles left, this one included
     logic [29:0] word;  // the burst's first word
@@ -106,9 +117,9 @@ module axi_mem #(
     logic        id;
 
     // A read first; a write's first beat may come with its address
-    assign arready = state == IDLE && !rst;
-    assign awready = state == IDLE && !rst && !arvalid;
-    assign wready  = (state == IDLE && !rst && !arvalid && awvalid) || state == WDATA;
+    assign arready = state == IDLE && !rst && !busy;
+    assign awready = state == IDLE && !rst && !busy && !arvalid;
+    assign wready  = ((state == IDLE && !arvalid && awvalid) || state == WDATA) && !rst && !busy;
 
     assign rvalid = state == RBURST;
     assign rdata  = MEM[AW'(word + 30'(beat))];
@@ -138,7 +149,11 @@ module axi_mem #(
 
             case (state)
 
-                IDLE: if (arvalid) begin
+                IDLE: if (busy) begin
+                    // nothing taken
+                end
+
+                else if (arvalid) begin
                     int d;
                     d = latency + jit();
                     word  <= araddr[31:2];
@@ -173,10 +188,13 @@ module axi_mem #(
 
                 RBURST: if (rready) begin
                     beat <= beat + 1'b1;
-                    if (rlast) state <= IDLE;
+                    if (rlast)      state <= IDLE;
+                    else if (pause) state <= RGAP;
                 end
 
-                WDATA: if (wvalid) begin
+                RGAP: state <= RBURST;
+
+                WDATA: if (wvalid && !busy) begin
                     int d;
                     d = bdelay();
                     for (int i = 0; i < 4; i++)
