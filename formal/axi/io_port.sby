@@ -3,6 +3,8 @@ prove
 
 [options]
 mode prove
+# a counterexample isn't replayed through an SMT solver: none is packaged (see ../Makefile)
+aigsmt none
 
 [engines]
 abc pdr

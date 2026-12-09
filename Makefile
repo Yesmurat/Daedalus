@@ -21,7 +21,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all print-tests sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test rand-test coremark formal asic asic-test mdu-test stall-test cache-test coremark-cache cache-sweep rtos rtos-test dhrystone dhrystone-cache embench embench-cache
+.PHONY: all print-tests sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test rand-test coremark formal asic asic-test mdu-test stall-test cache-test coremark-cache cache-sweep rtos rtos-test dhrystone dhrystone-cache embench embench-cache formal-axi
 
 all: test
 
@@ -237,6 +237,11 @@ rtos-test:
 # and vendor/sby submodules.
 formal:
 	@$(MAKE) --no-print-directory -C formal
+
+# The core's AXI4 and AXI4-Lite masters (rtl/bus/) proven against the
+# protocol and what they were given, any depth (see formal/axi/).
+formal-axi:
+	@$(MAKE) --no-print-directory -C formal axi
 
 # The M extension's multiplier and divider against a C++ model of the ISA,
 # with edge-case and random operands (see sim/mdu/). riscv-formal checks the

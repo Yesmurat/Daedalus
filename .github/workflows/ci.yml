@@ -41,6 +41,10 @@ jobs:
         shell: bash
         run: mkdir -p formal/build && make formal | tee formal/build/summary.txt
 
+      - name: Prove the AXI4 and AXI4-Lite masters (SymbiYosys, ABC pdr)
+        shell: bash
+        run: make formal-axi | tee formal/build/axi.txt
+
       - name: Synthesize with Yosys and run the test suite on the netlist
         run: make synth-test
 
@@ -71,6 +75,10 @@ jobs:
             echo '## Formal verification (riscv-formal: depth 25, and depth 12 with stalling memory)'
             echo '```'
             tail -n 1 formal/build/summary.txt
+            echo '```'
+            echo '## AXI masters, proven (any depth)'
+            echo '```'
+            cat formal/build/axi.txt
             echo '```'
             echo '## CoreMark with 4 KB caches, 10-cycle memory (simulated)'
             echo '```'
