@@ -9,6 +9,8 @@
 #   make list                list the checks
 #   make check C=<run>/<check>   run one, e.g. make check C=stalls/reg_ch0
 #   make trace C=<run>/<check>   after it fails: its counterexample as a waveform
+#   make axi                 the core's AXI4 and AXI4-Lite masters against the
+#                            protocol (axi/*.sby): proofs, any depth (ABC pdr)
 #
 # Each check runs in build/rf/cores/daedalus/<run>/<check>/, with its log
 # there.
@@ -44,7 +46,7 @@ AIGSMT ?= none
 # Yosys 0.33, runs straight from its source tree.
 export PATH := $(abspath $(BUILD)/bin):$(PATH)
 
-.PHONY: all list check trace clean
+.PHONY: all list check trace axi clean
 
 all: $(STAMP)
 	@for r in $(RUNS); do \
@@ -104,6 +106,23 @@ trace:
 	@cd $(CORE)/$(C) && yosys-witness aiw2yw engine_0/trace.aiw model/design_aiger.ywa engine_0/trace.yw >/dev/null && \
 		yosys -q -p "read_rtlil model/design_prep.il; sim -r engine_0/trace.yw -vcd engine_0/trace.vcd -hdlname -q" 2>&1 | grep -v '^$$' || true
 	@echo "$(CORE)/$(C)/engine_0/trace.vcd"
+
+# The AXI masters (rtl/bus/), each proven against its properties
+# (axi/*_props.sv) in every configuration its .sby lists
+AXI_SBY := $(wildcard axi/*.sby)
+
+axi: | $(BUILD)/bin/sby
+	@mkdir -p $(BUILD)/axi; fail=0; \
+	for f in $(AXI_SBY); do \
+	  n=$$(basename $$f .sby); \
+	  for t in $$(sed -n '/^\[tasks\]/,/^\[options\]/p' $$f | grep -v '^\[' | grep -v '^$$'); do \
+	    (cd axi && sby -f -d ../$(BUILD)/axi/$${n}_$$t $$n.sby $$t >/dev/null 2>&1); \
+	    st=$$(cut -d' ' -f1 $(BUILD)/axi/$${n}_$$t/status 2>/dev/null); \
+	    printf "%-30s %s\n" $$n/$$t "$${st:-ERROR}"; \
+	    [ "$$st" = PASS ] || fail=1; \
+	  done; \
+	done; \
+	exit $$fail
 
 clean:
 	rm -rf $(BUILD)

@@ -147,8 +147,8 @@ module io_port (
                     end
                 end
 
-                // answered: MEM moves on now
-                default: begin
+                // answered: until MEM moves on, nothing is sent again
+                default: if (advance) begin
                     aw_done <= 1'b0;
                     w_done  <= 1'b0;
                     ar_done <= 1'b0;

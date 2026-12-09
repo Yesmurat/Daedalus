@@ -1,0 +1,22 @@
+[tasks]
+lw2
+lw4
+lw8
+
+[options]
+mode prove
+
+[engines]
+abc pdr
+
+[script]
+read_verilog -sv -formal axi4_master.sv
+read_verilog -sv -formal axi4_master_props.sv
+lw2: chparam -set LINE_WORDS 2 axi4_master_formal
+lw4: chparam -set LINE_WORDS 4 axi4_master_formal
+lw8: chparam -set LINE_WORDS 8 axi4_master_formal
+prep -top axi4_master_formal
+
+[files]
+../../rtl/bus/axi4_master.sv
+axi4_master_props.sv
