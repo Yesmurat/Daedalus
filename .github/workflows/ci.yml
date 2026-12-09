@@ -17,10 +17,10 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf python3 python3-click yosys
+          sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf picolibc-riscv64-unknown-elf python3 python3-click yosys
 
-      - name: Fetch riscv-formal, SymbiYosys and FreeRTOS (submodules)
-        run: git submodule update --init --depth 1 vendor/riscv-formal vendor/sby vendor/freertos
+      - name: Fetch riscv-formal, SymbiYosys, FreeRTOS and Embench-IoT (submodules)
+        run: git submodule update --init --depth 1 vendor/riscv-formal vendor/sby vendor/freertos vendor/embench-iot
 
       - name: Run RV32IM test suite
         run: make test
@@ -56,6 +56,15 @@ jobs:
         shell: bash
         run: make rtos-test | tee bench/build/rtos.log
 
+      - name: Run Dhrystone and Embench-IoT, with and without caches (simulated)
+        shell: bash
+        run: |
+          set -o pipefail
+          make dhrystone | tee bench/build/dhrystone.log
+          make dhrystone-cache | tee bench/build/dhrystone-cache.log
+          make embench | tee bench/build/embench.log
+          make embench-cache | tee bench/build/embench-cache.log
+
       - name: Report formal, CoreMark and synthesis area
         run: |
           {
@@ -71,6 +80,12 @@ jobs:
             echo '```'
             sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark.log
             echo '```'
+            echo '## Dhrystone 2.1 and Embench-IoT 1.0 (simulated)'
+            echo '```'
+            for f in dhrystone dhrystone-cache embench embench-cache; do grep -a '^PASS\|^FAIL' bench/build/$f.log | sed "s/^/$f: /"; done
+            echo '```'
+            echo '## Embench-IoT per program, with caches'
+            sed -n '/^| Program/,/^$/p' bench/build/embench-cache.log
             echo '## FreeRTOS demo (simulated)'
             echo '```'
             grep -a '^==\|^  [a-z]*: \(ok\|FAILED\)\|^PASS\|^FAIL' bench/build/rtos.log

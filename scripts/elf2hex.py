@@ -3,7 +3,7 @@
 
 Usage: elf2hex.py <elf> <imem.hex> <dmem.hex> [dmem_origin_hex]
 
-.text goes to imem.hex starting at word 0. .data/.sdata go to dmem.hex
+.text goes to imem.hex starting at word 0. .data/.sdata/.tdata go to dmem.hex
 prefixed with an `@<word-addr>` directive matching DMEM's origin - default
 0x80002000, tests/env/link.ld's - so $readmemh drops them at the right
 offset in the dmem RAM array. Pass dmem_origin_hex (e.g. 80008000) to
@@ -71,7 +71,7 @@ def main():
 	dmem_origin             = int(sys.argv[4], 16) if len(sys.argv) == 5 else DEFAULT_DMEM_ORIGIN
 
 	text = extract_section(elf, ".text")
-	data = extract_section(elf, ".data", ".sdata")
+	data = extract_section(elf, ".data", ".sdata", ".tdata")
 
 	with open(imem_hex, "w") as f:
 		lines = to_hex_lines(text)

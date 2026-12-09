@@ -9,6 +9,9 @@
 #                 IWAYS=<n> DWAYS=<n> ways (1, 2 or 4; defaults 4 and 2), or
 #                 WAYS=<n> for both
 #   make sweep    CoreMark against cache size and memory latency (a table)
+#   make dhrystone / dhrystone-cached   Dhrystone 2.1: DMIPS/MHz
+#   make embench / embench-cached       Embench-IoT 1.0: its 19 programs and
+#                 the score per MHz (scripts/embench.py)
 #   make run IMEM=<hex> DMEM=<hex>          any program (absolute paths),
 #   make run-cached IMEM=<hex> DMEM=<hex>   on either SoC; ARGS=<plusargs>
 #
@@ -59,7 +62,38 @@ CM_DEPS    := $(CM_SOURCES) $(wildcard coremark/*.h port/*.h) $(ROOT)/soc/sw/soc
 CM_HEX     := $(BUILD)/coremark.imem.hex
 CM_ARGS    := +IMEM=$(BUILD)/coremark.imem.hex +DMEM=$(BUILD)/coremark.dmem.hex
 
-.PHONY: all cached sweep run run-cached sim cache-sim clean
+# Programs built with picolibc (Ubuntu's picolibc-riscv64-unknown-elf):
+# our startup, linker script and stdio (runtime/), each program's port.
+LIBC_CFLAGS := -march=rv32im_zicsr -mabi=ilp32 -O2 --specs=picolibc.specs -nostartfiles \
+	-Iruntime -I$(ROOT)/soc/sw -T runtime/link.ld -Wl,--gc-sections
+LIBC_SRC    := runtime/start.S runtime/runtime.c
+LIBC_DEPS   := $(LIBC_SRC) runtime/runtime.h runtime/link.ld $(ROOT)/soc/sw/soc.h Makefile soc.mk
+
+# Dhrystone 2.1 (dhrystone/, unmodified): each file compiled on its own, so
+# nothing is inlined across them (the benchmark's rules). Its K&R C draws
+# warnings that say nothing about the port; they're switched off.
+DHRY_RUNS  := 50000
+DHRY_WARN  := -Wno-implicit-int -Wno-implicit-function-declaration -Wno-return-type \
+	-Wno-builtin-declaration-mismatch -Wno-int-conversion -Wno-old-style-definition
+DHRY_FLAGS := $(LIBC_CFLAGS) $(DHRY_WARN) -DRUNS=$(DHRY_RUNS) -DHZ=$(CLK_HZ) -Idhrystone-port -Idhrystone
+DHRY_SRC   := dhrystone/dhry_1.c dhrystone/dhry_2.c dhrystone-port/port.c
+DHRY_HEX   := $(BUILD)/dhrystone.imem.hex
+DHRY_ARGS  := +IMEM=$(BUILD)/dhrystone.imem.hex +DMEM=$(BUILD)/dhrystone.dmem.hex +MAX_SECONDS=5
+
+# Embench-IoT 1.0 (vendor/embench-iot, unmodified), built as its reference
+# platform's speed runs are: -O2, function sections, unused ones dropped;
+# CPU_MHZ=1, so its time in ms is cycles / 1000.
+EMBENCH      := $(ROOT)/vendor/embench-iot
+EMBENCH_PROG := $(notdir $(wildcard $(EMBENCH)/src/*))
+EMBENCH_HEX  := $(EMBENCH_PROG:%=$(BUILD)/embench/%.imem.hex)
+EMBENCH_FLAGS = $(LIBC_CFLAGS) -ffunction-sections -DCPU_MHZ=1 -DWARMUP_HEAT=1 -DBENCH_NAME=$* \
+	-I$(EMBENCH)/support -I$(EMBENCH)/src/$*
+
+# the ELFs stay, for their sizes and disassembly
+.SECONDARY: $(EMBENCH_PROG:%=$(BUILD)/embench/%.elf)
+
+.PHONY: all cached sweep run run-cached sim cache-sim dhrystone dhrystone-cached embench embench-cached \
+	embench-build clean
 
 all: $(SIM) $(CM_HEX)
 	@$(SIM) $(CM_ARGS)
@@ -78,6 +112,34 @@ run-cached: $(CACHE_SIM)/Vbench_top
 
 sim: $(SIM)
 cache-sim: $(CACHE_SIM)/Vbench_top
+
+dhrystone: $(SIM) $(DHRY_HEX)
+	@$(SIM) $(DHRY_ARGS)
+
+dhrystone-cached: $(CACHE_SIM)/Vbench_top $(DHRY_HEX)
+	@$(CACHE_SIM)/Vbench_top $(DHRY_ARGS) +MEMLAT=$(MEMLAT)
+
+embench-build: $(EMBENCH_HEX)
+
+embench: $(SIM) $(EMBENCH_HEX)
+	@python3 $(ROOT)/scripts/embench.py $(SIM)
+
+embench-cached: $(CACHE_SIM)/Vbench_top $(EMBENCH_HEX)
+	@python3 $(ROOT)/scripts/embench.py $(CACHE_SIM)/Vbench_top +MEMLAT=$(MEMLAT)
+
+$(BUILD)/dhrystone.elf: $(DHRY_SRC) $(LIBC_DEPS) $(wildcard dhrystone/*.h dhrystone-port/sys/*.h) | $(BUILD)
+	@$(RISCV_PREFIX)gcc $(DHRY_FLAGS) -o $@ $(LIBC_SRC) $(DHRY_SRC)
+
+$(DHRY_HEX): $(BUILD)/dhrystone.elf
+	@python3 $(ROOT)/scripts/elf2hex.py $< $(BUILD)/dhrystone.imem.hex $(BUILD)/dhrystone.dmem.hex $(DMEM_ORIGIN)
+
+$(BUILD)/embench/%.elf: $(EMBENCH)/src/% embench-port/board.c $(LIBC_DEPS)
+	@mkdir -p $(BUILD)/embench
+	@$(RISCV_PREFIX)gcc $(EMBENCH_FLAGS) -o $@ $(LIBC_SRC) embench-port/board.c \
+		$(EMBENCH)/support/main.c $(EMBENCH)/support/beebsc.c $(wildcard $(EMBENCH)/src/$*/*.c) -lm
+
+$(BUILD)/embench/%.imem.hex: $(BUILD)/embench/%.elf
+	@python3 $(ROOT)/scripts/elf2hex.py $< $(BUILD)/embench/$*.imem.hex $(BUILD)/embench/$*.dmem.hex $(DMEM_ORIGIN)
 
 $(BUILD):
 	@mkdir -p $(BUILD)

@@ -14,3 +14,7 @@
 	path = vendor/freertos
 	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git
 	shallow = true
+[submodule "vendor/embench-iot"]
+	path = vendor/embench-iot
+	url = https://github.com/embench/embench-iot.git
+	shallow = true

@@ -1,4 +1,20 @@
-# Performance: CoreMark
+# Performance
+
+Three benchmarks, simulated in Verilator on the SoC (`bench/`), each
+checking its own result:
+
+| | Single-cycle memory | 4 KB caches, 10-cycle memory |
+|---|---:|---:|
+| [CoreMark](#coremark), CoreMark/MHz | 2.750 | 2.728 |
+| [Dhrystone 2.1](#dhrystone), DMIPS/MHz | 1.392 | 1.391 |
+| [Embench-IoT 1.0](#embench-iot), score per MHz | 0.97 | 0.77 |
+
+CoreMark and Dhrystone fit in the caches and barely notice them; Embench,
+with programs up to 54 KB of code, shows what they cost. The caches here
+are 4-way (instructions) and 2-way, write-back (data), 16-byte lines; the
+memory takes 10 cycles to answer.
+
+## CoreMark
 
 `make coremark-cache` runs [CoreMark](https://github.com/eembc/coremark) in
 Verilator on the SoC with its memory hierarchy (`soc/cached_soc.sv`,
@@ -15,7 +31,7 @@ CoreMark/MHz: 2.728
 ```
 
 `make coremark` (~40 s) runs it with single-cycle memory instead - the SoC
-`soc/soc.sv`, with 32 KB IMEM and 16 KB DMEM - for the core's own score,
+`soc/soc.sv`, with single-cycle IMEM and DMEM - for the core's own score,
 the bound any memory system approaches:
 
 ```
@@ -30,7 +46,7 @@ the testbench computes the exact score from its cycle and iteration counts,
 and `bench/bench_top.sv` counts where the cycles went, without touching the
 core.
 
-## With caches
+### With caches
 
 Where the cycles go:
 
@@ -50,7 +66,7 @@ never writes a dirty line back. A miss costs about 16 cycles: 10 to the
 first word, 3 more for the rest of the line, a cycle to settle, sometimes a
 wait for the bus.
 
-### Associativity
+#### Associativity
 
 CoreMark/MHz at 10-cycle memory, both caches the same size and
 associativity (`WAYS=<n>`), and the default - 4-way instructions, 2-way
@@ -87,7 +103,7 @@ From 8 KB CoreMark fits: misses are only the first touch of each line, and
 it runs as fast as on single-cycle RAM at any latency. 1 KB caches lose 11%
 at 20 cycles (direct-mapped ones lost 20%).
 
-### Write-back against write-through
+#### Write-back against write-through
 
 With `WBACK=0` the data cache writes through instead, every store going to
 memory through a 4-entry write buffer:
@@ -114,7 +130,7 @@ cycle (`--write 1`, a controller with its own write queue), write-through
 would match write-back - 2.713 at 4 KB and 20 cycles - and write-back
 would gain at most 1.0%.
 
-## The core alone
+### The core alone
 
 With single-cycle memory:
 
@@ -130,7 +146,7 @@ CPI 1.16, 92% of branches predicted right. Load-use stalls are mostly
 instructions waiting on a multiply result, which comes out of MEM. Divides
 are rare: about 90 in the run.
 
-### Each step
+#### Each step
 
 | | CoreMark/MHz | CPI | Branches predicted right |
 |---|---|---|---|
@@ -149,3 +165,99 @@ the run (about 30 million loop iterations); hardware multiply removed it,
 for 2.6x the CoreMark/MHz. Halving the counter table, to save 10,000 µm²
 in SKY130 (about 5% of the core), cost 0.04%; 64 counters would cost 0.8%,
 32 1.1%.
+
+## Dhrystone
+
+`make dhrystone` (~4 s) runs Reinhold Weicker's Dhrystone 2.1
+(`bench/dhrystone/`, the author's 1988 C files, unmodified) 50,000 times;
+`make dhrystone-cache` through the caches:
+
+```
+PASS: Dhrystone 2.1, 50000 runs in 20450113 cycles (409 per run): 1.392 DMIPS/MHz
+```
+
+DMIPS/MHz is Dhrystones per second per MHz over 1757, the VAX 11/780's.
+Built by the benchmark's rules: GCC 13 `-O2`, each file compiled on its own,
+so nothing is inlined across them - figures published with cross-file
+inlining run higher. The port (`bench/dhrystone-port/`) answers the run
+count Dhrystone asks for, gives its `times()` the cycle counter, and checks
+every final value it lists as "should be". It's built with picolibc
+(`bench/runtime/`: stdio over the UART, startup, linker script).
+
+Where its cycles go - divides (one a run, 34 cycles each) and `jalr`
+(returns) cost the most:
+
+| Cycles went to | Share |
+|---|---|
+| instructions | 79.9% |
+| divides | 7.2% |
+| `jalr`: 3 cycles each | 5.9% |
+| load-use stalls | 5.6% |
+| mispredicted branches | 1.3% |
+
+Through the caches it scores 1.391: its whole loop fits in them (0.11
+instruction-cache misses per 1000 instructions).
+
+## Embench-IoT
+
+`make embench` (~6 s on 16 threads) runs [Embench-IoT
+1.0](https://github.com/embench/embench-iot) (`vendor/embench-iot`, a
+submodule, unmodified): 19 programs - cryptography, compression, control,
+sorting, matrix and floating-point code. Each verifies its own result; its
+score is its speed relative to the reference platform, an Arm Cortex-M4
+(STM32F4, GCC 9.2, newlib), and the suite's score the geometric mean of
+those, per MHz - above 1 is faster than the Cortex-M4 per clock.
+`scripts/embench.py` computes it as Embench's own scripts do. Built as the
+reference's speed runs are: `-O2`, function sections, unused ones dropped,
+`CPU_MHZ=1`; libraries from picolibc.
+
+| Program | Single-cycle memory | 4 KB caches, 10-cycle memory |
+|---|---:|---:|
+| aha-mont64 | 0.84 | 0.84 |
+| crc32 | 0.79 | 0.79 |
+| cubic | 0.47 | 0.22 |
+| edn | 1.06 | 1.06 |
+| huffbench | 1.35 | 1.25 |
+| matmult-int | 1.10 | 0.98 |
+| minver | 0.58 | 0.48 |
+| nbody | 0.77 | 0.52 |
+| nettle-aes | 0.85 | 0.59 |
+| nettle-sha256 | 0.93 | 0.40 |
+| nsichneu | 1.16 | 0.28 |
+| picojpeg | 1.00 | 0.93 |
+| qrduino | 1.33 | 1.31 |
+| sglib-combined | 1.15 | 1.10 |
+| slre | 1.39 | 1.39 |
+| st | 0.81 | 0.74 |
+| statemate | 1.70 | 1.70 |
+| ud | 0.80 | 0.80 |
+| wikisort | 1.29 | 1.06 |
+| **Score per MHz** | **0.97** (geometric SD 1.36) | **0.77** (geometric SD 1.70) |
+
+With single-cycle memory the core matches the Cortex-M4 per clock overall:
+ahead on branchy integer code (statemate, slre, huffbench), behind on
+floating point (cubic, minver) - both do it in software, but Arm's library
+routines are hand-written assembly - and where the Cortex-M4's single-cycle
+multiply and 2-12-cycle divide beat our 2 and 34 cycles.
+
+The caches cost most where the code is big: nsichneu is 30 KB of
+straight-line code, nettle-sha256 and cubic are unrolled or large - against
+a 4 KB instruction cache, every pass misses. CoreMark's 12 KB and
+Dhrystone's loop never show this; it's what the prefetcher and critical
+word first (plan.md, Phase 7) and bigger caches (Phase 8) are for.
+
+## What their checks catch
+
+The benchmarks check their own results, but they measure; they don't
+verify. Bugs planted in the core, each alone:
+
+| Bug | Dhrystone | Embench |
+|---|---|---|
+| `slt` compares unsigned | passes | FAIL: cubic, minver, nbody, st (software floating point) |
+| `mulhu` takes its second operand as signed | FAIL (hangs: 64-bit division in `printf` uses `mulhu`) | FAIL: aha-mont64 |
+| A negative dividend's remainder loses its sign | passes | passes |
+
+None of the programs takes the remainder of a negative number; the
+riscv-tests' `rem` cases and `make mdu-test` catch that one
+([verification.md](verification.md)). Dhrystone's check of its final
+values was also shown to fail when one expected value is wrong.

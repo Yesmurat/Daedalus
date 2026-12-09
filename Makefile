@@ -21,7 +21,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all print-tests sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test rand-test coremark formal asic asic-test mdu-test stall-test cache-test coremark-cache cache-sweep rtos rtos-test
+.PHONY: all print-tests sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test rand-test coremark formal asic asic-test mdu-test stall-test cache-test coremark-cache cache-sweep rtos rtos-test dhrystone dhrystone-cache embench embench-cache
 
 all: test
 
@@ -200,6 +200,22 @@ coremark:
 # LINE, WB and MEMLAT pass through (see bench/Makefile).
 coremark-cache:
 	@$(MAKE) --no-print-directory -C bench cached
+
+# Dhrystone 2.1 (DMIPS/MHz) and Embench-IoT 1.0 (its 19 programs and the
+# score per MHz), with single-cycle memory or through the caches; built
+# with picolibc (see bench/Makefile). Embench needs the vendor/embench-iot
+# submodule.
+dhrystone:
+	@$(MAKE) --no-print-directory -C bench dhrystone
+
+dhrystone-cache:
+	@$(MAKE) --no-print-directory -C bench dhrystone-cached
+
+embench:
+	@$(MAKE) --no-print-directory -C bench embench
+
+embench-cache:
+	@$(MAKE) --no-print-directory -C bench embench-cached
 
 # CoreMark against cache size and memory latency: a table (~4 min on 16
 # cores; scripts/cache_sweep.py).

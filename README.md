@@ -12,7 +12,7 @@ and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 | **ISA** | RV32IM + Zicsr + Zicntr, machine mode: CSRs, exceptions, timer/software/external interrupts |
 | **Pipeline** | IF / ID / EX / MEM / WB with forwarding, branch prediction at fetch, 2-cycle multiplier, 34-cycle divider |
 | **Memory** | split L1: 4 KB instruction (4-way) and data (2-way) caches, LRU, write-back or write-through with a write buffer, over one main memory bus; or single-cycle RAM |
-| **Performance** | 2.728 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.17); 2.750 with single-cycle memory |
+| **Performance** | 2.728 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.17), 2.750 with single-cycle memory; 1.39 DMIPS/MHz (Dhrystone 2.1); Embench-IoT 1.0: 0.97 per MHz (0.77 with the caches) |
 | **Software** | FreeRTOS V11.3.3 (its generic RISC-V port, unmodified): a self-checking demo of tasks, queues, semaphores, mutexes, software timers, the tick and an interrupt-driven UART |
 | **ASIC** | SKY130, the pipeline without its caches (for now): 137 MHz, 0.41 mm², DRC/LVS clean |
 | **Verification** | 62 riscv-tests, 5 interrupt tests, 39 riscv-arch-tests, Spike trace comparison, 184 riscv-formal checks (92 with single-cycle memories, 92 with stalling memory), randomized cache tests, gate-level simulation of every netlist |
@@ -44,7 +44,7 @@ share one bus to a slow main memory. Details in
 git clone --recurse-submodules https://github.com/Yesmurat/Daedalus.git
 cd Daedalus
 sudo apt install verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf \
-    python3 python3-click yosys
+    picolibc-riscv64-unknown-elf python3 python3-click yosys
 make test
 ```
 
@@ -71,6 +71,8 @@ Tested on Ubuntu 24.04, as in CI.
 | `make synth` / `synth-test` | Yosys synthesis / riscv-tests on its netlist | ~1 min |
 | `make coremark-cache` / `cache-sweep` | CoreMark on the SoC with caches / against cache size and memory latency | ~1 min / ~4 min |
 | `make coremark` | CoreMark with single-cycle memory (the pipeline alone) | ~40 s |
+| `make dhrystone` / `dhrystone-cache` | Dhrystone 2.1: DMIPS/MHz, with single-cycle memory / with caches | ~4 s |
+| `make embench` / `embench-cache` | Embench-IoT 1.0: its 19 programs and the score per MHz | ~6 s / ~8 s |
 | `make rtos-test` | the FreeRTOS demo, with single-cycle memory and through the caches | ~10 s |
 | `make asic` / `asic-test` | SKY130 RTL to GDSII / riscv-tests on the routed netlist (needs Docker) | ~10 min |
 
@@ -79,7 +81,7 @@ Tested on Ubuntu 24.04, as in CI.
 - [docs/architecture.md](docs/architecture.md) - the pipeline, the memory system, and why they're built that way
 - [docs/verification.md](docs/verification.md) - every check, how it works, and the bugs planted to prove it catches them
 - [docs/asic.md](docs/asic.md) - the SKY130 flow, timing, sign-off checks
-- [docs/performance.md](docs/performance.md) - CoreMark, where the cycles go, each optimization step, what caches cost
+- [docs/performance.md](docs/performance.md) - CoreMark, Dhrystone and Embench-IoT, where the cycles go, each optimization step, what caches cost
 - [rtl/cache/README.md](rtl/cache/README.md) - the caches, the memory bus and the memory model
 
 ## Repository layout
@@ -91,11 +93,11 @@ tests/          vendored riscv-tests (rv32ui, rv32um) and riscv-arch-test (I, M)
 formal/         riscv-formal configuration and wrapper
 synth/          generic Yosys synthesis, for the gate-level netlist check
 soc/            SoC around the core (memories, UART, LEDs, timer), for CoreMark and the tests
-bench/          the simulated SoC's runner, CoreMark and its port
+bench/          the simulated SoC's runner; CoreMark, Dhrystone and their ports; Embench's board port; picolibc runtime
 rtos/           FreeRTOS on the SoC: configuration, startup, console, demo, a minimal C library
 asic/           SKY130 flow (OpenROAD-flow-scripts in Docker)
 scripts/        hex conversion, Spike comparison, report formatting
-vendor/         submodules: Spike, riscv-formal, SymbiYosys, the FreeRTOS kernel
+vendor/         submodules: Spike, riscv-formal, SymbiYosys, the FreeRTOS kernel, Embench-IoT
 ```
 
 ## Background
@@ -110,5 +112,7 @@ My code is MIT ([LICENSE](LICENSE)). Vendored code keeps its own license:
 riscv-tests BSD-3-Clause ([tests/riscv-tests/LICENSE](tests/riscv-tests/LICENSE)),
 riscv-arch-test BSD-3-Clause/Apache-2.0 ([tests/riscv-arch-test/](tests/riscv-arch-test/)),
 CoreMark Apache-2.0 ([bench/coremark/LICENSE.md](bench/coremark/LICENSE.md)),
-and the submodules (Spike BSD-3-Clause, riscv-formal and SymbiYosys ISC,
-FreeRTOS MIT).
+Dhrystone 2.1 (no license; freely distributed by its author, see
+[bench/dhrystone/README.md](bench/dhrystone/README.md)), and the submodules
+(Spike BSD-3-Clause, riscv-formal and SymbiYosys ISC, FreeRTOS MIT,
+Embench-IoT GPL-3.0).

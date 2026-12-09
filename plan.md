@@ -76,14 +76,27 @@ isolate tasks.
 CoreMark alone is one program. Every later microarchitecture decision is
 measured on all three.
 
-Decision at the start: downloading Dhrystone and Embench-IoT (third-party
-sources; both open).
+Decided:
+- Dhrystone 2.1, the author's original C files, vendored unmodified in
+  `bench/dhrystone/` (from netlib); our port beside them;
+- Embench-IoT 1.0 (the latest release; 2.0 is still a release candidate)
+  as a submodule, `vendor/embench-iot` (GPL-3.0, kept apart from our code);
+- a C library: Ubuntu's picolibc (`picolibc-riscv64-unknown-elf`), since
+  Embench needs libm (sqrt, cos, pow...) and Dhrystone printf, scanf,
+  strcpy and malloc. CoreMark and FreeRTOS stay as they are.
 
 6. Dhrystone: `make dhrystone`, DMIPS/MHz, built by the standard rules
    (no inlining across its files) so it compares with published numbers.
 7. Embench-IoT: its 19 programs on the SoC, with and without caches; the
    score relative to its reference core, and a per-program table.
 8. Both in CI's summary, and in `docs/performance.md`, next to CoreMark.
+
+Done: Dhrystone 1.392 DMIPS/MHz (1.391 through the caches); Embench-IoT
+0.97 per MHz with single-cycle memory, 0.77 through the 4 KB caches - its
+big programs (nsichneu, nettle-sha256, cubic) miss the instruction cache
+on every pass, which CoreMark and Dhrystone never show. Their own checks
+caught 2 of 3 planted core bugs (docs/performance.md). Embench's largest
+program needs 54 KB of code: the benchmark SoC's IMEM is now 64 KB.
 
 ## Phase 3: AXI4 bus interface (2-3 days)
 
