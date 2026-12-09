@@ -11,107 +11,119 @@ EX - both a cycle ahead, so their arrays can be synchronous RAM.
 """
 import os
 
-W, H = 1720, 1060
-TOP, BOT = 100, 850            # pipeline registers' extent
+W, H              = 1720, 1060
+TOP, BOT          = 100, 850            # pipeline registers' extent
 DATA, CTRL, EARLY = "#111111", "#1f5fbf", "#d9822b"
 
-out = []
+out    = []
 labels = []  # text goes on last, over every wire
 
-
 def emit(s):
-    out.append(s)
-
+	out.append(s)
 
 def text(x, y, s, size=10, color=DATA, anchor="start", weight="normal", italic=False):
-    style = ' font-style="italic"' if italic else ""
-    s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    # a white halo behind every label keeps it readable where a wire passes
-    labels.append(f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" text-anchor="{anchor}" '
-                  f'font-weight="{weight}"{style} stroke="#ffffff" stroke-width="3" '
-                  f'stroke-linejoin="round" paint-order="stroke">{s}</text>')
 
+	style = ' font-style="italic"' if italic else ""
+	s     = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+	# a white halo behind every label keeps it readable where a wire passes
+	labels.append(f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" text-anchor="{anchor}" '
+	              f'font-weight="{weight}"{style} stroke="#ffffff" stroke-width="3" '
+	              f'stroke-linejoin="round" paint-order="stroke">{s}</text>')
 
 def wire(pts, color=DATA, arrow=True, width=1.3, halo=False):
-    d = "M " + " L ".join(f"{x},{y}" for x, y in pts)
-    if halo:  # drawn over what it crosses
-        emit(f'<path d="{d}" fill="none" stroke="#ffffff" stroke-width="{width + 4}"/>')
-    marker = {DATA: "ad", CTRL: "ac", EARLY: "ae"}[color]
-    m = f' marker-end="url(#{marker})"' if arrow else ""
-    emit(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}"{m}/>')
 
+	d = "M " + " L ".join(f"{x},{y}" for x, y in pts)
+
+	if halo:  # drawn over what it crosses
+		emit(f'<path d="{d}" fill="none" stroke="#ffffff" stroke-width="{width + 4}"/>')
+
+	marker = {DATA: "ad", CTRL: "ac", EARLY: "ae"}[color]
+	m      = f' marker-end="url(#{marker})"' if arrow else ""
+	emit(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}"{m}/>')
 
 def dot(x, y, color=DATA):
-    emit(f'<circle cx="{x}" cy="{y}" r="2.6" fill="{color}"/>')
-
+	emit(f'<circle cx="{x}" cy="{y}" r="2.6" fill="{color}"/>')
 
 def box(x, y, w, h, title, sub=None, dashed=False, size=11):
-    dash = ' stroke-dasharray="5,3"' if dashed else ""
-    emit(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#ffffff" stroke="{DATA}" '
-         f'stroke-width="1.5"{dash}/>')
-    lines = title.split("\n")
-    cy = y + h / 2 - (len(lines) - 1) * 6.5 + 4 - (5 if sub else 0)
-    for i, l in enumerate(lines):
-        text(x + w / 2, cy + i * 13, l, size, anchor="middle", weight="bold")
-    if sub:
-        for i, l in enumerate(sub.split("\n")):
-            text(x + w / 2, cy + len(lines) * 13 + i * 11, l, 9, anchor="middle", italic=True)
 
+	dash = ' stroke-dasharray="5,3"' if dashed else ""
+	emit(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#ffffff" stroke="{DATA}" '
+	     f'stroke-width="1.5"{dash}/>')
+	lines = title.split("\n")
+	cy    = y + h / 2 - (len(lines) - 1) * 6.5 + 4 - (5 if sub else 0)
+
+	for i, l in enumerate(lines):
+		text(x + w / 2, cy + i * 13, l, size, anchor="middle", weight="bold")
+
+	if sub:
+
+		for i, l in enumerate(sub.split("\n")):
+			text(x + w / 2, cy + len(lines) * 13 + i * 11, l, 9, anchor="middle", italic=True)
 
 def mux(x, y0, y1, labels, sel_label, sel_side="top", w=18, sel_at=None):
-    """2/3/4-input mux, inputs on the left at the y's given, output on the right."""
-    emit(f'<path d="M {x},{y0} L {x + w},{y0 + 9} L {x + w},{y1 - 9} L {x},{y1} Z" '
-         f'fill="#ffffff" stroke="{DATA}" stroke-width="1.5"/>')
-    for (yy, lab) in labels:
-        text(x + 3, yy + 3, lab, 7.5)
-    sx = x + w / 2 if sel_at is None else sel_at
-    # select stub, labelled beside it so a wire joining it doesn't run
-    # through the name
-    if sel_side == "top":
-        sy = y0 + 4.5
-        text(sx + 4, sy - 4, sel_label, 9, CTRL)
-        wire([(sx, sy - 9), (sx, sy)], CTRL, arrow=False)
-    else:
-        sy = y1 - 4.5
-        text(sx + 4, sy + 12, sel_label, 9, CTRL)
-        wire([(sx, sy + 9), (sx, sy)], CTRL, arrow=False)
-    return (x + w, (y0 + y1) / 2)
 
+	"""
+	2/3/4-input mux, inputs on the left at the y's given, output on the right.
+	"""
+
+	emit(f'<path d="M {x},{y0} L {x + w},{y0 + 9} L {x + w},{y1 - 9} L {x},{y1} Z" '
+	     f'fill="#ffffff" stroke="{DATA}" stroke-width="1.5"/>')
+
+	for (yy, lab) in labels:
+		text(x + 3, yy + 3, lab, 7.5)
+
+	sx = x + w / 2 if sel_at is None else sel_at
+
+	# select stub, labelled beside it so a wire joining it doesn't run
+	# through the name
+
+	if sel_side == "top":
+		sy = y0 + 4.5
+		text(sx + 4, sy - 4, sel_label, 9, CTRL)
+		wire([(sx, sy - 9), (sx, sy)], CTRL, arrow=False)
+
+	else:
+		sy = y1 - 4.5
+		text(sx + 4, sy + 12, sel_label, 9, CTRL)
+		wire([(sx, sy + 9), (sx, sy)], CTRL, arrow=False)
+
+	return (x + w, (y0 + y1) / 2)
 
 def preg(x, name, en=None, clr=None, y0=TOP, y1=BOT):
-    emit(f'<rect x="{x}" y="{y0}" width="14" height="{y1 - y0}" fill="#e8eef7" '
-         f'stroke="{DATA}" stroke-width="1.5"/>')
-    emit(f'<path d="M {x + 3},{y0} L {x + 7},{y0 + 7} L {x + 11},{y0}" fill="none" '
-         f'stroke="{DATA}" stroke-width="1.2"/>')
-    text(x + 7, y0 - 6, name, 10, anchor="middle", weight="bold")
 
+	emit(f'<rect x="{x}" y="{y0}" width="14" height="{y1 - y0}" fill="#e8eef7" '
+	     f'stroke="{DATA}" stroke-width="1.5"/>')
+	emit(f'<path d="M {x + 3},{y0} L {x + 7},{y0 + 7} L {x + 11},{y0}" fill="none" '
+	     f'stroke="{DATA}" stroke-width="1.2"/>')
+	text(x + 7, y0 - 6, name, 10, anchor="middle", weight="bold")
 
 def adder(x, y0, h=56):
-    emit(f'<path d="M {x},{y0} L {x + 26},{y0 + 14} L {x + 26},{y0 + h - 14} L {x},{y0 + h} '
-         f'L {x},{y0 + h / 2 + 7} L {x + 7},{y0 + h / 2} L {x},{y0 + h / 2 - 7} Z" '
-         f'fill="#ffffff" stroke="{DATA}" stroke-width="1.5"/>')
-    text(x + 16, y0 + h / 2 + 4, "+", 13, anchor="middle", weight="bold")
 
+	emit(f'<path d="M {x},{y0} L {x + 26},{y0 + 14} L {x + 26},{y0 + h - 14} L {x},{y0 + h} '
+	     f'L {x},{y0 + h / 2 + 7} L {x + 7},{y0 + h / 2} L {x},{y0 + h / 2 - 7} Z" '
+	     f'fill="#ffffff" stroke="{DATA}" stroke-width="1.5"/>')
+	text(x + 16, y0 + h / 2 + 4, "+", 13, anchor="middle", weight="bold")
 
 def lab(x, y, s, color=DATA, anchor="start"):
-    text(x, y - 3, s, 9, color, anchor)
-
+	text(x, y - 3, s, 9, color, anchor)
 
 # ---------------------------------------------------------------- header
 emit(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
      f'font-family="DejaVu Sans, Arial, Helvetica, sans-serif">')
 emit('<defs>')
+
 for mid, col in (("ad", DATA), ("ac", CTRL), ("ae", EARLY)):
-    emit(f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
-         f'markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="{col}"/></marker>')
+	emit(f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
+	     f'markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="{col}"/></marker>')
+
 emit('</defs>')
 emit(f'<rect width="{W}" height="{H}" fill="#ffffff"/>')
 
 for x, s in ((260, "Fetch"), (620, "Decode"), (1030, "Execute"), (1385, "Memory"), (1610, "Writeback")):
-    text(x, 26, s, 15, anchor="middle", weight="bold")
+	text(x, 26, s, 15, anchor="middle", weight="bold")
 
 PC_X, IFID, IDEX, EXMEM, MEMWB = 122, 430, 800, 1250, 1500
-X0, X1, X2, X3 = IFID + 14, IDEX + 14, EXMEM + 14, MEMWB + 14
+X0, X1, X2, X3                 = IFID + 14, IDEX + 14, EXMEM + 14, MEMWB + 14
 emit(f'<rect x="{PC_X}" y="396" width="14" height="48" fill="#e8eef7" stroke="{DATA}" stroke-width="1.5"/>')
 emit(f'<path d="M {PC_X + 3},396 L {PC_X + 7},403 L {PC_X + 11},396" fill="none" stroke="{DATA}" stroke-width="1.2"/>')
 text(PC_X + 7, 390, "PC", 10, anchor="middle", weight="bold")
@@ -121,14 +133,14 @@ preg(EXMEM, "EX/MEM")
 preg(MEMWB, "MEM/WB")
 
 # rows that run through several stages
-R_PREDT, R_PREDC = 305, 320
-R_INSTR, R_PC, R_PC4, R_IMM, R_RD = 478, 560, 584, 640, 668
+R_PREDT, R_PREDC                       = 305, 320
+R_INSTR, R_PC, R_PC4, R_IMM, R_RD      = 478, 560, 584, 640, 668
 R_ALU, R_MEMRES, R_PCSRC, R_TGT, R_RDX = 470, 432, 600, 682, 744
 ctrl = ["RegWrite", "ResultSrc", "MemWrite", "Jump", "Branch", "ALUControl", "ALUSrc",
         "SrcAsrc", "jumpReg", "Mul", "Div", "funct3"]
-CY = {c: 112 + 15 * i for i, c in enumerate(ctrl)}
+CY                        = {c: 112 + 15 * i for i, c in enumerate(ctrl)}
 Y_RESULTW, Y_RDW, Y_REGWW = 868, 880, 892
-HZ = 920  # hazard unit's top edge
+HZ                        = 920  # hazard unit's top edge
 
 # ================================================================ FETCH
 pn_out = mux(36, 398, 442, [(410, "0"), (430, "1")], "predTakenF", "bottom")
@@ -187,7 +199,6 @@ dot(392, R_PREDT)
 wire([(392, R_PREDT), (392, 540), (45, 540), (45, 446)], CTRL)
 wire([(356, 250), (380, 250), (380, R_PREDC), (IFID, R_PREDC)])
 
-
 # ================================================================ DECODE
 lab(X0 + 4, R_PREDT - 1, "predTakenD")
 wire([(X0, R_PREDT), (IDEX, R_PREDT)])
@@ -202,23 +213,29 @@ lab(X0 + 4, R_PC4 - 1, "PCPlus4D")
 
 wire([(466, 215), (466, HZ)], arrow=False, width=2)
 dot(466, R_INSTR)
+
 for yy, f in ((222, "6:0"), (240, "14:12"), (258, "31:25")):
-    wire([(466, yy), (480, yy)])
-    text(469, yy - 3, f, 6.5)
+	wire([(466, yy), (480, yy)])
+	text(469, yy - 3, f, 6.5)
+
 box(480, 104, 104, 186, "Control\nUnit", "decoder")
 text(486, 225, "op", 8)
 text(486, 243, "funct3", 8)
 text(486, 261, "funct7", 8)
+
 for c in ctrl:
-    wire([(584, CY[c]), (IDEX, CY[c])], CTRL)
-    text(590, CY[c] - 3, c + "D", 8.5, CTRL)
+	wire([(584, CY[c]), (IDEX, CY[c])], CTRL)
+	text(590, CY[c] - 3, c + "D", 8.5, CTRL)
+
 wire([(560, 290), (560, 338), (744, 338), (744, 600), (660, 600), (660, 620)], CTRL)
 text(564, 335, "ImmSrcD", 8.5, CTRL)
 
 RF = (606, 378, 120, 168)
 box(*RF, "Register\nFile", "read in ID,\nwrite-first bypass")
+
 for yy, s in ((461, "A1"), (477, "A2"), (503, "A3"), (527, "WD3")):
-    text(RF[0] + 4, yy, s, 8)
+	text(RF[0] + 4, yy, s, 8)
+
 text(RF[0] + RF[2] - 4, RF[1] + RF[3] - 5, "WE3", 8, anchor="end")
 wire([(466, 402), (490, 402), (490, 458), (RF[0], 458)])
 wire([(466, 438), (500, 438), (500, 474), (RF[0], 474)])
@@ -239,21 +256,26 @@ text(471, R_RD - 3, "RdD [11:7]", 8)
 
 # ================================================================ EXECUTE
 for c in ctrl:
-    text(X1 + 4, CY[c] - 3, c + "E", 8.5, CTRL)
+	text(X1 + 4, CY[c] - 3, c + "E", 8.5, CTRL)
+
 for c in ("RegWrite", "ResultSrc", "MemWrite", "Mul", "Div", "funct3"):
-    wire([(X1, CY[c]), (EXMEM, CY[c])], CTRL)
+	wire([(X1, CY[c]), (EXMEM, CY[c])], CTRL)
+
 for c in ("Jump", "Branch", "ALUControl", "ALUSrc", "SrcAsrc", "jumpReg"):
-    wire([(X1, CY[c]), (X1 + 66, CY[c])], CTRL, arrow=False)
+	wire([(X1, CY[c]), (X1 + 66, CY[c])], CTRL, arrow=False)
+
 lab(X1 + 4, R_PREDT - 1, "predTakenE")
 wire([(X1, R_PREDT), (1180, R_PREDT), (1180, 566)], CTRL)
 lab(X1 + 4, R_PREDC - 1, "predCtrE")
 wire([(X1, R_PREDC), (X1 + 66, R_PREDC)], CTRL, arrow=False)
+
 for yy, s in ((700, "ForwardAE (one-hot)"), (716, "ForwardBE (one-hot)")):
-    wire([(X1, yy), (X1 + 66, yy)], CTRL, arrow=False)
-    text(X1 + 4, yy - 3, s, 8.5, CTRL)
+	wire([(X1, yy), (X1 + 66, yy)], CTRL, arrow=False)
+	text(X1 + 4, yy - 3, s, 8.5, CTRL)
 
 # forwarding
 # one-hot: the register file, WB's two results, MEM's ALU result
+
 fa = mux(852, 402, 458, [(410, ""), (422, ""), (434, ""), (446, "")], "ForwardAE", "bottom")
 fb = mux(852, 482, 538, [(490, ""), (502, ""), (514, ""), (526, "")], "ForwardBE", "bottom")
 wire([(X1, 410), (852, 410)])
@@ -374,9 +396,11 @@ text(DM[0] + 45, 326, "DMemWriteE, DMemBEE", 8.5, EARLY, anchor="middle")
 
 # ================================================================ MEMORY
 for c in ("RegWrite", "ResultSrc"):
-    wire([(X2, CY[c]), (MEMWB, CY[c])], CTRL)
+	wire([(X2, CY[c]), (MEMWB, CY[c])], CTRL)
+
 for c in ("RegWrite", "ResultSrc", "MemWrite", "Mul", "Div", "funct3"):
-    text(X2 + 4, CY[c] - 3, c + "M", 8.5, CTRL)
+	text(X2 + 4, CY[c] - 3, c + "M", 8.5, CTRL)
+
 wire([(X2, CY["MemWrite"]), (X2 + 62, CY["MemWrite"])], CTRL, arrow=False)
 # MulM and DivM pick MEM's result; funct3M tells loadext the load's width
 wire([(X2, CY["Mul"]), (1482, CY["Mul"]), (1482, 402.5)], CTRL)
@@ -419,9 +443,11 @@ wire([(1392, 150), (1392, 66), (76, 66), (76, 430), (86, 430)])
 text(640, 63, "RedirectTargetM", 8.5)
 wire([(1350, 204), (1350, 231), (1290, 231), (1290, HZ)], CTRL)
 text(1294, 712, "RedirectM", 8.5, CTRL)
+
 for yy, s in ((R_PC4, "PCPlus4M"), (R_IMM, "ImmExtM")):
-    wire([(X2, yy), (1474, yy)])
-    lab(X2 + 62, yy - 1, s)
+	wire([(X2, yy), (1474, yy)])
+	lab(X2 + 62, yy - 1, s)
+
 wire([(X2, R_RDX), (MEMWB, R_RDX)])
 lab(X2 + 62, R_RDX - 1, "RdM")
 # every result that isn't MEM's own, merged before MEM/WB
@@ -434,7 +460,8 @@ wire([(1312, R_RDX), (1312, HZ)], CTRL)
 
 # ================================================================ WRITEBACK
 for c in ("RegWrite", "ResultSrc"):
-    text(X3 + 4, CY[c] - 3, c + "W", 8.5, CTRL)
+	text(X3 + 4, CY[c] - 3, c + "W", 8.5, CTRL)
+
 wire([(X3, CY["ResultSrc"]), (1579, CY["ResultSrc"]), (1579, 424)], CTRL)
 rm = mux(1570, 420, 572, [(R_MEMRES, "1"), (xr[1], "0")], "ResultSrcW = 01", "top")
 wire([(X3, R_MEMRES), (1570, R_MEMRES)])
@@ -485,10 +512,12 @@ wire([(1262, HZ), (1262, BOT)], CTRL)
 text(1253, 877, "StallM", 8.5, CTRL, anchor="end")
 wire([(1474, HZ), (1474, 860), (1507, 860), (1507, BOT)], CTRL)
 text(1478, 908, "StallW", 8.5, CTRL)
+
 # the caches' stall inputs
 for x, s in ((250, "IMemStall (instruction-cache miss)"), (1330, "DMemStall (data-cache miss)")):
-    wire([(x, 986), (x, HZ + 40)], CTRL)
-    text(x + 5, 984, s, 8.5, CTRL)
+	wire([(x, 986), (x, HZ + 40)], CTRL)
+	text(x + 5, 984, s, 8.5, CTRL)
+
 text(470, HZ - 6, "Rs1D, Rs2D", 8.5, CTRL)
 text(866, HZ - 6, "RdE, RegWriteE, ResultNotALUE", 8.5, CTRL)
 text(1094, HZ - 6, "", 8.5, CTRL)
@@ -508,6 +537,8 @@ out.extend(labels)
 emit("</svg>")
 
 path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datapath.svg")
+
 with open(path, "w") as f:
-    f.write("\n".join(out) + "\n")
+	f.write("\n".join(out) + "\n")
+
 print(f"wrote {path}")

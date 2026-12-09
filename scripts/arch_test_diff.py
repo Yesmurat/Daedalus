@@ -19,52 +19,61 @@ import subprocess
 import sys
 import tempfile
 
-SPIKE = os.environ.get("SPIKE_BIN", "spike")
+SPIKE     = os.environ.get("SPIKE_BIN", "spike")
 SPIKE_ISA = "rv32im"
 SPIKE_MEM = "0x80000000:0x10000"  # must cover tests/env/arch_test_link.ld's IMEM+DMEM span
+
 # arch-test programs don't use HTIF tohost/fromhost (see tests/env/model_test.h),
 # so Spike never sees an exit condition on its own - cap it generously instead.
+
 INSTRUCTION_LIMIT = 200000
 
-
 def run_spike(elf):
-    with tempfile.NamedTemporaryFile(suffix=".sig") as tmp:
-        cmd = [SPIKE, f"--isa={SPIKE_ISA}", f"-m{SPIKE_MEM}",
-               f"--instructions={INSTRUCTION_LIMIT}",
-               f"+signature={tmp.name}", "+signature-granularity=4", elf]
-        subprocess.run(cmd, capture_output=True, text=True)
-        with open(tmp.name) as f:
-            return [line.strip() for line in f if line.strip()]
 
+	with tempfile.NamedTemporaryFile(suffix=".sig") as tmp:
+
+		cmd = [SPIKE, f"--isa={SPIKE_ISA}", f"-m{SPIKE_MEM}",
+		       f"--instructions={INSTRUCTION_LIMIT}",
+		       f"+signature={tmp.name}", "+signature-granularity=4", elf]
+
+		subprocess.run(cmd, capture_output=True, text=True)
+
+		with open(tmp.name) as f:
+			return [line.strip() for line in f if line.strip()]
 
 def read_signature(path):
-    with open(path) as f:
-        return [line.strip() for line in f if line.strip()]
 
+	with open(path) as f:
+		return [line.strip() for line in f if line.strip()]
 
 def main():
-    if len(sys.argv) != 3:
-        print(f"usage: {sys.argv[0]} <elf> <dut_signature>", file=sys.stderr)
-        return 1
 
-    elf, dut_sig_path = sys.argv[1:3]
+	if len(sys.argv) != 3:
+		print(f"usage: {sys.argv[0]} <elf> <dut_signature>", file=sys.stderr)
 
-    dut_sig = read_signature(dut_sig_path)
-    spike_sig = run_spike(elf)
+		return 1
 
-    if len(spike_sig) != len(dut_sig):
-        print(f"MISMATCH: spike produced {len(spike_sig)} signature words, "
-              f"DUT produced {len(dut_sig)}", file=sys.stderr)
-        return 1
+	elf, dut_sig_path = sys.argv[1:3]
 
-    for i, (dut_w, spike_w) in enumerate(zip(dut_sig, spike_sig)):
-        if dut_w != spike_w:
-            print(f"MISMATCH at word {i}: DUT={dut_w} spike={spike_w}", file=sys.stderr)
-            return 1
+	dut_sig   = read_signature(dut_sig_path)
+	spike_sig = run_spike(elf)
 
-    print(f"MATCH ({len(dut_sig)} words)")
-    return 0
+	if len(spike_sig) != len(dut_sig):
+		print(f"MISMATCH: spike produced {len(spike_sig)} signature words, "
+		      f"DUT produced {len(dut_sig)}", file=sys.stderr)
 
+		return 1
+
+	for i, (dut_w, spike_w) in enumerate(zip(dut_sig, spike_sig)):
+
+		if dut_w != spike_w:
+			print(f"MISMATCH at word {i}: DUT={dut_w} spike={spike_w}", file=sys.stderr)
+
+			return 1
+
+	print(f"MATCH ({len(dut_sig)} words)")
+
+	return 0
 
 if __name__ == "__main__":
-    sys.exit(main())
+	sys.exit(main())

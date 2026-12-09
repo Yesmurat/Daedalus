@@ -10,63 +10,70 @@ simulation model.
 """
 import os
 
-W, H = 1240, 690
+W, H       = 1240, 690
 DATA, CTRL = "#111111", "#1f5fbf"
 
-out = []
+out    = []
 labels = []  # text goes on last, over every wire
 
-
 def emit(s):
-    out.append(s)
-
+	out.append(s)
 
 def text(x, y, s, size=10, color=DATA, anchor="start", weight="normal", italic=False):
-    style = ' font-style="italic"' if italic else ""
-    s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    labels.append(f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" text-anchor="{anchor}" '
-                  f'font-weight="{weight}"{style} stroke="#ffffff" stroke-width="3" '
-                  f'stroke-linejoin="round" paint-order="stroke">{s}</text>')
 
+	style = ' font-style="italic"' if italic else ""
+	s     = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+	labels.append(f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" text-anchor="{anchor}" '
+	              f'font-weight="{weight}"{style} stroke="#ffffff" stroke-width="3" '
+	              f'stroke-linejoin="round" paint-order="stroke">{s}</text>')
 
 def wire(pts, color=DATA, arrow=True, width=1.3, halo=False):
-    d = "M " + " L ".join(f"{x},{y}" for x, y in pts)
-    if halo:
-        emit(f'<path d="{d}" fill="none" stroke="#ffffff" stroke-width="{width + 4}"/>')
-    m = f' marker-end="url(#{"ad" if color == DATA else "ac"})"' if arrow else ""
-    emit(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}"{m}/>')
 
+	d = "M " + " L ".join(f"{x},{y}" for x, y in pts)
+
+	if halo:
+		emit(f'<path d="{d}" fill="none" stroke="#ffffff" stroke-width="{width + 4}"/>')
+
+	m = f' marker-end="url(#{"ad" if color == DATA else "ac"})"' if arrow else ""
+	emit(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}"{m}/>')
 
 def dot(x, y, color=DATA):
-    emit(f'<circle cx="{x}" cy="{y}" r="2.6" fill="{color}"/>')
-
+	emit(f'<circle cx="{x}" cy="{y}" r="2.6" fill="{color}"/>')
 
 def box(x, y, w, h, title, sub=None, dashed=False, fill="#ffffff"):
-    dash = ' stroke-dasharray="5,3"' if dashed else ""
-    emit(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}" stroke="{DATA}" '
-         f'stroke-width="1.5"{dash}/>')
-    sub_lines = sub.split("\n") if sub else []
-    top = y + h / 2 - (13 + 12 * len(sub_lines)) / 2 + 10
-    text(x + w / 2, top, title, 12, anchor="middle", weight="bold")
-    for i, l in enumerate(sub_lines):
-        text(x + w / 2, top + 17 + 12 * i, l, 9.5, anchor="middle", italic=True)
 
+	dash = ' stroke-dasharray="5,3"' if dashed else ""
+	emit(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}" stroke="{DATA}" '
+	     f'stroke-width="1.5"{dash}/>')
+	sub_lines = sub.split("\n") if sub else []
+	top       = y + h / 2 - (13 + 12 * len(sub_lines)) / 2 + 10
+	text(x + w / 2, top, title, 12, anchor="middle", weight="bold")
+
+	for i, l in enumerate(sub_lines):
+		text(x + w / 2, top + 17 + 12 * i, l, 9.5, anchor="middle", italic=True)
 
 def mux_left(x, y0, y1, ins, w=18):
-    """A mux facing left: inputs on its right edge, output on its left."""
-    emit(f'<path d="M {x + w},{y0} L {x},{y0 + 9} L {x},{y1 - 9} L {x + w},{y1} Z" '
-         f'fill="#ffffff" stroke="{DATA}" stroke-width="1.5"/>')
-    for yy, lab in ins:
-        text(x + w - 3, yy + 3, lab, 8, anchor="end")
-    return (x, (y0 + y1) / 2)
 
+	"""
+	A mux facing left: inputs on its right edge, output on its left.
+	"""
+
+	emit(f'<path d="M {x + w},{y0} L {x},{y0 + 9} L {x},{y1 - 9} L {x + w},{y1} Z" '
+	     f'fill="#ffffff" stroke="{DATA}" stroke-width="1.5"/>')
+
+	for yy, lab in ins:
+		text(x + w - 3, yy + 3, lab, 8, anchor="end")
+
+	return (x, (y0 + y1) / 2)
 
 emit(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
      f'font-family="DejaVu Sans, Arial, Helvetica, sans-serif">')
 emit('<defs>')
+
 for mid, col in (("ad", DATA), ("ac", CTRL)):
-    emit(f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
-         f'markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="{col}"/></marker>')
+	emit(f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
+	     f'markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="{col}"/></marker>')
+
 emit('</defs>')
 emit(f'<rect width="{W}" height="{H}" fill="#ffffff"/>')
 # the core (rtl/core.sv): the pipeline, its caches and the arbiter
@@ -74,7 +81,7 @@ emit(f'<rect x="16" y="50" width="874" height="440" rx="10" fill="#f6f8fc" strok
      f'stroke-width="1.5" stroke-dasharray="7,4"/>')
 
 for x, s in ((95, "Pipeline"), (455, "L1 caches"), (785, "Bus"), (1110, "Main memory")):
-    text(x, 34, s, 15, anchor="middle", weight="bold")
+	text(x, 34, s, 15, anchor="middle", weight="bold")
 
 # ---------------------------------------------------------------- blocks
 CORE = (30, 70, 130, 400)
@@ -161,16 +168,19 @@ text(MX - 6, 462, "m_resp_data: a read's line, a word per cycle, to both caches"
 
 # ---------------------------------------------------------------- notes
 notes = [
-    "The pipeline is unchanged: its memory ports can stall (IMemStall holds fetch; DMemStall freezes the pipeline), so the caches sit where single-cycle",
-    "RAM sits in the plain SoC (soc/soc.sv). A line write's words follow its request on wdata, one per cycle; a write has no response.",
-    "Sizes, ways and policy are parameters: make coremark-cache takes ICACHE, DCACHE, LINE, IWAYS, DWAYS, WBACK, WB and MEMLAT.",
+	"The pipeline is unchanged: its memory ports can stall (IMemStall holds fetch; DMemStall freezes the pipeline), so the caches sit where single-cycle",
+	"RAM sits in the plain SoC (soc/soc.sv). A line write's words follow its request on wdata, one per cycle; a write has no response.",
+	"Sizes, ways and policy are parameters: make coremark-cache takes ICACHE, DCACHE, LINE, IWAYS, DWAYS, WBACK, WB and MEMLAT.",
 ]
+
 for i, n in enumerate(notes):
-    text(30, 642 + 15 * i, n, 9.5, "#444444")
+	text(30, 642 + 15 * i, n, 9.5, "#444444")
 
 emit("\n".join(labels))
 emit("</svg>")
 path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "memory.svg")
+
 with open(path, "w") as f:
-    f.write("\n".join(out) + "\n")
+	f.write("\n".join(out) + "\n")
+
 print(f"wrote {path}")
