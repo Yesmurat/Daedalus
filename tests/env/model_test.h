@@ -1,22 +1,24 @@
-// Minimal model_test.h target adaptation for riscv-arch-test (old-framework-3.x,
-// riscv-test-suite/rv32i_m/I - the base integer suite only, see
-// tests/riscv-arch-test/README.md for why).
-//
-// Upstream's own example target files (riscof-plugins/rv32/*/env/model_test.h)
-// assume either Spike's HTIF tohost/fromhost mechanism or a real trap handler
-// for RVMODEL_HALT, neither of which this core has. arch_test.h itself only
-// emits CSR/trap-handler code when rvtest_mtrap_routine is defined (see its
-// own INSTANTIATE_MODE_MACRO/RVTEST_INIT_GPRS/RVTEST_GOTO_MMODE guards) - left
-// undefined here, so the base I-extension tests compile down to plain
-// integer/load/store code, same as this core actually implements.
-//
-// RVMODEL_HALT just stores to a fixed address (like tests/env/riscv_test.h's
-// SIGNATURE_ADDR convention) that sim/sim_main.cpp watches for in arch-test
-// mode to know the run is done and dump the [begin_signature, end_signature)
-// region it's been shadowing from the data-memory write bus. HALT_ADDR sits
-// at the very top of DMEM's window (tests/env/arch_test_link.ld), as far as
-// possible from where the signature region grows from the bottom, so a large
-// test's data can't collide with it.
+/*
+Minimal model_test.h target adaptation for riscv-arch-test (old-framework-3.x,
+riscv-test-suite/rv32i_m/I - the base integer suite only, see
+tests/riscv-arch-test/README.md for why).
+
+Upstream's own example target files (riscof-plugins/rv32/.../env/model_test.h)
+assume either Spike's HTIF tohost/fromhost mechanism or a real trap handler
+for RVMODEL_HALT, neither of which this core has. arch_test.h itself only
+emits CSR/trap-handler code when rvtest_mtrap_routine is defined (see its
+own INSTANTIATE_MODE_MACRO/RVTEST_INIT_GPRS/RVTEST_GOTO_MMODE guards) - left
+undefined here, so the base I-extension tests compile down to plain
+integer/load/store code, same as this core actually implements.
+
+RVMODEL_HALT just stores to a fixed address (like tests/env/riscv_test.h's
+SIGNATURE_ADDR convention) that sim/sim_main.cpp watches for in arch-test
+mode to know the run is done and dump the [begin_signature, end_signature)
+region it's been shadowing from the data-memory write bus. HALT_ADDR sits
+at the very top of DMEM's window (tests/env/arch_test_link.ld), as far as
+possible from where the signature region grows from the bottom, so a large
+test's data can't collide with it.
+*/
 #ifndef _COMPLIANCE_MODEL_H
 #define _COMPLIANCE_MODEL_H
 

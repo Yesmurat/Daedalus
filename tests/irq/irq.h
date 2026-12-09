@@ -1,9 +1,11 @@
-// Shared by the interrupt tests (tests/irq/): the SoC's timer and interrupt
-// registers (soc/soc_io.sv), which the test top (rtl/top.sv) has too.
-//
-// The environment's trap vector (tests/env/m/riscv_test.h) uses t5 and t6
-// before it reaches a test's mtvec_handler, so code that can be interrupted
-// leaves those two alone.
+/*
+Shared by the interrupt tests (tests/irq/): the SoC's timer and interrupt
+registers (soc/soc_io.sv), which the test top (rtl/top.sv) has too.
+
+The environment's trap vector (tests/env/m/riscv_test.h) uses t5 and t6
+before it reaches a test's mtvec_handler, so code that can be interrupted
+leaves those two alone.
+*/
 #ifndef IRQ_H
 #define IRQ_H
 
