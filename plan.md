@@ -21,14 +21,17 @@ Every phase, before its merge:
 - docs, figures and README updated; CI green
 
 Two ASIC flows: `make asic` (the pipeline alone, ~15 min) as the fast loop,
-and the full chip with SRAM macros (30-60 min a run) for sign-off.
+and the full chip (the core with its caches; longer runs) for sign-off.
 
 ## Phase 0: prep (2-3 h)
 
 1. Fix the `dcache.sv` line Yosys can't parse (a `return` with `?:`).
 2. De-risk the SRAM macros: one `sky130_sram_1rw1r_128x256_8` in a tiny
-   design through ORFS, DRC and LVS. If it can't be signed off, Phase 4
-   falls back to 1 KB flip-flop caches (+~0.5 day).
+   design through ORFS, DRC and LVS (`asic/sram_probe/`). Done; result: not
+   usable as shipped. The power grid closed (after patching the LEF's power
+   pins), but the LEF's obstructions miss real metal, so routing shorts
+   into the macro, and the macro's own cells fail the DRC deck (bit cells
+   and periphery). Decided: flip-flop caches in Phase 4.
 
 ## Phase 1: FreeRTOS (0.5-1 day)
 
@@ -87,23 +90,23 @@ bridge.
     (third-party; ask before downloading).
 12. Docs: the core's interface and how to integrate it.
 
-## Phase 4: caches through SKY130 (1.5-2.5 days)
+## Phase 4: caches through SKY130 (1-2 days)
 
-Decided: 4 KB caches on two 4 KB `128x256` macros (1.44 mm²); tags, valid
-and LRU in flip-flops; peripherals on chip; if 137 MHz doesn't hold, cheap
-fixes first (e.g. a 2-way I-cache, -0.26% CoreMark), then step the clock
-down.
+Decided (after Phase 0): the caches' arrays in flip-flops, standard cells
+only, 1 KB each by default (CoreMark 2.564 at 10-cycle memory, against 2.728
+with 4 KB); peripherals on chip; if 137 MHz doesn't hold, cheap fixes first
+(e.g. a 2-way I-cache), then step the clock down. SRAM macros can be
+revisited later with a correct abstract (derived from the macro's GDS) or
+another source (DFFRAM, efabless's OpenRAM macros).
 
-13. Put each cache's data arrays behind a wrapper: the behavioral model in
-    simulation, the macro on the chip (all ways of a word in one 128-bit
-    row, byte masks for per-way writes). Cycle counts must not change.
+13. Area and timing of the cache arrays in flip-flops at 1 and 2 KB each
+    (2 KB: CoreMark 2.657); pick the size. Cycle counts must not change.
 14. A chip top: `core.sv`, the peripherals, pins for the AXI4 bus,
     UART, LEDs, clock and reset.
-15. ORFS config for the chip: macro files, placement, power, constraints.
+15. ORFS config for the chip: a die sized for the arrays, constraints.
     First full run.
-16. Timing closure (several 30-60 min runs).
-17. DRC/LVS with the macros: exclusions or waivers for the bit cells, the
-    macros as black boxes for LVS. The riskiest step.
+16. Timing closure (longer runs: ~20,000 more flip-flops at 1 KB).
+17. DRC and LVS: the standard sign-off, as for the pipeline today.
 18. All tests and the FreeRTOS demo on the routed chip netlist, with main
     memory outside.
 
@@ -126,8 +129,7 @@ the ASIC; RV64 gets its own CI job.
     clock; a 64-step divider, or 2 bits a cycle; `mulw`, `divw`, ...
 22. 64-bit CSRs: no upper-half counter CSRs, `mcause`'s interrupt bit at
     63, `misa`.
-23. Caches and bus at 64 bits; the data cache's SRAM mapping is redone (the
-    flow setup carries over).
+23. Caches and bus at 64 bits; the data cache's arrays widen.
 24. Verification for RV64: `rv64ui/um/mi`, the RV64 arch tests, Spike at
     `rv64im`, riscv-formal at 64 bits (2-4x slower), the benchmarks and
     FreeRTOS for the 64-bit ABI.
@@ -164,8 +166,8 @@ Decision at the start: the target stage count, from a timing study.
 31. Trace study first: replay the benchmarks' instruction streams through a
     pairing model to measure how often two instructions can issue
     together, and which pairing rules matter.
-32. 64-bit fetch and two decoders; the instruction cache's rows are
-    remapped for 64-bit fetch.
+32. 64-bit fetch and two decoders; the instruction cache's arrays widen
+    for 64-bit fetch.
 33. A register file with 4 read and 2 write ports, a second ALU, forwarding
     across both lanes, pairing and hazard rules, in-order completion.
 34. riscv-formal with two retire channels (NRET=2).
