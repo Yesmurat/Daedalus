@@ -22,12 +22,12 @@ file and branch predictor are flip-flops.
 ================================================================
 =  SKY130 (sky130hd), OpenROAD-flow-scripts                    =
 =                                                              =
-=  Clock target:   7.3 ns (137.0 MHz)                          =
-=  Timing:         setup slack +0.09 ns, hold slack +0.40 ns   =
-=  Fmax:           138.7 MHz                                   =
-=  Cells:          21451 standard cells, 2476 flip-flops       =
-=  Cell area:      192,364 um^2 in 411,057 um^2 of core (47%)  =
-=  Power:          38.8 mW (default activity)                  =
+=  Clock target:   7.4 ns (135.1 MHz)                          =
+=  Timing:         setup slack +0.04 ns, hold slack +0.38 ns   =
+=  Fmax:           135.9 MHz                                   =
+=  Cells:          21936 standard cells, 2478 flip-flops       =
+=  Cell area:      194,425 um^2 in 414,282 um^2 of core (47%)  =
+=  Power:          39.0 mW (default activity)                  =
 =  DRC:            clean                                       =
 =  LVS:            netlists match                              =
 ================================================================
@@ -60,8 +60,10 @@ Each point a full run:
 | + traps | 8.2 ns, 0.5 ns margin | +0.11 ns | met (124 MHz) |
 | + forwarding from registers, address adder | 7.8 ns | +0.40 ns | met (135 MHz) |
 | + flip-flop register file, 128-counter predictor, parallel target adders | 7.8 / 7.5 / 7.4 ns | +0.45 / +0.16 / +0.15 ns | met (136 / 136 / 138 MHz) |
-| same | **7.3 ns** | **+0.09 ns** | **met (139 MHz)** |
+| same | 7.3 ns | +0.09 ns | met (139 MHz) |
 | same | 7.2 ns | -0.01 ns | 139 MHz |
+| + `fence.i`, access faults | 7.3 ns, 0.5 / 0.4 / 0.6 ns margin | -0.02 / -0.03 / -0.05 ns | 137 / 136 / 136 MHz |
+| same | **7.4 ns** | **+0.04 ns** | **met (136 MHz)** |
 
 Timing repair aims 0.5 ns past zero (`SETUP_SLACK_MARGIN`,
 `asic/config.mk`), since detailed routing takes back some - about 0.4 ns
@@ -76,7 +78,10 @@ Taking WB's mux off it (forwarding one-hot, straight from MEM/WB) and
 giving the address its own adder won back 0.4 ns; reworking what was
 built for FPGA block RAM - the register file reading a cycle early, a
 256-counter predictor - and adding fetch's two possible targets in
-parallel made the core 9% smaller and closed 7.3 ns. Now no one path
+parallel made the core 9% smaller and closed 7.3 ns. `fence.i` and the
+access-fault trap added 2% to the cells and nothing to the worst path's
+logic, but routing came out 0.11 ns worse: 7.3 ns missed by 20 ps at every
+repair margin tried, and the clock went to 7.4 ns. Now no one path
 stands out: within 0.3 ns of the worst are the forwarded operands into the
 multiplier's partial products, the data address, the next fetch address
 (instruction in, address out, in one cycle) and the branch target.

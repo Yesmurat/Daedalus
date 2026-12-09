@@ -5,9 +5,9 @@
 # leave, within 20% of the period - the rest of the cycle belongs to the
 # memories and the wiring to them.
 # The clock period in ns: CLOCK_PERIOD from the environment (asic/Makefile
-# passes it), 7.3 (137 MHz) by default - about the fastest that closes timing
+# passes it), 7.4 (135 MHz) by default - about the fastest that closes timing
 # after routing (see docs/asic.md).
-set clk_period 7.3
+set clk_period 7.4
 if {[info exists ::env(CLOCK_PERIOD)]} { set clk_period $::env(CLOCK_PERIOD) }
 set clk_io_pct 0.2
 

@@ -23,4 +23,4 @@ export CORE_UTILIZATION = 40
 # some that nothing repairs afterwards - about 0.4 ns since the CSRs made the
 # core bigger - and with less margin every clock tried missed by about that
 # much.
-export SETUP_SLACK_MARGIN = 0.5
+export SETUP_SLACK_MARGIN ?= 0.5

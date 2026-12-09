@@ -149,7 +149,7 @@ access twice (`docs/verification.md#axi`). `docs/integration.md`.
 
 Decided (after Phase 0): the caches' arrays in flip-flops, standard cells
 only, 1 KB each by default (CoreMark 2.564 at 10-cycle memory, against 2.728
-with 4 KB); peripherals on chip; if 137 MHz doesn't hold, cheap fixes first
+with 4 KB); peripherals on chip; if 135 MHz doesn't hold, cheap fixes first
 (e.g. a 2-way I-cache), then step the clock down. SRAM macros come back
 in Phase 8 (step 32).
 
