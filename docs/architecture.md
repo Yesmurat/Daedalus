@@ -28,8 +28,10 @@ divide's, `lui`'s, `jal`'s or `jalr`'s (MEM forwards only ALU results).
 ![The cached memory system](memory.svg)
 
 The pipeline's two memory ports can stall (`IMemStall`, `DMemStall`).
-Behind them are split L1 caches (`rtl/cache/`; `rtl/core.sv` is the
-pipeline with its caches), over one main memory:
+Behind them are split L1 caches (`rtl/cache/`), and the core
+(`rtl/core.sv`: the pipeline, its caches, and two bus masters) ends at two
+standard interfaces - AXI4 for main memory, AXI4-Lite for the peripherals
+([integration.md](integration.md)):
 
 - **Instruction cache** (`icache.sv`): 4 KB of 16-byte lines, 4-way
   set-associative by default. A miss holds fetch while the line is read.
@@ -40,9 +42,22 @@ pipeline with its caches), over one main memory:
 - **Arbiter** (`mem_arbiter.sv`): one bus, one transaction at a time - data
   misses and write-backs first, then instruction fills, then write-through
   stores.
-- **Main memory** (`sim/mainmem.sv`): a latency model, in simulation - the
-  first word 10 cycles after the request by default, then one a cycle.
-- **Peripherals** (`0x4000_0000`) bypass the data cache.
+- **AXI4 master** (`rtl/bus/axi4_master.sv`): that bus as AXI4 - line
+  fills and write-backs as bursts, word writes as single beats - adding no
+  cycles when the memory is ready.
+- **Main memory** (`sim/axi_mem.sv`): one array for code and data, one
+  address map, as an AXI4 slave with a latency model, in simulation - the
+  first word 10 cycles after the address by default, then one a cycle.
+- **Peripherals** (`0x4xxx_xxxx`) bypass the data cache, through the I/O
+  port (`rtl/bus/io_port.sv`), an AXI4-Lite master. It works from MEM,
+  where nothing can cancel the instruction any more, so a store reaches a
+  peripheral exactly once; the pipeline stalls until the answer. An error
+  answer is an access fault.
+
+Memory is one address space: code can be read as data and written as
+data. `fence.i` makes such writes reach fetch: the data cache writes its
+dirty lines back (or drains its write buffer), the instruction cache drops
+its lines, and the pipeline fetches again what followed the `fence.i`.
 
 A miss replaces the least recently used way (`cache_lru.sv`). Ways are a
 parameter (1, 2 or 4): direct-mapped caches lost 4% of CoreMark at 4 KB,
@@ -51,8 +66,9 @@ ways remove.
 
 The caches read their arrays with the address the core gives a cycle
 ahead, as the plain RAMs do, so the arrays can be SRAM - the orange paths
-in the datapath figure feed them. Or the ports get single-cycle RAM and
-never stall (`soc/soc.sv`): the core on its own. `make cache-test` and
+in the datapath figure feed them. Or the ports get one single-cycle,
+dual-ported RAM and never stall (`rtl/memory/ram.sv`, in `soc/soc.sv`):
+the core on its own. `make cache-test` and
 `make coremark-cache` use the caches, `make test` and `make coremark` the
 plain RAMs. CoreMark: 2.728 per MHz with the caches, 2.750 without
 ([performance.md](performance.md)). Sizes, policy and memory latency are
@@ -123,10 +139,12 @@ Machine mode only, privileged spec 1.12 (`rtl/common/csr.sv`):
   and read-only `cycle`, `time` and `instret` for user code (Zicntr; `time`
   is the SoC's `mtime`). The hardware performance counters read zero; the
   ID registers are zero. Any other CSR is illegal, PMP's included.
-- **Exceptions**: illegal instruction, `ecall`, `ebreak`, and misaligned
+- **Exceptions**: illegal instruction, `ecall`, `ebreak`, misaligned
   loads, stores and jump targets, which trap rather than being split -
-  software can emulate them in the handler. `mtval` gets the address of a
-  misaligned access or target.
+  software can emulate them in the handler - and load and store access
+  faults: an I/O access the peripherals refuse (outside their map; on the
+  bus, an AXI4-Lite error answer). `mtval` gets the address of a
+  misaligned or refused access, or of a misaligned target.
 - **Interrupts**: software, timer and external (`irq_software`,
   `irq_timer`, `irq_external`, level-sensitive), from the SoC: its machine
   timer (`mtime`, `mtimecmp`), an `msip` register, and the UART being ready
@@ -140,13 +158,14 @@ if it raised an exception on the way (ID's illegal instruction, `ecall` or
 misaligned target) or is a CSR access the core doesn't allow; it's
 replaced by a bubble, and `mepc` gets its PC. An interrupt is taken after
 it instead: it commits, and `mepc` gets the PC it would have gone on to.
-Either way, or for an `mret`, MEM redirects fetch like a mispredict
-(`RedirectM`) and everything younger is squashed. CSR instructions read
+Either way, or for an `mret` or a `fence.i`, MEM redirects fetch like a
+mispredict (`RedirectM`) and everything younger is squashed. CSR instructions read
 and write in MEM too, so their result comes from MEM, like a load's.
 
 ## Limitations
 
 Machine mode only: no user or supervisor mode, so no memory protection
 (PMP) or virtual memory, and no debug triggers. No compressed
-instructions, and no `fence.i`: instruction and data memories are separate,
-so code can't be written at run time.
+instructions. An error answer to a cache line fill or write-back isn't
+acted on yet: the simulation's protocol checkers flag it (plan.md, Phase
+13).

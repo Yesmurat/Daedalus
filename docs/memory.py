@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draws docs/memory.svg: the core's memory system - the L1 caches
-(rtl/cache/) and what's around them - module for module and signal for
-signal as in rtl/core.sv, rtl/cache/l1.sv and soc/cached_soc.sv.
+(rtl/cache/), the bus masters (rtl/bus/) and what's around them - module
+for module and signal for signal as in rtl/core.sv, rtl/cache/l1.sv and
+soc/cached_soc.sv.
 
     python3 docs/memory.py      # rewrites docs/memory.svg
 
@@ -10,7 +11,7 @@ simulation model.
 """
 import os
 
-W, H       = 1240, 690
+W, H       = 1300, 700
 DATA, CTRL = "#111111", "#1f5fbf"
 
 out    = []
@@ -76,31 +77,34 @@ for mid, col in (("ad", DATA), ("ac", CTRL)):
 
 emit('</defs>')
 emit(f'<rect width="{W}" height="{H}" fill="#ffffff"/>')
-# the core (rtl/core.sv): the pipeline, its caches and the arbiter
-emit(f'<rect x="16" y="50" width="874" height="440" rx="10" fill="#f6f8fc" stroke="{CTRL}" '
+# the core (rtl/core.sv): the pipeline, its caches, the arbiter, the bus masters
+emit(f'<rect x="16" y="50" width="914" height="560" rx="10" fill="#f6f8fc" stroke="{CTRL}" '
      f'stroke-width="1.5" stroke-dasharray="7,4"/>')
 
-for x, s in ((95, "Pipeline"), (455, "L1 caches"), (785, "Bus"), (1110, "Main memory")):
+for x, s in ((95, "Pipeline"), (455, "L1 caches"), (760, "Bus"), (1160, "Memory, peripherals")):
 	text(x, 34, s, 15, anchor="middle", weight="bold")
 
 # ---------------------------------------------------------------- blocks
 CORE = (30, 70, 130, 400)
 box(*CORE, "riscv", "rtl/riscv.sv:\nthe pipeline", fill="#e8eef7")
-text(878, 70, "core (rtl/core.sv)", 12, CTRL, anchor="end", weight="bold")
+text(918, 70, "core (rtl/core.sv)", 12, CTRL, anchor="end", weight="bold")
 IC = (350, 70, 210, 140)
 box(*IC, "Instruction cache", "icache.sv: ICACHE_WAYS-way (4),\nICACHE_BYTES in LINE_BYTES lines;\n"
     "every way read with IMemAddr,\na cycle ahead; LRU replacement")
 DC = (350, 250, 210, 180)
 box(*DC, "Data cache", "dcache.sv: DCACHE_WAYS-way (2),\nLRU; WRITE_BACK: dirty lines,\nwritten back before a refill;\n"
     "else write-through, stores\nqueued in a WB_DEPTH-entry\nwrite buffer")
-IO = (350, 515, 210, 60)
-box(*IO, "Peripherals", "soc_io.sv: uncached\n(0x4000_0000: UART, timer, ...)")
-ARB = (700, 90, 170, 280)
-box(*ARB, "Arbiter", "mem_arbiter.sv: one\ntransaction at a time;\nD misses and line writes\n"
-    "> I fills > D word writes;\nroutes each read's\nresponse to its cache")
-MM = (1010, 130, 200, 200)
-box(*MM, "Main memory", "mainmem.sv: first word\nMEM_LATENCY cycles after\nthe request (+MEMLAT),\n"
-    "then one a cycle; separate\ninstruction and data arrays\n(req_inst)", dashed=True)
+IOP = (350, 500, 210, 80)
+box(*IOP, "I/O port", "bus/io_port.sv: AXI4-Lite\nmaster, from MEM; stalls\nuntil the answer")
+ARB = (640, 90, 110, 280)
+box(*ARB, "Arbiter", "mem_arbiter.sv:\none at a time:\nD misses, line\nwrites, then\nI fills, then\nD word writes")
+AXB = (800, 90, 115, 280)
+box(*AXB, "AXI4 master", "bus/axi4_master.sv:\nbursts; VALID up\nthe cycle a request\nis taken; buffers a\nline write's words;\nwaits for B")
+MM = (1060, 90, 200, 200)
+box(*MM, "Main memory", "axi_mem.sv: AXI4 slave;\nfirst word MEM_LATENCY\ncycles after the address\n"
+    "(+MEMLAT), then one a\ncycle; one array, one\naddress map", dashed=True)
+PER = (1060, 470, 200, 110)
+box(*PER, "Peripherals", "io_axil.sv: AXI4-Lite slave;\nsoc_io.sv: UART, timer,\nmsip; DECERR outside\n0x4000_0000-0x4002_FFFF")
 
 R = CORE[0] + CORE[2]  # the core's right edge
 
@@ -116,65 +120,84 @@ text(R + 8, 176, "IMemStall", 9, CTRL)
 wire([(R, 270), (DC[0], 270)])
 text(R + 8, 266, "DMemAddrE, DMemWDataE, DMemBEE", 8.5)
 wire([(R, 290), (DC[0], 290)], CTRL)
-text(R + 8, 286, "DMemReadE, DMemWriteE", 8.5, CTRL)
+text(R + 8, 286, "DMemReadE, DMemWriteE, DMemFenceIE", 8.5, CTRL)
 text(R + 8, 302, "gated by ~io_e: DMemAddrE[31:28] = 4", 8, CTRL, italic=True)
 wire([(DC[0], 320), (R, 320)], CTRL)
-text(R + 8, 316, "DMemStall", 8.5, CTRL)
-# the peripherals take the same access, ungated
+text(R + 8, 316, "DMemStall (with the I/O port's)", 8.5, CTRL)
+# the I/O port takes an access with io_e, into MEM
 dot(332, 270)
-wire([(332, 270), (332, 530), (IO[0], 530)])
+wire([(332, 270), (332, 520), (IOP[0], 520)])
 dot(340, 290, CTRL)
-wire([(340, 290), (340, 546), (IO[0], 546)], CTRL)
-text(326, 525, "io_addr, io_wdata", 8, anchor="end")
-text(326, 560, "io_take, io_write", 8, CTRL, anchor="end")
-# RD_data: the cache's word, or a peripheral's
+wire([(340, 290), (340, 536), (IOP[0], 536)], CTRL)
+text(326, 515, "address, data", 8, anchor="end")
+text(326, 550, "read, write if io_e", 8, CTRL, anchor="end")
+# RD_data: the cache's word, or the I/O port's
 mx = mux_left(200, 345, 470, [(370, "0"), (450, "1")])
 wire([(DC[0], 370), (218, 370)])
 text(DC[0] - 30, 366, "cache_rd", 8, anchor="end")
-wire([(IO[0], 562), (232, 562), (232, 450), (218, 450)])
-text(IO[0] - 30, 574, "io_rd", 8, anchor="end")
+wire([(IOP[0], 562), (232, 562), (232, 450), (218, 450)])
+text(IOP[0] - 30, 574, "io_rd", 8, anchor="end")
 wire([(mx[0], mx[1]), (R, mx[1])])
 text(R + 4, mx[1] - 4, "RD_data", 8.5)
-wire([(IO[0] + 20, IO[1] + IO[3]), (IO[0] + 20, 600), (209, 600), (209, 465.5)], CTRL)
-text(214, 614, "io_sel_q (registered)", 8, CTRL)
+wire([(IOP[0] + 20, IOP[1] + IOP[3]), (IOP[0] + 20, 596), (209, 596), (209, 465.5)], CTRL)
+text(214, 590, "io_sel; io_fault: an access fault", 8, CTRL)
+
+# ---------------------------------------------------------------- fence.i: the data cache has the instruction cache drop its lines
+wire([(470, DC[1]), (470, IC[1] + IC[3])], CTRL)
+wire([(440, IC[1] + IC[3]), (440, DC[1])], CTRL)
+text(476, 234, "ic_inval (fence.i)", 8, CTRL)
+text(434, 234, "inv_ack", 8, CTRL, anchor="end")
 
 # ---------------------------------------------------------------- caches to the arbiter
 IR = IC[0] + IC[2]
 DR = DC[0] + DC[2]
 wire([(IR, 110), (ARB[0], 110)])
-text(IR + 8, 106, "i_req: valid, addr", 8.5)
+text(IR + 8, 106, "i_req", 8.5)
 wire([(ARB[0], 140), (IR, 140)], CTRL)
-text(IR + 8, 136, "i_req_ready, i_resp_valid", 8.5, CTRL)
+text(IR + 8, 136, "ready, valid", 8.5, CTRL)
 wire([(DR, 290), (ARB[0], 290)])
-text(DR + 8, 286, "d_req: valid, write, line,", 8.5)
-text(DR + 8, 298, "addr, wdata, be", 8.5)
+text(DR + 8, 286, "d_req", 8.5)
 wire([(ARB[0], 330), (DR, 330)], CTRL)
-text(DR + 8, 326, "d_req_ready, d_resp_valid", 8.5, CTRL)
+text(DR + 8, 326, "ready, valid", 8.5, CTRL)
 
-# ---------------------------------------------------------------- arbiter to main memory
+# ---------------------------------------------------------------- arbiter to the AXI4 master
 AR = ARB[0] + ARB[2]
-wire([(AR, 180), (MM[0], 180)])
-text(AR + 8, 170, "m_req: valid, write, line,", 8.5)
-text(AR + 8, 194, "inst, addr, wdata, be", 8.5)
-wire([(MM[0], 240), (AR, 240)], CTRL)
-text(AR + 8, 236, "m_req_ready, m_resp_valid", 8.5, CTRL)
+wire([(AR, 180), (AXB[0], 180)])
+text(AR + 4, 172, "m_req", 8.5)
+wire([(AXB[0], 240), (AR, 240)], CTRL)
+text(AR + 4, 236, "ready,", 8.5, CTRL)
+text(AR + 4, 254, "valid", 8.5, CTRL)
+
+# ---------------------------------------------------------------- the AXI4 link
+AX = AXB[0] + AXB[2]
+wire([(AX, 150), (MM[0], 150)])
+text(AX + 8, 144, "AW, W, AR: bursts of", 8.5)
+text(AX + 8, 162, "LINE_BYTES / 4 words", 8.5)
+wire([(MM[0], 240), (AX, 240)])
+text(AX + 8, 234, "R, B", 8.5)
 
 # ---------------------------------------------------------------- read data, straight to both caches
-MX = MM[0] + MM[2] / 2
-wire([(MX, MM[1] + MM[3]), (MX, 470), (680, 470), (680, 180), (IR, 180)], halo=True)
-dot(680, 400)
-wire([(680, 400), (DR, 400)])
-text(MX - 6, 462, "m_resp_data: a read's line, a word per cycle, to both caches", 9, anchor="end")
+wire([(AXB[0] + AXB[2] / 2, AXB[1] + AXB[3]), (AXB[0] + AXB[2] / 2, 450), (600, 450), (600, 180), (IR, 180)], halo=True)
+dot(600, 400)
+wire([(600, 400), (DR, 400)])
+text(AXB[0] + AXB[2] / 2 - 6, 444, "resp_data: a read's line, a word a beat, to both caches", 9, anchor="end")
+
+# ---------------------------------------------------------------- the AXI4-Lite link
+IOR = IOP[0] + IOP[2]
+wire([(IOR, 520), (PER[0], 520)])
+text(IOR + 8, 514, "AW, W, AR: one access at a time", 8.5)
+wire([(PER[0], 560), (IOR, 560)])
+text(IOR + 8, 574, "R, B: OKAY, or an error (DECERR)", 8.5)
 
 # ---------------------------------------------------------------- notes
 notes = [
-	"The pipeline is unchanged: its memory ports can stall (IMemStall holds fetch; DMemStall freezes the pipeline), so the caches sit where single-cycle",
-	"RAM sits in the plain SoC (soc/soc.sv). A line write's words follow its request on wdata, one per cycle; a write has no response.",
+	"The pipeline's memory ports can stall (IMemStall holds fetch; DMemStall freezes the pipeline), so the caches sit where single-cycle RAM sits in",
+	"the plain SoC (soc/soc.sv). The core ends at AXI4 and AXI4-Lite (docs/integration.md); the protocol checkers watch both links (sim/axi4_check.sv, axil_check.sv).",
 	"Sizes, ways and policy are parameters: make coremark-cache takes ICACHE, DCACHE, LINE, IWAYS, DWAYS, WBACK, WB and MEMLAT.",
 ]
 
 for i, n in enumerate(notes):
-	text(30, 642 + 15 * i, n, 9.5, "#444444")
+	text(30, 645 + 15 * i, n, 9.5, "#444444")
 
 emit("\n".join(labels))
 emit("</svg>")

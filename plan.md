@@ -136,6 +136,15 @@ Decided:
     (third-party; ask before downloading).
 12. Docs: the core's interface and how to integrate it.
 
+Done: one memory and one address map everywhere (cycle counts unchanged);
+`fence.i`, caught in tests where riscv-tests' own `fence_i` can't (a test
+of ours, and code written in the random cache traffic); AXI4 and AXI4-Lite
+at the core's edge, adding no cycles to a miss (CoreMark 2.728; +4 cycles,
+its timer reads); an I/O access refused is an access fault. Checkers on
+both links in every cached simulation, with a memory that pushes back;
+both masters proven at any depth - which found the I/O port could send an
+access twice (`docs/verification.md#axi`). `docs/integration.md`.
+
 ## Phase 4: caches through SKY130 (1-2 days)
 
 Decided (after Phase 0): the caches' arrays in flip-flops, standard cells

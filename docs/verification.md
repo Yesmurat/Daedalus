@@ -4,7 +4,7 @@ Independent checks, all open source, all but Spike in CI:
 
 | | What it checks | Command |
 |---|---|---|
-| [riscv-tests](#riscv-tests) | 67 self-checking test programs: 40 base integer, 8 M, 14 machine-mode, 5 interrupt | `make test` |
+| [riscv-tests](#riscv-tests) | 70 self-checking test programs: 41 base integer (`fence_i` included), 8 M, 14 machine-mode, and 7 of ours - 5 interrupt, an access fault, `fence.i` | `make test` |
 | [Randomized initial state](#randomized-initial-state) | the same, with every unreset flop and RAM word random | `make rand-test` |
 | [Slow memory](#slow-memory) | the same, with both memories stalling at random | `make stall-test` |
 | [Caches](#caches) | the same through caches; the caches alone under random traffic; their replacement policy against a model | `make cache-test` |
@@ -12,6 +12,7 @@ Independent checks, all open source, all but Spike in CI:
 | [riscv-arch-test](#riscv-arch-test) | 39 signature tests (base integer + M) against Spike | `make arch-test-check` |
 | [riscv-formal](#formal-verification) | every instruction against the ISA spec, for every program, to 25 cycles, and with stalling memory | `make formal` |
 | [Multiplier/divider](#multiplier-and-divider) | the M arithmetic against a C++ model | `make mdu-test` |
+| [AXI](#axi) | the core's AXI4 and AXI4-Lite masters: checkers on both links in every cached simulation; proofs of both, any depth | `make formal-axi` |
 | [FreeRTOS](#freertos) | a real-time OS on the SoC: context switches, the tick, interrupts in and out of critical sections, with and without caches | `make rtos-test` |
 
 Plus gate-level simulation of synthesized netlists - see
@@ -50,6 +51,18 @@ access, illegal instructions, `ecall`/`ebreak`, misaligned accesses and
 jump targets (the misaligned load and store tests emulate them in a trap
 handler), `mret`, and the counters.
 
+### fence.i
+
+Upstream's `fence_i` stores instructions into code it then runs, after a
+`fence.i`. Ubuntu 24.04's assembler (GNU as 2.42) encodes the wrong
+register in a store to a numeric local label (`sh a0, 2f, t0` stores
+`a4`), so `tests/Makefile` builds it from a copy with its two such labels
+named - the vendored file is unmodified. It writes code the core hasn't
+fetched yet, though, so a core that doesn't fetch again after a `fence.i`
+passes it; `tests/fencei/fence_i_next.S`, ours, overwrites the instruction
+right behind the `fence.i`, already fetched (and cached) when the store
+runs. With caches, the randomized test below goes further.
+
 ### Interrupts
 
 `tests/irq/` are ours: riscv-tests has no interrupt tests. The test top
@@ -82,12 +95,17 @@ Planted bugs in the trap logic, and what catches them:
 The CSR-write one was a gap: no test caught it until `irq_software`
 gained a case that disables interrupts just as one arrives.
 
+`io_fault` is ours too: a load and a store outside the peripherals' map
+must trap as access faults, with `mtval` the address, the load writing
+nothing - from the peripherals' own decode without caches, from the
+AXI4-Lite slave's DECERR with them. Planted: the I/O port ignoring an
+error answer fails it in all fifteen cache configurations.
+
 The test list comes from the directories, so vendoring a test adds it. To
 debug one, dump a waveform:
 
 ```
-SIM_VCD=/tmp/add.vcd sim/obj_dir/Vtop +TESTNAME=add \
-    +IMEM=tests/build/add.imem.hex +DMEM=tests/build/add.dmem.hex
+SIM_VCD=/tmp/add.vcd sim/obj_dir/Vtop +TESTNAME=add +MEM=tests/build/add.hex
 ```
 
 ## Randomized initial state
@@ -132,7 +150,7 @@ cycles, random delays per request, direct-mapped to 4-way, and 2- and
 4-way caches of only two sets, where replacement decides almost every miss:
 
 ```
-I$  4096 B, D$  4096 B write-back, 4/2-way, 16 B lines, 4-entry buffer, latency 10+0 : 67/67 PASS
+I$  4096 B, D$  4096 B write-back, 4/2-way, 16 B lines, 4-entry buffer, latency 10+0 : 70/70 PASS
 I$  4096 B, D$  4096 B write-back, 1/1-way, 16 B lines, 4-entry buffer, latency 10+0 : 67/67 PASS
 ...
 I$   128 B, D$    64 B write-through, 2/2-way, 16 B lines, 1-entry buffer, latency  3+20: 67/67 PASS
@@ -209,6 +227,76 @@ cache that never tells the replacement unit about its hits evicts by fill
 order instead - correct, only slower: CoreMark 2.717 instead of 2.721 with
 2-way caches. The unit test checks the policy, not each cache's use of it;
 that shows only in the performance numbers.
+
+### fence.i
+
+The random traffic also writes code: now and then a store goes to the
+instructions just ahead of fetch, and now and then the data side issues a
+`fence.i`. Until a `fence.i` completes, a fetch there may return any
+value the word has had since the last one; after it, only the newest -
+hundreds of them a run, over every set and way. Planted, against the 64
+random runs and the riscv-tests' fifteen configurations:
+
+| Bug | Random traffic | riscv-tests (`fence_i`) |
+|---|---|---|
+| The instruction cache acknowledging, but dropping nothing | 36 | 6 |
+| No write-back walk | 20 | 9 |
+| The walk stopping a set early | 12 | 1 |
+| Dropping lines without waiting for the instruction cache to be idle (mid-fill) | 21 | 0 |
+| Write-through: not waiting for the write buffer to drain | 11 | 0 |
+| No fetch again after `fence.i` (in the pipeline) | - | 15 of 15 (`fence_i_next`; `fence_i` passes) |
+
+Upstream's test alone would have let two of the cache bugs and the
+pipeline one through.
+
+## AXI
+
+The core's two bus masters (`rtl/bus/`, [integration.md](integration.md))
+are checked twice over.
+
+In simulation, `sim/axi4_check.sv` and `sim/axil_check.sv` watch both
+links in every cached simulation - the riscv-tests, the random traffic,
+the benchmarks, FreeRTOS - and stop the run at the first breach: a VALID
+dropped, or its payload changed, before READY; W beats against `AWLEN`
+and LAST; responses only when owed; one transaction at a time; and OKAY
+on every line fill and write-back, since the core doesn't act on errors
+there yet. With jitter, the memory model also holds its READYs low and
+pauses between read beats, so the masters' waiting is exercised: a memory
+that's always ready would hide a master that doesn't wait. Planted in the
+AXI4 master, against the random runs and the riscv-tests' configurations:
+
+| Bug | Random traffic (of 64) | riscv-tests (of 15) |
+|---|---|---|
+| `ARVALID` dropped before `ARREADY` | 32 | 9 |
+| A line write's `AWLEN` one short | 32 | 9 |
+| `WLAST` a beat early | 32 | 9 |
+| No wait for a write's B response | 48 | 14 |
+
+The configurations that pass are the ones without backpressure or without
+dirty lines - nothing to wait for, or no line writes.
+
+Formally, `make formal-axi` proves each master against its properties
+(`formal/axi/*_props.sv`) with SymbiYosys and ABC's `pdr` - for every
+input sequence and any number of cycles, not to a depth - the slave
+assumed to keep the protocol. The AXI4 master, at 2-, 4- and 8-word
+lines: the VALID rules, the fixed fields, one transaction at a time and
+no read before the last write's response, and that what it sends is what
+the bus handed it - each address, length and word, a line write's words
+in order. The I/O port: the VALID rules; that each access taken into MEM
+becomes exactly one AXI4-Lite access carrying it - a store reaches a
+peripheral once, never twice, never unasked; and that MEM is held until
+the answer, then given its word and its error. The three master bugs above
+and the I/O port's original `DONE` (below) each fail them.
+
+Writing the I/O port's properties found a real gap: after an answer, the
+port returned to idle a cycle later whether or not MEM had moved on, and
+would have sent the same access again if it hadn't. In this core MEM
+always moves on then, so no test could see it; the port now waits for
+MEM, and the proof holds whatever the rest of the pipeline does.
+
+Not caught: the data cache ignoring the I/O port's stall (`hold`), and so
+taking the access behind an I/O one early. Only an interrupt taken right
+after the I/O instruction, whose handler reads that address, could tell.
 
 ## Spike
 

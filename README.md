@@ -9,13 +9,13 @@ and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 
 | | |
 |---|---|
-| **ISA** | RV32IM + Zicsr + Zicntr, machine mode: CSRs, exceptions, timer/software/external interrupts |
+| **ISA** | RV32IM + Zicsr + Zicntr + Zifencei, machine mode: CSRs, exceptions, timer/software/external interrupts |
 | **Pipeline** | IF / ID / EX / MEM / WB with forwarding, branch prediction at fetch, 2-cycle multiplier, 34-cycle divider |
-| **Memory** | split L1: 4 KB instruction (4-way) and data (2-way) caches, LRU, write-back or write-through with a write buffer, over one main memory bus; or single-cycle RAM |
+| **Memory** | split L1: 4 KB instruction (4-way) and data (2-way) caches, LRU, write-back or write-through with a write buffer; one address space; the core ends at AXI4 (memory) and AXI4-Lite (peripherals); or single-cycle RAM |
 | **Performance** | 2.728 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.17), 2.750 with single-cycle memory; 1.39 DMIPS/MHz (Dhrystone 2.1); Embench-IoT 1.0: 0.97 per MHz (0.77 with the caches) |
 | **Software** | FreeRTOS V11.3.3 (its generic RISC-V port, unmodified): a self-checking demo of tasks, queues, semaphores, mutexes, software timers, the tick and an interrupt-driven UART |
 | **ASIC** | SKY130, the pipeline without its caches (for now): 137 MHz, 0.41 mm², DRC/LVS clean |
-| **Verification** | 62 riscv-tests, 5 interrupt tests, 39 riscv-arch-tests, Spike trace comparison, 184 riscv-formal checks (92 with single-cycle memories, 92 with stalling memory), randomized cache tests, gate-level simulation of every netlist |
+| **Verification** | 63 riscv-tests and 7 of ours (interrupts, an access fault, `fence.i`), 39 riscv-arch-tests, Spike trace comparison, 184 riscv-formal checks (92 with single-cycle memories, 92 with stalling memory), randomized cache tests, AXI protocol checkers and proofs of both bus masters, gate-level simulation of every netlist |
 
 ## Architecture
 
@@ -60,13 +60,14 @@ Tested on Ubuntu 24.04, as in CI.
 
 | Command | What it does | Time |
 |---|---|---|
-| `make test` | riscv-tests (62) and interrupt tests (5) in Verilator | seconds |
+| `make test` | riscv-tests (63) and ours (7: interrupts, an access fault, `fence.i`) in Verilator | seconds |
 | `make rand-test` | the same from randomized initial state | seconds |
 | `make stall-test` | the same with both memories stalling at random | seconds |
 | `make cache-test` | the same through caches, in eight configurations; then the caches under random traffic | ~1 min |
 | `make spike-check` | retirement trace vs. Spike (builds Spike first) | minutes |
 | `make arch-test-check` | riscv-arch-test signatures vs. Spike | ~1 min |
 | `make formal` | riscv-formal: 92 checks, twice: single-cycle and stalling memory | ~7 min |
+| `make formal-axi` | proofs of the AXI4 and AXI4-Lite masters, any depth | ~30 s |
 | `make mdu-test` | multiplier/divider vs. a C++ model | seconds |
 | `make synth` / `synth-test` | Yosys synthesis / riscv-tests on its netlist | ~1 min |
 | `make coremark-cache` / `cache-sweep` | CoreMark on the SoC with caches / against cache size and memory latency | ~1 min / ~4 min |
@@ -79,6 +80,7 @@ Tested on Ubuntu 24.04, as in CI.
 ## Documentation
 
 - [docs/architecture.md](docs/architecture.md) - the pipeline, the memory system, and why they're built that way
+- [docs/integration.md](docs/integration.md) - the core's interfaces (AXI4, AXI4-Lite, interrupts) and how to build a system around it
 - [docs/verification.md](docs/verification.md) - every check, how it works, and the bugs planted to prove it catches them
 - [docs/asic.md](docs/asic.md) - the SKY130 flow, timing, sign-off checks
 - [docs/performance.md](docs/performance.md) - CoreMark, Dhrystone and Embench-IoT, where the cycles go, each optimization step, what caches cost
@@ -87,7 +89,7 @@ Tested on Ubuntu 24.04, as in CI.
 ## Repository layout
 
 ```
-rtl/            the core: core.sv (the pipeline, riscv.sv, with its caches in rtl/cache/), datapath, control, pipeline registers, multiplier, divider
+rtl/            the core: core.sv (the pipeline, riscv.sv, with its caches in rtl/cache/ and bus masters in rtl/bus/), datapath, control, pipeline registers, multiplier, divider
 sim/            Verilator testbenches (RTL and netlists), latency-model main memory; sim/mdu/, sim/cache/ test the multiplier/divider and caches
 tests/          vendored riscv-tests (rv32ui, rv32um) and riscv-arch-test (I, M), test environment
 formal/         riscv-formal configuration and wrapper

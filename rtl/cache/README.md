@@ -16,16 +16,18 @@ outside it.
 | `cache_lru.sv` | least-recently-used replacement, for both |
 | `mem_arbiter.sv` | shares the memory bus between the two |
 | `l1.sv` | both caches and the arbiter: the core's side of the memory bus |
-| `../core.sv` | the core: the pipeline (`riscv.sv`), `l1.sv`, and the uncached path to the peripherals |
+| `../bus/axi4_master.sv` | the memory bus as an AXI4 master |
+| `../core.sv` | the core: the pipeline (`riscv.sv`), `l1.sv`, the AXI4 master, and the uncached path to the peripherals (`../bus/io_port.sv`, AXI4-Lite) |
 
 And for simulation, outside `rtl/`:
 
 | File | |
 |---|---|
-| `sim/mainmem.sv` | main memory: a latency model |
+| `sim/axi_mem.sv` | main memory: an AXI4 slave, a latency model |
+| `sim/axi4_check.sv` | checks the AXI4 link every cycle |
 | `sim/cache_top.sv` | the core, main memory and the peripherals: runs the test programs (`make cache-test`) |
-| `soc/cached_soc.sv` | the SoC with caches: runs CoreMark (`make -C bench cached`) |
-| `sim/cache/memsys.sv` | `l1.sv` and main memory, for the randomized test |
+| `soc/cached_soc.sv` | the SoC with caches: runs the benchmarks (`make -C bench cached`) |
+| `sim/cache/memsys.sv` | `l1.sv`, the AXI4 master and main memory, for the randomized test |
 
 ## The caches
 
@@ -85,15 +87,38 @@ taken after it sees it. The arbiter adds `req_inst` on
 the way to the memory, and routes each read's response back to whichever
 cache asked.
 
+## fence.i
+
+The pipeline gives `fence.i` to the data cache like an access
+(`DMemFenceIE`); it stalls while it walks its sets - two cycles a set, and
+a write-back for each dirty line, through the eviction's own states - or,
+write-through, while its write buffer drains. Then it asks the instruction
+cache to drop every line (`ic_inval`), which it does in a cycle no fill is
+under way (`inv_ack`): a fill begun before the write-backs may hold old
+code, and is dropped with the rest; one begun after reads the new.
+
+## AXI4
+
+`../bus/axi4_master.sv` turns the bus into AXI4: line fills and
+write-backs as incrementing bursts, word writes as single beats, one
+transaction at a time. It takes a request whenever idle, and the request's
+channel goes up in that same cycle, so a memory that's ready adds nothing
+to a miss; registered, the request holds it until the handshake (the bus
+may change its request before it's taken, AXI4 may not). A line write's
+words, which follow the request a cycle apart whatever the memory does,
+are buffered for W. A write ends with its B response, so whatever the bus
+takes next sees it. See [docs/integration.md](../../docs/integration.md).
+
 ## Main memory
 
-`mainmem.sv` answers a read's first word `latency` cycles after taking it,
-then streams the rest of the line a word per cycle; a word write keeps it
-busy `write_cycles` cycles, and a line write as long as a read: its words,
-then `write_cycles`. Both are run-time options (`+MEMLAT=`, `+MEMWRITE=`;
-`+MEMJITTER=` adds a random delay per request). Instructions and data are
-separate arrays, as in the single-cycle-memory systems: the programs are linked for
-separate instruction and data memories, so `req_inst` picks the array.
+`sim/axi_mem.sv` answers a read's first word `latency` cycles after taking
+its address, then streams the rest of the line a beat a cycle; a write's
+response comes `write_cycles` - 1 cycles after its last beat, so the
+master is free when the memory is. Both are run-time options (`+MEMLAT=`, `+MEMWRITE=`).
+`+MEMJITTER=` adds a random delay per transaction, and then also holds the
+READYs low in a quarter of the cycles and pauses between read beats, so
+the master's waiting is exercised. Instructions and data are one array,
+one address map from RAM's base.
 
 ## Tests
 
@@ -101,8 +126,10 @@ separate instruction and data memories, so `req_inst` picks the array.
 configurations, both data-cache policies - from 4 KB caches to 32-byte
 ones, direct-mapped to 4-way, memory from 1 to 20 cycles with random delays
 - and then the memory system alone under random traffic
-(`sim/cache/cache_main.cpp`): millions of fetches, loads and stores, driven
-as the core drives them, each checked against a model of memory. Last, the
-replacement policy alone against a model of LRU (`sim/cache/lru_main.cpp`),
-since a wrong victim only makes a cache slower, never wrong. See
-[docs/verification.md](../docs/verification.md#caches).
+(`sim/cache/cache_main.cpp`): millions of fetches, loads and stores, and
+hundreds of `fence.i` after stores to the code just ahead of fetch, driven
+as the core drives them, each checked against a model of memory, with the
+AXI4 checker on the link and, with jitter, the memory pushing back. Last,
+the replacement policy alone against a model of LRU
+(`sim/cache/lru_main.cpp`), since a wrong victim only makes a cache slower,
+never wrong. See [docs/verification.md](../../docs/verification.md#caches).
