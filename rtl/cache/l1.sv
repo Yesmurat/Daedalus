@@ -29,6 +29,7 @@ module l1 #(
     input  logic [31:0] DMemWDataE,
     input  logic [3:0]  DMemBEE,
     input  logic        DMemFenceIE,
+    input  logic        DMemHold,    // the pipeline is stalled elsewhere (the I/O port)
     output logic [31:0] RD_data,
     output logic        DMemStall,
 
@@ -81,6 +82,7 @@ module l1 #(
         .wdata      ( DMemWDataE   ),
         .be         ( DMemBEE      ),
         .flush      ( DMemFenceIE  ),
+        .hold       ( DMemHold     ),
         .rdata      ( RD_data      ),
         .stall      ( DMemStall    ),
         .req_valid  ( d_req_valid  ),

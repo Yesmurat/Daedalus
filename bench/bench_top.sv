@@ -61,13 +61,14 @@ module bench_top #(
     output logic [63:0] icache_bubbles,  // cycles an instruction-cache miss held fetch
     output logic [63:0] dcache_load_stalls,  // cycles frozen on data-cache misses
     output logic [63:0] dcache_store_stalls, //   and on a full write buffer (write-through)
+    output logic [63:0] io_stalls,       // cycles frozen on I/O accesses (AXI4-Lite)
     output logic [63:0] icache_misses,   // line fills
     output logic [63:0] dcache_misses,
     output logic [63:0] dcache_writebacks // dirty lines written back (write-back)
 );
 
     // The memory system's events (none without caches)
-    logic istall, dstall, dstall_store, ifill, dfill, dwback;
+    logic istall, dstall, dstall_store, iostall, ifill, dfill, dwback;
 
     // The pipeline's signals the counters follow (riscv.sv's datapath and
     // hazard unit), from whichever SoC this is
@@ -103,6 +104,7 @@ module bench_top #(
 
         assign istall       = u_soc.core.IMemStall;
         assign dstall       = u_soc.core.DMemStall;
+        assign iostall      = u_soc.core.io_stall;
         assign dstall_store = u_soc.core.mem.dc.full_stall;
         assign ifill        = u_soc.core.mem.arb.i_req_valid && u_soc.core.mem.arb.i_req_ready;
         assign dfill        = u_soc.core.mem.arb.d_req_valid && u_soc.core.mem.arb.d_req_ready && !u_soc.core.mem.arb.d_req_write;
@@ -140,6 +142,7 @@ module bench_top #(
 
         assign istall       = 1'b0;
         assign dstall       = 1'b0;
+        assign iostall      = 1'b0;
         assign dstall_store = 1'b0;
         assign ifill        = 1'b0;
         assign dfill        = 1'b0;
@@ -193,6 +196,7 @@ module bench_top #(
             icache_bubbles      <= '0;
             dcache_load_stalls  <= '0;
             dcache_store_stalls <= '0;
+            io_stalls           <= '0;
             icache_misses       <= '0;
             dcache_misses       <= '0;
             dcache_writebacks   <= '0;
@@ -210,7 +214,8 @@ module bench_top #(
             if (pcsrc_m && !dstall) redirects   <= redirects + 1;
             if (redirect_m && !pcsrc_m && !dstall) trap_redirects <= trap_redirects + 1;
             if (ibubble)                         icache_bubbles  <= icache_bubbles + 1;
-            if (dstall && !dstall_store)         dcache_load_stalls  <= dcache_load_stalls + 1;
+            if (dstall && !dstall_store && !iostall) dcache_load_stalls <= dcache_load_stalls + 1;
+            if (iostall)                         io_stalls       <= io_stalls + 1;
             if (dstall && dstall_store)          dcache_store_stalls <= dcache_store_stalls + 1;
             if (ifill)                           icache_misses   <= icache_misses + 1;
             if (dfill)                           dcache_misses   <= dcache_misses + 1;

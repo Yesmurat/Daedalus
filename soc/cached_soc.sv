@@ -1,7 +1,9 @@
 /*
-The SoC with caches: the core (rtl/core.sv), soc.sv's peripherals and
-memory map, and a latency-model main memory (sim/mainmem.sv). Simulation
-only; CoreMark runs on it (make coremark-cache).
+The SoC with caches: the core (rtl/core.sv), its AXI4 link to a
+latency-model main memory (sim/axi_mem.sv), and its AXI4-Lite link to
+soc.sv's peripherals (io_axil.sv), at soc.sv's addresses; the protocol
+checkers on both. Simulation only; the benchmarks run on it (make
+coremark-cache).
 */
 module cached_soc #(
 
@@ -28,13 +30,69 @@ module cached_soc #(
 
 );
 
-    logic        m_req_valid, m_req_ready, m_req_write, m_req_line, m_req_inst, m_resp_valid;
-    logic [31:0] m_req_addr, m_req_wdata, m_resp_data;
-    logic [3:0]  m_req_be;
-    logic        io_take, io_write, io_sel_q;
-    logic [31:0] io_addr, io_wdata, io_rd;
+    // The core's links: AXI4 to main memory, AXI4-Lite to the peripherals
+    logic        m_axi_awid;
+    logic [31:0] m_axi_awaddr;
+    logic [7:0]  m_axi_awlen;
+    logic [2:0]  m_axi_awsize;
+    logic [1:0]  m_axi_awburst;
+    logic        m_axi_awlock;
+    logic [3:0]  m_axi_awcache;
+    logic [2:0]  m_axi_awprot;
+    logic        m_axi_awvalid;
+    logic        m_axi_awready;
+    logic [31:0] m_axi_wdata;
+    logic [3:0]  m_axi_wstrb;
+    logic        m_axi_wlast;
+    logic        m_axi_wvalid;
+    logic        m_axi_wready;
+    logic        m_axi_bid;
+    logic [1:0]  m_axi_bresp;
+    logic        m_axi_bvalid;
+    logic        m_axi_bready;
+    logic        m_axi_arid;
+    logic [31:0] m_axi_araddr;
+    logic [7:0]  m_axi_arlen;
+    logic [2:0]  m_axi_arsize;
+    logic [1:0]  m_axi_arburst;
+    logic        m_axi_arlock;
+    logic [3:0]  m_axi_arcache;
+    logic [2:0]  m_axi_arprot;
+    logic        m_axi_arvalid;
+    logic        m_axi_arready;
+    logic        m_axi_rid;
+    logic [31:0] m_axi_rdata;
+    logic [1:0]  m_axi_rresp;
+    logic        m_axi_rlast;
+    logic        m_axi_rvalid;
+    logic        m_axi_rready;
+    logic [31:0] io_axil_awaddr;
+    logic [2:0]  io_axil_awprot;
+    logic        io_axil_awvalid;
+    logic        io_axil_awready;
+    logic [31:0] io_axil_wdata;
+    logic [3:0]  io_axil_wstrb;
+    logic        io_axil_wvalid;
+    logic        io_axil_wready;
+    logic [1:0]  io_axil_bresp;
+    logic        io_axil_bvalid;
+    logic        io_axil_bready;
+    logic [31:0] io_axil_araddr;
+    logic [2:0]  io_axil_arprot;
+    logic        io_axil_arvalid;
+    logic        io_axil_arready;
+    logic [31:0] io_axil_rdata;
+    logic [1:0]  io_axil_rresp;
+    logic        io_axil_rvalid;
+    logic        io_axil_rready;
     logic [63:0] mtime;
     logic        irq_timer, irq_software, irq_external;
+
+    // Observation ports, for the RTL testbench: unused here
+    logic [31:0] PCF, ALUResultM, WriteDataM, ResultW, PCPlus4W;
+    logic        MemWriteM, RegWriteW;
+    logic [3:0]  byteEnable;
+    logic [4:0]  RdW;
 
     core #(
 
@@ -48,82 +106,141 @@ module cached_soc #(
 
     ) core (
 
-        .clk          ( clk          ),
-        .rst          ( rst          ),
-        .m_req_valid  ( m_req_valid  ),
-        .m_req_ready  ( m_req_ready  ),
-        .m_req_write  ( m_req_write  ),
-        .m_req_line   ( m_req_line   ),
-        .m_req_inst   ( m_req_inst   ),
-        .m_req_addr   ( m_req_addr   ),
-        .m_req_wdata  ( m_req_wdata  ),
-        .m_req_be     ( m_req_be     ),
-        .m_resp_valid ( m_resp_valid ),
-        .m_resp_data  ( m_resp_data  ),
-        .io_take      ( io_take      ),
-        .io_write     ( io_write     ),
-        .io_addr      ( io_addr      ),
-        .io_wdata     ( io_wdata     ),
-        .io_sel_q     ( io_sel_q     ),
-        .io_rd        ( io_rd        ),
-        .irq_software ( irq_software ),
-        .irq_timer    ( irq_timer    ),
-        .irq_external ( irq_external ),
-        .mtime        ( mtime        ),
-        /* verilator lint_off PINCONNECTEMPTY */
-        .PCF          (              ),
-        .ALUResultM   (              ),
-        .WriteDataM   (              ),
-        .MemWriteM    (              ),
-        .byteEnable   (              ),
-        .RegWriteW    (              ),
-        .RdW          (              ),
-        .ResultW      (              ),
-        .PCPlus4W     (              )
-        /* verilator lint_on PINCONNECTEMPTY */
+        .clk ( clk ),
+        .rst ( rst ),
+        .*
 
     );
 
-    mainmem #(
+    axi_mem #(.DEPTH(MEM_DEPTH), .LATENCY(MEM_LATENCY), .INIT(MEM_INIT)) mm (
 
-        .DEPTH      ( MEM_DEPTH      ),
-        .LINE_WORDS ( LINE_BYTES / 4 ),
-        .LATENCY    ( MEM_LATENCY    ),
-        .INIT       ( MEM_INIT       )
-
-    ) mm (
-
-        .clk        ( clk          ),
-        .rst        ( rst          ),
-        .req_valid  ( m_req_valid  ),
-        .req_ready  ( m_req_ready  ),
-        .req_write  ( m_req_write  ),
-        .req_line   ( m_req_line   ),
-        .req_inst   ( m_req_inst   ),
-        .req_addr   ( m_req_addr   ),
-        .req_wdata  ( m_req_wdata  ),
-        .req_be     ( m_req_be     ),
-        .resp_valid ( m_resp_valid ),
-        .resp_data  ( m_resp_data  )
+        .clk     ( clk ),
+        .rst     ( rst ),
+        .awid    ( m_axi_awid ),
+        .awaddr  ( m_axi_awaddr ),
+        .awlen   ( m_axi_awlen ),
+        .awsize  ( m_axi_awsize ),
+        .awburst ( m_axi_awburst ),
+        .awlock  ( m_axi_awlock ),
+        .awcache ( m_axi_awcache ),
+        .awprot  ( m_axi_awprot ),
+        .awvalid ( m_axi_awvalid ),
+        .awready ( m_axi_awready ),
+        .wdata   ( m_axi_wdata ),
+        .wstrb   ( m_axi_wstrb ),
+        .wlast   ( m_axi_wlast ),
+        .wvalid  ( m_axi_wvalid ),
+        .wready  ( m_axi_wready ),
+        .bid     ( m_axi_bid ),
+        .bresp   ( m_axi_bresp ),
+        .bvalid  ( m_axi_bvalid ),
+        .bready  ( m_axi_bready ),
+        .arid    ( m_axi_arid ),
+        .araddr  ( m_axi_araddr ),
+        .arlen   ( m_axi_arlen ),
+        .arsize  ( m_axi_arsize ),
+        .arburst ( m_axi_arburst ),
+        .arlock  ( m_axi_arlock ),
+        .arcache ( m_axi_arcache ),
+        .arprot  ( m_axi_arprot ),
+        .arvalid ( m_axi_arvalid ),
+        .arready ( m_axi_arready ),
+        .rid     ( m_axi_rid ),
+        .rdata   ( m_axi_rdata ),
+        .rresp   ( m_axi_rresp ),
+        .rlast   ( m_axi_rlast ),
+        .rvalid  ( m_axi_rvalid ),
+        .rready  ( m_axi_rready )
 
     );
 
-    soc_io #(.CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
+    io_axil #(.CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
 
         .clk          ( clk          ),
         .rst          ( rst          ),
-        .take         ( io_take      ),
-        .write        ( io_write     ),
-        .addr         ( io_addr      ),
-        .wdata        ( io_wdata     ),
-        .sel_q        ( io_sel_q     ),
-        .rd           ( io_rd        ),
+        .awaddr  ( io_axil_awaddr ),
+        .awprot  ( io_axil_awprot ),
+        .awvalid ( io_axil_awvalid ),
+        .awready ( io_axil_awready ),
+        .wdata   ( io_axil_wdata ),
+        .wstrb   ( io_axil_wstrb ),
+        .wvalid  ( io_axil_wvalid ),
+        .wready  ( io_axil_wready ),
+        .bresp   ( io_axil_bresp ),
+        .bvalid  ( io_axil_bvalid ),
+        .bready  ( io_axil_bready ),
+        .araddr  ( io_axil_araddr ),
+        .arprot  ( io_axil_arprot ),
+        .arvalid ( io_axil_arvalid ),
+        .arready ( io_axil_arready ),
+        .rdata   ( io_axil_rdata ),
+        .rresp   ( io_axil_rresp ),
+        .rvalid  ( io_axil_rvalid ),
+        .rready  ( io_axil_rready ),
         .leds         ( leds         ),
         .uart_tx_o    ( uart_tx_o    ),
         .mtime        ( mtime        ),
         .irq_timer    ( irq_timer    ),
         .irq_software ( irq_software ),
         .irq_external ( irq_external )
+
+    );
+
+    axi4_check mm_check (
+
+        .clk     ( clk ),
+        .rst     ( rst ),
+        .awid    ( m_axi_awid ),
+        .awaddr  ( m_axi_awaddr ),
+        .awlen   ( m_axi_awlen ),
+        .awsize  ( m_axi_awsize ),
+        .awburst ( m_axi_awburst ),
+        .awvalid ( m_axi_awvalid ),
+        .awready ( m_axi_awready ),
+        .wdata   ( m_axi_wdata ),
+        .wstrb   ( m_axi_wstrb ),
+        .wlast   ( m_axi_wlast ),
+        .wvalid  ( m_axi_wvalid ),
+        .wready  ( m_axi_wready ),
+        .bresp   ( m_axi_bresp ),
+        .bvalid  ( m_axi_bvalid ),
+        .bready  ( m_axi_bready ),
+        .arid    ( m_axi_arid ),
+        .araddr  ( m_axi_araddr ),
+        .arlen   ( m_axi_arlen ),
+        .arsize  ( m_axi_arsize ),
+        .arburst ( m_axi_arburst ),
+        .arvalid ( m_axi_arvalid ),
+        .arready ( m_axi_arready ),
+        .rdata   ( m_axi_rdata ),
+        .rresp   ( m_axi_rresp ),
+        .rlast   ( m_axi_rlast ),
+        .rvalid  ( m_axi_rvalid ),
+        .rready  ( m_axi_rready )
+
+    );
+
+    axil_check io_check (
+
+        .clk     ( clk ),
+        .rst     ( rst ),
+        .awaddr  ( io_axil_awaddr ),
+        .awvalid ( io_axil_awvalid ),
+        .awready ( io_axil_awready ),
+        .wdata   ( io_axil_wdata ),
+        .wstrb   ( io_axil_wstrb ),
+        .wvalid  ( io_axil_wvalid ),
+        .wready  ( io_axil_wready ),
+        .bresp   ( io_axil_bresp ),
+        .bvalid  ( io_axil_bvalid ),
+        .bready  ( io_axil_bready ),
+        .araddr  ( io_axil_araddr ),
+        .arvalid ( io_axil_arvalid ),
+        .arready ( io_axil_arready ),
+        .rdata   ( io_axil_rdata ),
+        .rresp   ( io_axil_rresp ),
+        .rvalid  ( io_axil_rvalid ),
+        .rready  ( io_axil_rready )
 
     );
 

@@ -1,7 +1,9 @@
 /*
-The core: the pipeline (riscv.sv), its L1 caches (cache/l1.sv), and the
-uncached path to the peripherals (0x4xxx_xxxx), which take the access in
-EX themselves (io_*). Main memory is on the caches' bus (m_*).
+The core: the pipeline (riscv.sv), its L1 caches (cache/l1.sv) on an AXI4
+master for main memory (bus/axi4_master.sv), and an AXI4-Lite master for
+the peripherals (bus/io_port.sv: 0x4xxx_xxxx, uncached; an error answer is
+a load or store access fault). Interrupts and the machine timer come in on
+wires (riscv.sv).
 */
 module core #(
 
@@ -19,25 +21,63 @@ module core #(
     input  logic        clk,
     input  logic        rst,
 
-    // main memory
-    output logic        m_req_valid,
-    input  logic        m_req_ready,
-    output logic        m_req_write,
-    output logic        m_req_line,
-    output logic        m_req_inst,
-    output logic [31:0] m_req_addr,
-    output logic [31:0] m_req_wdata,
-    output logic [3:0]  m_req_be,
-    input  logic        m_resp_valid,
-    input  logic [31:0] m_resp_data,
+    // main memory: AXI4
+    output logic        m_axi_awid,
+    output logic [31:0] m_axi_awaddr,
+    output logic [7:0]  m_axi_awlen,
+    output logic [2:0]  m_axi_awsize,
+    output logic [1:0]  m_axi_awburst,
+    output logic        m_axi_awlock,
+    output logic [3:0]  m_axi_awcache,
+    output logic [2:0]  m_axi_awprot,
+    output logic        m_axi_awvalid,
+    input  logic        m_axi_awready,
+    output logic [31:0] m_axi_wdata,
+    output logic [3:0]  m_axi_wstrb,
+    output logic        m_axi_wlast,
+    output logic        m_axi_wvalid,
+    input  logic        m_axi_wready,
+    input  logic        m_axi_bid,
+    input  logic [1:0]  m_axi_bresp,
+    input  logic        m_axi_bvalid,
+    output logic        m_axi_bready,
+    output logic        m_axi_arid,
+    output logic [31:0] m_axi_araddr,
+    output logic [7:0]  m_axi_arlen,
+    output logic [2:0]  m_axi_arsize,
+    output logic [1:0]  m_axi_arburst,
+    output logic        m_axi_arlock,
+    output logic [3:0]  m_axi_arcache,
+    output logic [2:0]  m_axi_arprot,
+    output logic        m_axi_arvalid,
+    input  logic        m_axi_arready,
+    input  logic        m_axi_rid,
+    input  logic [31:0] m_axi_rdata,
+    input  logic [1:0]  m_axi_rresp,
+    input  logic        m_axi_rlast,
+    input  logic        m_axi_rvalid,
+    output logic        m_axi_rready,
 
-    // the peripherals: the access in EX (taken when io_take), and their answer
-    output logic        io_take,
-    output logic        io_write,
-    output logic [31:0] io_addr,
-    output logic [31:0] io_wdata,
-    input  logic        io_sel_q,
-    input  logic [31:0] io_rd,
+    // the peripherals: AXI4-Lite
+    output logic [31:0] io_axil_awaddr,
+    output logic [2:0]  io_axil_awprot,
+    output logic        io_axil_awvalid,
+    input  logic        io_axil_awready,
+    output logic [31:0] io_axil_wdata,
+    output logic [3:0]  io_axil_wstrb,
+    output logic        io_axil_wvalid,
+    input  logic        io_axil_wready,
+    input  logic [1:0]  io_axil_bresp,
+    input  logic        io_axil_bvalid,
+    output logic        io_axil_bready,
+    output logic [31:0] io_axil_araddr,
+    output logic [2:0]  io_axil_arprot,
+    output logic        io_axil_arvalid,
+    input  logic        io_axil_arready,
+    input  logic [31:0] io_axil_rdata,
+    input  logic [1:0]  io_axil_rresp,
+    input  logic        io_axil_rvalid,
+    output logic        io_axil_rready,
 
     // interrupts and the machine timer, from the peripherals
     input  logic        irq_software,
@@ -58,8 +98,9 @@ module core #(
 
 );
 
-    logic [31:0] IMemAddr, RD_instr, DMemAddrE, DMemWDataE, RD_data, cache_rd;
+    logic [31:0] IMemAddr, RD_instr, DMemAddrE, DMemWDataE, RD_data, cache_rd, io_rd;
     logic        IMemStall, DMemStall, DMemReadE, DMemWriteE, DMemFenceIE, io_e;
+    logic        cache_stall, io_stall, io_sel, io_fault;
     logic [3:0]  DMemBEE;
 
     riscv #(.RESET_VECTOR(RESET_VECTOR)) cpu (
@@ -68,6 +109,7 @@ module core #(
         .clr          ( rst          ),
         .RD_instr     ( RD_instr     ),
         .RD_data      ( RD_data      ),
+        .DMemFault    ( io_fault     ),
         .IMemStall    ( IMemStall    ),
         .DMemStall    ( DMemStall    ),
         .irq_software ( irq_software ),
@@ -93,8 +135,14 @@ module core #(
 
     );
 
-    // The access in EX is a peripheral's: keep it out of the data cache
+    // The access in EX is a peripheral's: the I/O port's, not the cache's
     assign io_e = DMemAddrE[31:28] == 4'h4;
+
+    // ----------------------------------------------------------------
+    // The caches, and their bus to main memory as AXI4
+    logic        m_req_valid, m_req_ready, m_req_write, m_req_line, m_req_inst, m_resp_valid;
+    logic [31:0] m_req_addr, m_req_wdata, m_resp_data;
+    logic [3:0]  m_req_be;
 
     l1 #(
 
@@ -119,8 +167,9 @@ module core #(
         .DMemWDataE   ( DMemWDataE         ),
         .DMemBEE      ( DMemBEE            ),
         .DMemFenceIE  ( DMemFenceIE        ), // its address isn't one
+        .DMemHold     ( io_stall           ),
         .RD_data      ( cache_rd           ),
-        .DMemStall    ( DMemStall          ),
+        .DMemStall    ( cache_stall        ),
         .m_req_valid  ( m_req_valid        ),
         .m_req_ready  ( m_req_ready        ),
         .m_req_write  ( m_req_write        ),
@@ -134,12 +183,97 @@ module core #(
 
     );
 
-    // The peripherals take the access when the pipeline moves on
-    assign io_take  = ~DMemStall;
-    assign io_write = DMemWriteE;
-    assign io_addr  = DMemAddrE;
-    assign io_wdata = DMemWDataE;
+    axi4_master #(.LINE_WORDS(LINE_BYTES / 4)) axi (
 
-    assign RD_data = io_sel_q ? io_rd : cache_rd;
+        .clk        ( clk           ),
+        .rst        ( rst           ),
+        .req_valid  ( m_req_valid   ),
+        .req_ready  ( m_req_ready   ),
+        .req_write  ( m_req_write   ),
+        .req_line   ( m_req_line    ),
+        .req_inst   ( m_req_inst    ),
+        .req_addr   ( m_req_addr    ),
+        .req_wdata  ( m_req_wdata   ),
+        .req_be     ( m_req_be      ),
+        .resp_valid ( m_resp_valid  ),
+        .resp_data  ( m_resp_data   ),
+        .awid       ( m_axi_awid    ),
+        .awaddr     ( m_axi_awaddr  ),
+        .awlen      ( m_axi_awlen   ),
+        .awsize     ( m_axi_awsize  ),
+        .awburst    ( m_axi_awburst ),
+        .awlock     ( m_axi_awlock  ),
+        .awcache    ( m_axi_awcache ),
+        .awprot     ( m_axi_awprot  ),
+        .awvalid    ( m_axi_awvalid ),
+        .awready    ( m_axi_awready ),
+        .wdata      ( m_axi_wdata   ),
+        .wstrb      ( m_axi_wstrb   ),
+        .wlast      ( m_axi_wlast   ),
+        .wvalid     ( m_axi_wvalid  ),
+        .wready     ( m_axi_wready  ),
+        .bid        ( m_axi_bid     ),
+        .bresp      ( m_axi_bresp   ),
+        .bvalid     ( m_axi_bvalid  ),
+        .bready     ( m_axi_bready  ),
+        .arid       ( m_axi_arid    ),
+        .araddr     ( m_axi_araddr  ),
+        .arlen      ( m_axi_arlen   ),
+        .arsize     ( m_axi_arsize  ),
+        .arburst    ( m_axi_arburst ),
+        .arlock     ( m_axi_arlock  ),
+        .arcache    ( m_axi_arcache ),
+        .arprot     ( m_axi_arprot  ),
+        .arvalid    ( m_axi_arvalid ),
+        .arready    ( m_axi_arready ),
+        .rid        ( m_axi_rid     ),
+        .rresp      ( m_axi_rresp   ),
+        .rdata      ( m_axi_rdata   ),
+        .rlast      ( m_axi_rlast   ),
+        .rvalid     ( m_axi_rvalid  ),
+        .rready     ( m_axi_rready  )
+
+    );
+
+    // ----------------------------------------------------------------
+    // The peripherals, through the I/O port, from MEM
+    io_port io (
+
+        .clk     ( clk                ),
+        .rst     ( rst                ),
+        .advance ( ~DMemStall         ),
+        .read    ( DMemReadE  & io_e  ),
+        .write   ( DMemWriteE & io_e  ),
+        .addr    ( DMemAddrE          ),
+        .wdata   ( DMemWDataE         ),
+        .be      ( DMemBEE            ),
+        .sel     ( io_sel             ),
+        .stall   ( io_stall           ),
+        .rdata   ( io_rd              ),
+        .fault   ( io_fault           ),
+        .awaddr  ( io_axil_awaddr     ),
+        .awprot  ( io_axil_awprot     ),
+        .awvalid ( io_axil_awvalid    ),
+        .awready ( io_axil_awready    ),
+        .wdata_o ( io_axil_wdata      ),
+        .wstrb   ( io_axil_wstrb      ),
+        .wvalid  ( io_axil_wvalid     ),
+        .wready  ( io_axil_wready     ),
+        .bresp   ( io_axil_bresp      ),
+        .bvalid  ( io_axil_bvalid     ),
+        .bready  ( io_axil_bready     ),
+        .araddr  ( io_axil_araddr     ),
+        .arprot  ( io_axil_arprot     ),
+        .arvalid ( io_axil_arvalid    ),
+        .arready ( io_axil_arready    ),
+        .rdata_i ( io_axil_rdata      ),
+        .rresp   ( io_axil_rresp      ),
+        .rvalid  ( io_axil_rvalid     ),
+        .rready  ( io_axil_rready     )
+
+    );
+
+    assign DMemStall = cache_stall | io_stall;
+    assign RD_data   = io_sel ? io_rd : cache_rd;
 
 endmodule // core

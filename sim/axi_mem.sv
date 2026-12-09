@@ -1,0 +1,202 @@
+// Main memory as an AXI4 slave: a latency model, for simulation only.
+//
+// One array for instructions and data, one address map from RAM's base
+// (0x8000_0000), decoding only the low address bits; one transaction at a
+// time, incrementing bursts of 32-bit words:
+//
+//   - a read's first beat comes `latency` cycles after its address is
+//     taken, then one a cycle;
+//   - a write's data is taken a beat a cycle; its response comes
+//     `write_cycles` - 1 cycles after the last beat (at least 1), so the
+//     master is free when the memory is.
+//
+// `latency` is LATENCY unless overridden at run time with +MEMLAT=<cycles>,
+// and `write_cycles` is the latency unless set with +MEMWRITE=<cycles>;
+// +MEMJITTER=<cycles> adds a random 0..<cycles> to each (per
+// +verilator+seed), to vary the caches' timing. Loaded like
+// rtl/memory/ram.sv: from INIT, or the +MEM plusarg.
+module axi_mem #(
+
+    parameter int DEPTH   = 32768, // words
+    parameter int LATENCY = 10,    // cycles to the first word (>= 1)
+    parameter     INIT    = ""
+
+) (
+
+    input  logic        clk,
+    input  logic        rst,
+
+    input  logic        awid,
+    input  logic [31:0] awaddr,
+    input  logic [7:0]  awlen,
+    /* verilator lint_off UNUSEDSIGNAL */
+    input  logic [2:0]  awsize,   // words, incrementing: the checkers see to it
+    input  logic [1:0]  awburst,
+    input  logic        awlock,
+    input  logic [3:0]  awcache,
+    input  logic [2:0]  awprot,
+    /* verilator lint_on UNUSEDSIGNAL */
+    input  logic        awvalid,
+    output logic        awready,
+
+    input  logic [31:0] wdata,
+    input  logic [3:0]  wstrb,
+    input  logic        wlast,
+    input  logic        wvalid,
+    output logic        wready,
+
+    output logic        bid,
+    output logic [1:0]  bresp,
+    output logic        bvalid,
+    input  logic        bready,
+
+    input  logic        arid,
+    input  logic [31:0] araddr,
+    input  logic [7:0]  arlen,
+    /* verilator lint_off UNUSEDSIGNAL */
+    input  logic [2:0]  arsize,
+    input  logic [1:0]  arburst,
+    input  logic        arlock,
+    input  logic [3:0]  arcache,
+    input  logic [2:0]  arprot,
+    /* verilator lint_on UNUSEDSIGNAL */
+    input  logic        arvalid,
+    output logic        arready,
+
+    output logic        rid,
+    output logic [31:0] rdata,
+    output logic [1:0]  rresp,
+    output logic        rlast,
+    output logic        rvalid,
+    input  logic        rready
+
+);
+
+    localparam int AW = $clog2(DEPTH);
+
+    logic [31:0] MEM[DEPTH];
+
+    int latency      = LATENCY;
+    int write_cycles = -1; // the latency, unless set
+    int jitter       = 0;
+
+    initial begin
+        string file;
+        file = "mem.hex";
+        void'($value$plusargs("MEM=%s", file));
+        if (INIT != "") file = INIT;
+        $readmemh(file, MEM);
+        void'($value$plusargs("MEMLAT=%d", latency));
+        void'($value$plusargs("MEMWRITE=%d", write_cycles));
+        void'($value$plusargs("MEMJITTER=%d", jitter));
+        if (latency < 1) latency = 1;
+        if (write_cycles < 1) write_cycles = latency;
+    end
+
+    function automatic int jit();
+        jit = jitter > 0 ? int'($urandom % (jitter + 1)) : 0;
+    endfunction
+
+    typedef enum logic [2:0] { IDLE, RWAIT, RBURST, WDATA, BWAIT, BRESP } state_t;
+    state_t state;
+
+    int          count; // waiting cycles left, this one included
+    logic [29:0] word;  // the burst's first word
+    logic [7:0]  len, beat;
+    logic        id;
+
+    // A read first; a write's first beat may come with its address
+    assign arready = state == IDLE && !rst;
+    assign awready = state == IDLE && !rst && !arvalid;
+    assign wready  = (state == IDLE && !rst && !arvalid && awvalid) || state == WDATA;
+
+    assign rvalid = state == RBURST;
+    assign rdata  = MEM[AW'(word + 30'(beat))];
+    assign rlast  = beat == len;
+    assign rresp  = 2'b00;
+    assign rid    = id;
+
+    assign bvalid = state == BRESP;
+    assign bresp  = 2'b00;
+    assign bid    = id;
+
+    // The cycles from a write's last beat to its response: free when the
+    // memory is, after write_cycles in all
+    function automatic int bdelay();
+        bdelay = (write_cycles > 1 ? write_cycles - 1 : 1) + jit();
+    endfunction
+
+    always_ff @(posedge clk) begin
+
+        if (rst) begin
+
+            state <= IDLE;
+
+        end
+
+        else begin
+
+            case (state)
+
+                IDLE: if (arvalid) begin
+                    int d;
+                    d = latency + jit();
+                    word  <= araddr[31:2];
+                    len   <= arlen;
+                    id    <= arid;
+                    beat  <= '0;
+                    count <= d - 1;
+                    state <= d == 1 ? RBURST : RWAIT;
+                end
+
+                else if (awvalid) begin
+                    int d;
+                    d = bdelay();
+                    word <= awaddr[31:2];
+                    len  <= awlen;
+                    id   <= awid;
+                    beat <= '0;
+                    state <= WDATA;
+                    if (wvalid) begin
+                        for (int i = 0; i < 4; i++)
+                            if (wstrb[i]) MEM[AW'(awaddr[31:2])][8*i +: 8] <= wdata[8*i +: 8];
+                        beat <= 8'd1;
+                        if (wlast) begin
+                            count <= d - 1;
+                            state <= d == 1 ? BRESP : BWAIT;
+                        end
+                    end
+                end
+
+                RWAIT: if (count <= 1) state <= RBURST;
+                       else            count <= count - 1;
+
+                RBURST: if (rready) begin
+                    beat <= beat + 1'b1;
+                    if (rlast) state <= IDLE;
+                end
+
+                WDATA: if (wvalid) begin
+                    int d;
+                    d = bdelay();
+                    for (int i = 0; i < 4; i++)
+                        if (wstrb[i]) MEM[AW'(word + 30'(beat))][8*i +: 8] <= wdata[8*i +: 8];
+                    beat <= beat + 1'b1;
+                    if (wlast) begin
+                        count <= d - 1;
+                        state <= d == 1 ? BRESP : BWAIT;
+                    end
+                end
+
+                BWAIT: if (count <= 1) state <= BRESP;
+                       else            count <= count - 1;
+
+                default: if (bready) state <= IDLE; // BRESP
+
+            endcase
+
+        end
+
+    end
+
+endmodule // axi_mem

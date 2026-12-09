@@ -10,7 +10,7 @@ TOP       := riscv
 # place.
 SIM_ONLY    := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/ram.sv
 # The caches and the core around them (rtl/core.sv) aren't part of riscv.sv
-NOT_RISCV   := $(RTL_DIR)/core.sv $(wildcard $(RTL_DIR)/cache/*.sv)
+NOT_RISCV   := $(RTL_DIR)/core.sv $(wildcard $(RTL_DIR)/cache/*.sv $(RTL_DIR)/bus/*.sv)
 RTL_SOURCES := $(filter-out $(SIM_ONLY) $(NOT_RISCV),$(wildcard $(RTL_DIR)/*.sv $(RTL_DIR)/*/*.sv))
 
 READ := read_verilog -sv $(RTL_SOURCES); hierarchy -check -top $(TOP)

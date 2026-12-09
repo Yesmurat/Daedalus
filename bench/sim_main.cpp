@@ -189,7 +189,7 @@ int main(int argc, char** argv) {
 	const uint64_t taken = top.br_fwd_taken + top.br_bwd_taken;
 	const uint64_t branches = taken + top.br_fwd_not + top.br_bwd_not;
 	const uint64_t lost_redirect = 3 * (top.mispredicts + top.jalr_count + top.trap_redirects);
-	const uint64_t mem_stalls = top.icache_bubbles + top.dcache_load_stalls + top.dcache_store_stalls;
+	const uint64_t mem_stalls = top.icache_bubbles + top.dcache_load_stalls + top.dcache_store_stalls + top.io_stalls;
 	const uint64_t instructions = top.cycles - lost_redirect - top.load_use_stalls - top.div_stalls - mem_stalls;
 	auto pct = [&](uint64_t n) { return 100.0 * static_cast<double>(n) / total; };
 
@@ -219,6 +219,8 @@ int main(int argc, char** argv) {
 		if (top.dcache_store_stalls) {
 			row("write buffer full", top.dcache_store_stalls);
 		}
+
+		row("I/O accesses (AXI4-Lite)", top.io_stalls);
 
 	}
 

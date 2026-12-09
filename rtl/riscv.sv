@@ -6,6 +6,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // Inputs from instruction/data memory
     input  logic [31:0] RD_instr,
     input  logic [31:0] RD_data,
+    input  logic        DMemFault,   // with RD_data: the access was refused (a bus error)
 
     // Interrupts (level-sensitive) and the machine timer, for csr.sv
     input  logic        irq_software,
@@ -22,7 +23,8 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // makes earlier stores visible to fetch - caches write dirty lines back
     // and drop the instruction cache's - stalling while it does; one memory
     // for both ports has nothing to do. The pipeline then refetches what
-    // followed the fence.i (csr.sv).
+    // followed the fence.i (csr.sv). DMemFault, given with an access's
+    // answer, makes it trap: a load or store access fault.
     input  logic        IMemStall,
     input  logic        DMemStall,
     output logic [31:0] IMemAddr,
@@ -193,6 +195,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
         .RD_instr        ( RD_instr        ),
         .RD_data         ( RD_data         ),
+        .DMemFault       ( DMemFault       ),
 
         // Outputs to instruction/data memory
         .IMemAddr        ( IMemAddr        ),

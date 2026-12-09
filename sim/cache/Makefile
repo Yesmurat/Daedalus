@@ -23,7 +23,7 @@ CONFIGS ?= 4096:4096:16:4:wb:4:2 4096:4096:16:4:wt:4:2 \
 TIMINGS ?= 1:0 3:20 10:0 20:5
 LRU_CONFIGS ?= 2:2 64:2 2:4 16:4
 
-SOURCES := memsys.sv ../mainmem.sv $(wildcard ../../rtl/cache/*.sv)
+SOURCES := memsys.sv ../axi_mem.sv ../axi4_check.sv ../../rtl/bus/axi4_master.sv $(wildcard ../../rtl/cache/*.sv)
 
 .PHONY: all clean
 
@@ -57,7 +57,7 @@ obj_dir_lru_%/Vcache_lru: ../../rtl/cache/cache_lru.sv lru_main.cpp Makefile
 		> $(BUILD).log 2>&1 || { tail -n 20 $(BUILD).log; exit 1; }
 
 obj_dir_%/Vmemsys: $(SOURCES) cache_main.cpp Makefile
-	@$(VERILATOR) --cc --exe --build -O3 -Wall -Wno-UNUSEDSIGNAL --top-module memsys \
+	@$(VERILATOR) --cc --exe --build -O3 -Wall --assert -Wno-UNUSEDSIGNAL --top-module memsys \
 		-GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) -GWRITE_BACK="1'b$(WBACK)" \
 		-GICACHE_WAYS=$(IWAYS) -GDCACHE_WAYS=$(DWAYS) -Mdir $(BUILD) $(SOURCES) --exe $(CURDIR)/cache_main.cpp -o Vmemsys \
 		> $(BUILD).log 2>&1 || { tail -n 20 $(BUILD).log; exit 1; }

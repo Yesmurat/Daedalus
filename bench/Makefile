@@ -34,7 +34,8 @@ ROOT  := ..
 include $(dir $(lastword $(MAKEFILE_LIST)))soc.mk
 
 CORE_SOURCES := $(filter-out $(ROOT)/rtl/top.sv,$(wildcard $(ROOT)/rtl/*.sv $(ROOT)/rtl/*/*.sv))
-SOURCES      := bench_top.sv $(wildcard $(ROOT)/soc/*.sv) $(ROOT)/sim/mainmem.sv $(CORE_SOURCES)
+SOURCES      := bench_top.sv $(wildcard $(ROOT)/soc/*.sv) $(ROOT)/sim/axi_mem.sv $(ROOT)/sim/axi4_check.sv \
+                $(ROOT)/sim/axil_check.sv $(CORE_SOURCES)
 
 # The cached SoC's configuration; one simulator per cache configuration,
 # the memory latency given at run time
@@ -150,14 +151,14 @@ $(CM_HEX): $(BUILD)/coremark.elf
 	@python3 $(ROOT)/scripts/elf2hex.py $< $@
 
 $(SIM): $(SOURCES) sim_main.cpp Makefile soc.mk | $(BUILD)
-	@$(VERILATOR) --cc --exe --build -O3 -Wall -Wno-UNUSEDSIGNAL --top-module bench_top \
+	@$(VERILATOR) --cc --exe --build -O3 -Wall --assert -Wno-UNUSEDSIGNAL --top-module bench_top \
 		-GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GMEM_DEPTH=$(MEM_DEPTH) \
 		-CFLAGS "-O2 -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD)" -Mdir $(BUILD)/sim \
 		$(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vbench_top > $(BUILD)/sim.log 2>&1 \
 		|| { tail -n 20 $(BUILD)/sim.log; exit 1; }
 
 $(CACHE_SIM)/Vbench_top: $(SOURCES) sim_main.cpp Makefile soc.mk | $(BUILD)
-	@$(VERILATOR) --cc --exe --build -O3 -Wall -Wno-UNUSEDSIGNAL --top-module bench_top \
+	@$(VERILATOR) --cc --exe --build -O3 -Wall --assert -Wno-UNUSEDSIGNAL --top-module bench_top \
 		-GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GMEM_DEPTH=$(MEM_DEPTH) \
 		-GCACHED="1'b1" -GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) \
 		-GICACHE_WAYS=$(IWAYS) -GDCACHE_WAYS=$(DWAYS) \

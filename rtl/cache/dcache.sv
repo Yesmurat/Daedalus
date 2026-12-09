@@ -27,6 +27,7 @@ module dcache #(
     input  logic [31:0] wdata,  // DMemWDataE: the value in its low bits
     input  logic [3:0]  be,     // DMemBEE
     input  logic        flush,  // DMemFenceIE: fence.i
+    input  logic        hold,   // the rest of the pipeline is stalled: EX's access waits
     // the answer for the access in MEM
     output logic [31:0] rdata,  // RD_data
     output logic        stall,  // DMemStall
@@ -82,7 +83,8 @@ module dcache #(
                                FREAD, FSCAN, FDRAIN, FINV } state_t;
     state_t state;
 
-    // The access in MEM and what the arrays held for it (taken when not stalling)
+    // The access in MEM and what the arrays held for it (taken when the
+    // pipeline moves on: adv)
     logic            m_read, m_write, m_flush;
     logic [31:0]     m_addr, m_wdata;
     logic [3:0]      m_be;
@@ -118,7 +120,9 @@ module dcache #(
     logic                rd_en;
     logic [IDX+WOFF-1:0] rd_word;
 
-    assign rd_en   = !stall || state == WBACK || state == WBURST;
+    logic adv;
+    assign adv     = !stall && !hold;
+    assign rd_en   = adv || state == WBACK || state == WBURST;
     assign rd_word = state == WBACK  ? {m_idx, {WOFF{1'b0}}}
                    : state == WBURST ? {m_idx, beat + 1'b1}
                    :                   addr[OFF+IDX-1:2];
@@ -130,12 +134,12 @@ module dcache #(
             m_flush <= 1'b0;
         end
 
-        else if (!stall) begin
+        else if (adv) begin
             m_read  <= read;
             m_write <= write;
             m_flush <= flush;
         end
-        if (!stall) begin
+        if (adv) begin
             m_addr  <= addr;
             m_wdata <= wrep;
             m_be    <= be;
@@ -259,7 +263,7 @@ module dcache #(
 
     always_ff @(posedge clk) begin
         if (rst) fwd_valid <= 1'b0;
-        else if (!stall) begin
+        else if (adv) begin
             fwd_valid <= store_now;
             fwd_word  <= m_addr[31:2];
             fwd_data  <= m_wdata;

@@ -1,6 +1,7 @@
 /*
 The SoC's peripherals (map in soc.sv), in banks of four registers 64 KB
-apart. The access is
+apart, 0x4000_0000-0x4002_FFFF: an access elsewhere does nothing and is
+reported (err_q: a load or store access fault). The access is
 registered out of EX when taken. Interrupts: mtime >= mtimecmp (reset to
 all ones), MSIP, and the UART being ready (if IRQ_EN).
 */
@@ -23,6 +24,7 @@ module soc_io #(
 
     // the access in MEM: a peripheral's? and if so, its read data
     output logic                sel_q,
+    output logic                err_q,  // 	outside the peripherals' map
     output logic [31:0]         rd,
 
     output logic [LED_BITS-1:0] leds,
@@ -40,6 +42,7 @@ module soc_io #(
 
     logic        store_q;     // the access registered out of EX: a store?
     logic [3:0]  region_q;    // 	its address's top bits
+    logic        mapped_q;    // 	in a bank of the map
     logic [1:0]  bank_q;      // 	which bank of registers
     logic [1:0]  io_reg_q;    // 	which register in it
     logic [31:0] wdata_q;     // 	store data
@@ -51,6 +54,7 @@ module soc_io #(
 
         if (take) begin
             region_q <= addr[31:28];
+            mapped_q <= addr[27:18] == 10'b0 && addr[17:16] != 2'b11;
             bank_q   <= addr[17:16];
             io_reg_q <= addr[3:2];
             wdata_q  <= wdata;
@@ -59,11 +63,12 @@ module soc_io #(
     end
 
     assign sel_q = (region_q == 4'h4);
+    assign err_q = sel_q && !mapped_q;
 
     logic wr;
     logic [3:0] wsel; // {bank, register} written
 
-    assign wr   = take && store_q && sel_q;
+    assign wr   = take && store_q && sel_q && mapped_q;
     assign wsel = {bank_q, io_reg_q};
 
     logic        uart_busy;

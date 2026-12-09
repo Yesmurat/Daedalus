@@ -40,6 +40,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     input  logic [31:0] RD_instr,
     input  logic [31:0] RD_data,
+    input  logic        DMemFault,  // the access in MEM was refused: it traps
 
     // Interrupt lines (mip) and the SoC's timer (the time CSR)
     input  logic        irq_software,
@@ -582,17 +583,18 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     assign ExecResultM = ResultSrcM[1] ? (ResultSrcM[0] ? ImmExtM : PCPlus4M) : ALUResultM;
 
     // The CSRs and traps (csr.sv), for the instruction in MEM. A misaligned
-    // access's mtval is its address, a misaligned jump's its target.
+    // or refused access's mtval is its address, a misaligned jump's its
+    // target. A refused access (DMemFault) is a load or store access fault.
     logic        trapM, intrM, csrRedirectM, targetExcM, excM_all;
     logic [3:0]  excCauseM;
     logic [31:0] csrTargetM, excTvalM, RedirectTargetM;
 
     assign targetExcM = TargetMisM & TakenM; // a taken jump to a misaligned target
-    assign excM_all   = ExcM | targetExcM;
-    assign excCauseM  = targetExcM ? 4'd0 : ExcCauseM;
-    assign excTvalM   = targetExcM                               ? PCTargetM
-                      : (ExcCauseM == 4'd4 || ExcCauseM == 4'd6) ? ALUResultM
-                      :                                            32'b0;
+    assign excM_all   = ExcM | targetExcM | DMemFault;
+    assign excCauseM  = targetExcM ? 4'd0 : DMemFault ? (MemWriteM ? 4'd7 : 4'd5) : ExcCauseM;
+    assign excTvalM   = targetExcM                                            ? PCTargetM
+                      : (DMemFault || ExcCauseM == 4'd4 || ExcCauseM == 4'd6) ? ALUResultM
+                      :                                                         32'b0;
 
 `ifdef RISCV_FORMAL
     // The CSRs before and after the instruction in MEM, for RVFI

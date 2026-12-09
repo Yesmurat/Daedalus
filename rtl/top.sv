@@ -34,7 +34,7 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     int unsigned istall_pct = 0, dstall_pct = 0;
     logic        IMemStall, DMemStall;
     logic [31:0] ram_rd, io_rd;
-    logic        io_e, io_sel_q;
+    logic        io_e, io_sel_q, io_err_q, access_q;
     logic [63:0] mtime;
     logic        irq_timer, irq_software, irq_external;
 
@@ -56,6 +56,7 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .clr        ( clr        ),
         .RD_instr   ( RD_instr   ),
         .RD_data    ( RD_data    ),
+        .DMemFault  ( io_err_q & access_q ), // a peripheral access outside the map
         .IMemStall  ( IMemStall  ),
         .DMemStall  ( DMemStall  ),
         .irq_software ( irq_software ),
@@ -110,6 +111,7 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .addr         ( DMemAddrE    ),
         .wdata        ( DMemWDataE   ),
         .sel_q        ( io_sel_q     ),
+        .err_q        ( io_err_q     ),
         .rd           ( io_rd        ),
         .leds         (              ),
         .uart_tx_o    (              ),
@@ -122,5 +124,10 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     /* verilator lint_on PINCONNECTEMPTY */
 
     assign RD_data = io_sel_q ? io_rd : ram_rd;
+
+    // The instruction in MEM is a load or store (soc_io registers every address)
+    always_ff @(posedge clk)
+        if (clr)             access_q <= 1'b0;
+        else if (~DMemStall) access_q <= DMemReadE | DMemWriteE;
 
 endmodule

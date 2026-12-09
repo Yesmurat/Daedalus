@@ -28,7 +28,7 @@ module soc #(
     // ----------------------------------------------------------------
     // Core
     logic [31:0] IMemAddr, DMemAddrE, DMemWDataE;
-    logic        DMemWriteE;
+    logic        DMemWriteE, DMemReadE;
     logic [3:0]  DMemBEE;
     logic [31:0] RD_instr, RD_data;
 
@@ -41,6 +41,7 @@ module soc #(
         .clr        ( rst        ),
         .RD_instr   ( RD_instr   ),
         .RD_data    ( RD_data    ),
+        .DMemFault  ( io_err_q & access_q ), // a peripheral access outside the map
         .IMemStall  ( 1'b0       ), // single-cycle RAM: never stalls
         .DMemStall  ( 1'b0       ),
         .irq_software ( irq_software ),
@@ -55,7 +56,7 @@ module soc #(
 
         // Observation-only outputs, for the RTL testbench
         /* verilator lint_off PINCONNECTEMPTY */
-        .DMemReadE  (            ),
+        .DMemReadE  ( DMemReadE  ),
         .DMemFenceIE (           ), // one memory: nothing for fence.i to do
         .PCF        (            ),
         .ALUResultM (            ),
@@ -93,7 +94,7 @@ module soc #(
 
     // ----------------------------------------------------------------
     // Peripherals (soc_io.sv); single-cycle memory, so every access is taken
-    logic        io_sel_q;
+    logic        io_sel_q, io_err_q, access_q;
     logic [31:0] io_rd;
 
     soc_io #(.CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
@@ -105,6 +106,7 @@ module soc #(
         .addr      ( DMemAddrE  ),
         .wdata     ( DMemWDataE ),
         .sel_q     ( io_sel_q   ),
+        .err_q     ( io_err_q   ),
         .rd        ( io_rd      ),
         .leds      ( leds       ),
         .uart_tx_o ( uart_tx_o  ),
@@ -116,5 +118,10 @@ module soc #(
     );
 
     assign RD_data = io_sel_q ? io_rd : ram_rd;
+
+    // The instruction in MEM is a load or store (soc_io registers every address)
+    always_ff @(posedge clk)
+        if (rst) access_q <= 1'b0;
+        else     access_q <= DMemReadE | DMemWriteE;
 
 endmodule

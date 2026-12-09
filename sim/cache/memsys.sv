@@ -1,6 +1,7 @@
 // The cached memory system as the pipeline sees it, for the randomized
-// test (cache_main.cpp): the L1 caches (rtl/cache/l1.sv) and the
-// latency-model main memory (sim/mainmem.sv) behind them. Simulation only.
+// test (cache_main.cpp): the L1 caches (rtl/cache/l1.sv), their AXI4 master
+// (rtl/bus/axi4_master.sv) and the latency-model main memory on that link
+// (sim/axi_mem.sv), with the protocol checker. Simulation only.
 module memsys #(
 
     parameter int ICACHE_BYTES = 4096,
@@ -58,6 +59,7 @@ module memsys #(
         .DMemReadE    ( DMemReadE    ),
         .DMemWriteE   ( DMemWriteE   ),
         .DMemFenceIE  ( DMemFenceIE  ),
+        .DMemHold     ( 1'b0         ),
         .DMemAddrE    ( DMemAddrE    ),
         .DMemWDataE   ( DMemWDataE   ),
         .DMemBEE      ( DMemBEE      ),
@@ -76,14 +78,44 @@ module memsys #(
 
     );
 
-    mainmem #(
+    // The caches' bus as AXI4
+    logic        m_axi_awid;
+    logic [31:0] m_axi_awaddr;
+    logic [7:0]  m_axi_awlen;
+    logic [2:0]  m_axi_awsize;
+    logic [1:0]  m_axi_awburst;
+    logic        m_axi_awlock;
+    logic [3:0]  m_axi_awcache;
+    logic [2:0]  m_axi_awprot;
+    logic        m_axi_awvalid;
+    logic        m_axi_awready;
+    logic [31:0] m_axi_wdata;
+    logic [3:0]  m_axi_wstrb;
+    logic        m_axi_wlast;
+    logic        m_axi_wvalid;
+    logic        m_axi_wready;
+    logic        m_axi_bid;
+    logic [1:0]  m_axi_bresp;
+    logic        m_axi_bvalid;
+    logic        m_axi_bready;
+    logic        m_axi_arid;
+    logic [31:0] m_axi_araddr;
+    logic [7:0]  m_axi_arlen;
+    logic [2:0]  m_axi_arsize;
+    logic [1:0]  m_axi_arburst;
+    logic        m_axi_arlock;
+    logic [3:0]  m_axi_arcache;
+    logic [2:0]  m_axi_arprot;
+    logic        m_axi_arvalid;
+    logic        m_axi_arready;
+    logic        m_axi_rid;
+    logic [31:0] m_axi_rdata;
+    logic [1:0]  m_axi_rresp;
+    logic        m_axi_rlast;
+    logic        m_axi_rvalid;
+    logic        m_axi_rready;
 
-        .DEPTH      ( MEM_DEPTH      ),
-        .LINE_WORDS ( LINE_BYTES / 4 ),
-        .LATENCY    ( MEM_LATENCY    ),
-        .INIT       ( MEM_INIT       )
-
-    ) mm (
+    axi4_master #(.LINE_WORDS(LINE_BYTES / 4)) axi (
 
         .clk        ( clk          ),
         .rst        ( rst          ),
@@ -96,7 +128,118 @@ module memsys #(
         .req_wdata  ( m_req_wdata  ),
         .req_be     ( m_req_be     ),
         .resp_valid ( m_resp_valid ),
-        .resp_data  ( m_resp_data  )
+        .resp_data  ( m_resp_data  ),
+        .awid    ( m_axi_awid ),
+        .awaddr  ( m_axi_awaddr ),
+        .awlen   ( m_axi_awlen ),
+        .awsize  ( m_axi_awsize ),
+        .awburst ( m_axi_awburst ),
+        .awlock  ( m_axi_awlock ),
+        .awcache ( m_axi_awcache ),
+        .awprot  ( m_axi_awprot ),
+        .awvalid ( m_axi_awvalid ),
+        .awready ( m_axi_awready ),
+        .wdata   ( m_axi_wdata ),
+        .wstrb   ( m_axi_wstrb ),
+        .wlast   ( m_axi_wlast ),
+        .wvalid  ( m_axi_wvalid ),
+        .wready  ( m_axi_wready ),
+        .bid     ( m_axi_bid ),
+        .bresp   ( m_axi_bresp ),
+        .bvalid  ( m_axi_bvalid ),
+        .bready  ( m_axi_bready ),
+        .arid    ( m_axi_arid ),
+        .araddr  ( m_axi_araddr ),
+        .arlen   ( m_axi_arlen ),
+        .arsize  ( m_axi_arsize ),
+        .arburst ( m_axi_arburst ),
+        .arlock  ( m_axi_arlock ),
+        .arcache ( m_axi_arcache ),
+        .arprot  ( m_axi_arprot ),
+        .arvalid ( m_axi_arvalid ),
+        .arready ( m_axi_arready ),
+        .rid     ( m_axi_rid ),
+        .rdata   ( m_axi_rdata ),
+        .rresp   ( m_axi_rresp ),
+        .rlast   ( m_axi_rlast ),
+        .rvalid  ( m_axi_rvalid ),
+        .rready  ( m_axi_rready )
+
+    );
+
+    axi_mem #(.DEPTH(MEM_DEPTH), .LATENCY(MEM_LATENCY), .INIT(MEM_INIT)) mm (
+
+        .clk     ( clk ),
+        .rst     ( rst ),
+        .awid    ( m_axi_awid ),
+        .awaddr  ( m_axi_awaddr ),
+        .awlen   ( m_axi_awlen ),
+        .awsize  ( m_axi_awsize ),
+        .awburst ( m_axi_awburst ),
+        .awlock  ( m_axi_awlock ),
+        .awcache ( m_axi_awcache ),
+        .awprot  ( m_axi_awprot ),
+        .awvalid ( m_axi_awvalid ),
+        .awready ( m_axi_awready ),
+        .wdata   ( m_axi_wdata ),
+        .wstrb   ( m_axi_wstrb ),
+        .wlast   ( m_axi_wlast ),
+        .wvalid  ( m_axi_wvalid ),
+        .wready  ( m_axi_wready ),
+        .bid     ( m_axi_bid ),
+        .bresp   ( m_axi_bresp ),
+        .bvalid  ( m_axi_bvalid ),
+        .bready  ( m_axi_bready ),
+        .arid    ( m_axi_arid ),
+        .araddr  ( m_axi_araddr ),
+        .arlen   ( m_axi_arlen ),
+        .arsize  ( m_axi_arsize ),
+        .arburst ( m_axi_arburst ),
+        .arlock  ( m_axi_arlock ),
+        .arcache ( m_axi_arcache ),
+        .arprot  ( m_axi_arprot ),
+        .arvalid ( m_axi_arvalid ),
+        .arready ( m_axi_arready ),
+        .rid     ( m_axi_rid ),
+        .rdata   ( m_axi_rdata ),
+        .rresp   ( m_axi_rresp ),
+        .rlast   ( m_axi_rlast ),
+        .rvalid  ( m_axi_rvalid ),
+        .rready  ( m_axi_rready )
+
+    );
+
+    axi4_check check (
+
+        .clk     ( clk ),
+        .rst     ( rst ),
+        .awid    ( m_axi_awid ),
+        .awaddr  ( m_axi_awaddr ),
+        .awlen   ( m_axi_awlen ),
+        .awsize  ( m_axi_awsize ),
+        .awburst ( m_axi_awburst ),
+        .awvalid ( m_axi_awvalid ),
+        .awready ( m_axi_awready ),
+        .wdata   ( m_axi_wdata ),
+        .wstrb   ( m_axi_wstrb ),
+        .wlast   ( m_axi_wlast ),
+        .wvalid  ( m_axi_wvalid ),
+        .wready  ( m_axi_wready ),
+        .bresp   ( m_axi_bresp ),
+        .bvalid  ( m_axi_bvalid ),
+        .bready  ( m_axi_bready ),
+        .arid    ( m_axi_arid ),
+        .araddr  ( m_axi_araddr ),
+        .arlen   ( m_axi_arlen ),
+        .arsize  ( m_axi_arsize ),
+        .arburst ( m_axi_arburst ),
+        .arvalid ( m_axi_arvalid ),
+        .arready ( m_axi_arready ),
+        .rdata   ( m_axi_rdata ),
+        .rresp   ( m_axi_rresp ),
+        .rlast   ( m_axi_rlast ),
+        .rvalid  ( m_axi_rvalid ),
+        .rready  ( m_axi_rready )
 
     );
 
