@@ -15,7 +15,7 @@ BUILD_DIR := build
 # rv32mi's breakpoint and pmpaddr test optional extensions this core leaves
 # out: debug triggers (Sdtrig) and physical memory protection.
 UNSUPPORTED := breakpoint pmpaddr
-TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard $(RVTEST_DIR)/rv32ui/*.S $(RVTEST_DIR)/rv32um/*.S $(RVTEST_DIR)/rv32mi/*.S irq/*.S))))
+TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard $(RVTEST_DIR)/rv32ui/*.S $(RVTEST_DIR)/rv32um/*.S $(RVTEST_DIR)/rv32mi/*.S irq/*.S fencei/*.S))))
 
 # riscv-arch-test (old-framework-3.x, rv32i_m/I and M - see
 # tests/riscv-arch-test/README.md) builds into its own directory with its own
@@ -66,6 +66,11 @@ $(BUILD_DIR)/%.elf: $(RVTEST_DIR)/rv32um/%.S $(ENV_DIR)/riscv_test.h $(LDSCRIPT)
 # The machine-mode tests: upstream's trap environment (env/m/), and Zicsr.
 $(BUILD_DIR)/%.elf: $(RVTEST_DIR)/rv32mi/%.S $(ENV_DIR)/m/riscv_test.h $(ENV_DIR)/encoding.h $(LDSCRIPT) | $(BUILD_DIR)
 	$(CC) -march=rv32im_zicsr -mabi=ilp32 -nostdlib -nostartfiles -I$(ENV_DIR)/m -I$(MACROS_DIR) \
+		-T$(LDSCRIPT) -o $@ $<
+
+# Our fence.i test (fencei/), in the riscv-tests' environment.
+$(BUILD_DIR)/%.elf: fencei/%.S $(ENV_DIR)/riscv_test.h $(LDSCRIPT) | $(BUILD_DIR)
+	$(CC) $(ARCH) -nostdlib -nostartfiles -I$(ENV_DIR) -I$(MACROS_DIR) \
 		-T$(LDSCRIPT) -o $@ $<
 
 # Our interrupt tests (irq/), in the same environment.

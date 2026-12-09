@@ -5,7 +5,7 @@
 # rv32mi's breakpoint and pmpaddr test optional extensions this core leaves
 # out: debug triggers (Sdtrig) and physical memory protection.
 UNSUPPORTED := breakpoint pmpaddr
-TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard tests/riscv-tests/isa/rv32ui/*.S tests/riscv-tests/isa/rv32um/*.S tests/riscv-tests/isa/rv32mi/*.S tests/irq/*.S))))
+TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard tests/riscv-tests/isa/rv32ui/*.S tests/riscv-tests/isa/rv32um/*.S tests/riscv-tests/isa/rv32mi/*.S tests/irq/*.S tests/fencei/*.S))))
 
 # Our interrupt tests (tests/irq/) use the SoC's timer and interrupt
 # registers, which Spike doesn't have: spike-check leaves them out.
