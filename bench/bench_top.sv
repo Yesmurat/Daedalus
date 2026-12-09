@@ -4,13 +4,15 @@
 //
 // The counters watch the core's pipeline through hierarchical references,
 // so the core itself carries nothing for them. Each counts per instruction
-// in EX that is on the right path - a taken branch or jump in MEM
-// (PCSrcM) squashes the one in EX, so those cycles are skipped.
+// in EX that is on the right path - a redirect from MEM (RedirectM: a taken
+// branch or jump, a trap, an interrupt or mret) squashes the one in EX, so
+// those cycles are skipped.
 //
 // Cycle costs, given how the pipeline works (see rtl/riscv.sv): a branch or
 // jump predicted correctly at fetch (rtl/common/branch_predict.sv) costs
 // nothing; a mispredicted branch or a jalr redirects fetch from MEM,
-// discarding the 3 instructions fetched behind it; a load-use stall costs
+// discarding the 3 instructions fetched behind it, as does a trap, an
+// interrupt or mret (rtl/common/csr.sv); a load-use stall costs
 // 1 cycle (as does an instruction using the result of the multiply, lui,
 // jal or jalr just ahead of it - see rtl/control/hazard.sv - counted with
 // them); a divide holds EX for 34 cycles, 33 of them stalls.
@@ -57,6 +59,7 @@ module bench_top #(
     output logic [63:0] br_bwd_not,
     output logic [63:0] redirects,       // cycles with PCSrcM: should equal the
                                          //   mispredicts plus jalr
+    output logic [63:0] trap_redirects,  // traps, interrupts and mret (and not PCSrcM)
     output logic [63:0] icache_bubbles,  // cycles an instruction-cache miss held fetch
     output logic [63:0] dcache_load_stalls,  // cycles frozen on data-cache misses
     output logic [63:0] dcache_store_stalls, //   and on a full write buffer (write-through)
@@ -70,7 +73,7 @@ module bench_top #(
 
     // The pipeline's signals the counters follow (riscv.sv's datapath and
     // hazard unit), from whichever SoC this is
-    logic pcsrc_m, branch_e, taken_e, pred_e, imm_msb_e, jump_e, jumpreg_e;
+    logic pcsrc_m, redirect_m, branch_e, taken_e, pred_e, imm_msb_e, jump_e, jumpreg_e;
     logic lw_stall, div_busy, front_stall;
 
     /* verilator lint_off PINCONNECTEMPTY */
@@ -110,6 +113,7 @@ module bench_top #(
         assign dwback       = u_soc.core.mem.arb.d_req_valid && u_soc.core.mem.arb.d_req_ready && u_soc.core.mem.arb.d_req_line;
 
         assign pcsrc_m     = u_soc.core.cpu.dp.PCSrcM;
+        assign redirect_m  = u_soc.core.cpu.dp.RedirectM;
         assign branch_e    = u_soc.core.cpu.dp.BranchE;
         assign taken_e     = u_soc.core.cpu.dp.branchTakenE;
         assign pred_e      = u_soc.core.cpu.dp.predTakenE;
@@ -148,6 +152,7 @@ module bench_top #(
         assign dwback       = 1'b0;
 
         assign pcsrc_m     = u_soc.core.dp.PCSrcM;
+        assign redirect_m  = u_soc.core.dp.RedirectM;
         assign branch_e    = u_soc.core.dp.BranchE;
         assign taken_e     = u_soc.core.dp.branchTakenE;
         assign pred_e      = u_soc.core.dp.predTakenE;
@@ -165,7 +170,7 @@ module bench_top #(
     // frozen by a data-cache stall.
     logic ex_valid, branch, taken, predicted, backward, jump, jump_reg, stall, div, ibubble;
 
-    assign ex_valid  = ~pcsrc_m & ~dstall;
+    assign ex_valid  = ~redirect_m & ~dstall;
     assign branch    = ex_valid & branch_e;
     assign taken     = taken_e;
     assign predicted = pred_e;
@@ -190,6 +195,7 @@ module bench_top #(
             br_bwd_taken    <= '0;
             br_bwd_not      <= '0;
             redirects       <= '0;
+            trap_redirects  <= '0;
             icache_bubbles      <= '0;
             dcache_load_stalls  <= '0;
             dcache_store_stalls <= '0;
@@ -208,6 +214,7 @@ module bench_top #(
             if (branch && backward && taken)     br_bwd_taken    <= br_bwd_taken + 1;
             if (branch && backward && !taken)    br_bwd_not      <= br_bwd_not + 1;
             if (pcsrc_m && !dstall) redirects   <= redirects + 1;
+            if (redirect_m && !pcsrc_m && !dstall) trap_redirects <= trap_redirects + 1;
             if (ibubble)                         icache_bubbles  <= icache_bubbles + 1;
             if (dstall && !dstall_store)         dcache_load_stalls  <= dcache_load_stalls + 1;
             if (dstall && dstall_store)          dcache_store_stalls <= dcache_store_stalls + 1;

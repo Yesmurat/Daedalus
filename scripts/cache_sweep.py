@@ -39,8 +39,11 @@ def build(size, line, wb, wback, iways, dways):
     return sim
 
 
+CM_ARGS = ["+IMEM=build/coremark.imem.hex", "+DMEM=build/coremark.dmem.hex"]
+
+
 def run(sim, args):
-    out = subprocess.run([os.path.join(BENCH, sim)] + args, cwd=BENCH,
+    out = subprocess.run([os.path.join(BENCH, sim)] + CM_ARGS + args, cwd=BENCH,
                          capture_output=True, text=True).stdout
     m = re.search(r"CoreMark/MHz: ([\d.]+)", out)
     if not m or "PASS:" not in out:
@@ -64,7 +67,7 @@ def main():
     if a.ways:
         a.iways = a.dways = a.ways
 
-    subprocess.run(["make", "-s", "-C", BENCH, "build/sim/Vbench_top", "build/imem.hex"], check=True)
+    subprocess.run(["make", "-s", "-C", BENCH, "build/sim/Vbench_top", "build/coremark.imem.hex"], check=True)
     with ThreadPoolExecutor(a.jobs) as pool:
         wback = 0 if a.write_through else 1
         sims = dict(zip(a.sizes, pool.map(lambda s: build(s, a.line, a.wb, wback, a.iways, a.dways), a.sizes)))

@@ -1,15 +1,17 @@
-// Verilator testbench for CoreMark on the SoC (soc/soc.sv, with the memory
-// sizes in bench/Makefile), wrapped in bench_top.sv for its cycle counters.
+// Verilator testbench: a program on the SoC (soc/soc.sv or cached_soc.sv,
+// configured by bench/Makefile), wrapped in bench_top.sv for its cycle
+// counters. The program is loaded at run time: +IMEM=<hex> +DMEM=<hex>.
 //
 // Holds reset for a few cycles, then plays the host on the UART: decodes the
-// TX line (8N1) and prints what arrives. Stops when CoreMark prints its
-// verdict, then works out the score from the tick (= clock cycle) and
-// iteration counts it printed - exactly, where CoreMark itself (built
-// without floating point) only prints whole iterations per second - and
-// breaks the run's cycles down by where they went.
+// TX line (8N1) and prints what arrives. Stops at the first line starting
+// with PASS or FAIL - or, for CoreMark (upstream's code, unmodified), its
+// verdict line - then breaks the run's cycles down by where they went. For
+// CoreMark it also works out the score from the tick (= clock cycle) and
+// iteration counts it printed: exactly, where CoreMark itself (built
+// without floating point) only prints whole iterations per second.
 //
-// Exits non-zero unless CoreMark validated its results. +MAX_SECONDS=<s>
-// (simulated, default 60) bounds the run.
+// Exits non-zero unless the program passed. +MAX_SECONDS=<s> (simulated,
+// default 60) bounds the run.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -35,9 +37,27 @@ static long long field(const std::string& out, const char* label) {
     return std::strtoll(out.c_str() + at + 1, nullptr, 10);
 }
 
+// The verdict of the line just completed at the end of out: 1 pass, 0 fail,
+// -1 none.
+static int verdict(const std::string& out) {
+    size_t start = out.rfind('\n', out.size() - 2);
+    std::string line = out.substr(start == std::string::npos ? 0 : start + 1);
+    if (line.rfind("PASS", 0) == 0 || line.find("Correct operation validated") != std::string::npos) return 1;
+    if (line.rfind("FAIL", 0) == 0 || line.find("Errors detected") != std::string::npos ||
+        line.find("Cannot validate") != std::string::npos)
+        return 0;
+    return -1;
+}
+
 int main(int argc, char** argv) {
     VerilatedContext contextp;
     contextp.commandArgs(argc, argv);
+
+    for (const char* mem : {"+IMEM=", "+DMEM="})
+        if (std::string(contextp.commandArgsPlusMatch(mem + 1)).size() <= strlen(mem)) {
+            std::printf("FAIL: no program: give %s<hex file> (see bench/Makefile)\n", mem);
+            return 1;
+        }
 
     double max_seconds = 60;
     std::string arg = contextp.commandArgsPlusMatch("MAX_SECONDS=");
@@ -51,6 +71,7 @@ int main(int argc, char** argv) {
     top.eval();
 
     std::string out;  // everything received
+    int passed = -1;
     bool in_frame = false, done = false;
     uint64_t frame_start = 0, cycle;
     unsigned bit_index = 0, byte = 0;
@@ -82,11 +103,7 @@ int main(int argc, char** argv) {
                 std::putchar(static_cast<int>(byte));
                 std::fflush(stdout);
                 in_frame = false;
-                // CoreMark's last line is its verdict.
-                if (byte == '\n' && (out.find("Correct operation validated") != std::string::npos ||
-                                     out.find("Errors detected") != std::string::npos ||
-                                     out.find("Cannot validate") != std::string::npos))
-                    done = true;
+                if (byte == '\n' && (passed = verdict(out)) >= 0) done = true;
             }
         }
         prev_tx = tx;
@@ -95,29 +112,31 @@ int main(int argc, char** argv) {
     top.final();
 
     if (!done) {
-        std::printf("\nFAIL: no verdict from CoreMark within %.0f s (%llu cycles)\n", max_seconds,
+        std::printf("\nFAIL: no PASS or FAIL line within %.0f s (%llu cycles)\n", max_seconds,
                     static_cast<unsigned long long>(cycle));
         return 1;
     }
+    bool valid = passed == 1;
 
-    bool valid = out.find("Correct operation validated") != std::string::npos;
-    long long ticks = field(out, "Total ticks");
-    long long iterations = field(out, "Iterations       ");
-    if (ticks <= 0 || iterations <= 0) {
-        std::printf("\nFAIL: couldn't read CoreMark's tick and iteration counts\n");
-        return 1;
+    // CoreMark: its score
+    if (out.find("CoreMark Size") != std::string::npos) {
+        long long ticks = field(out, "Total ticks");
+        long long iterations = field(out, "Iterations       ");
+        if (ticks <= 0 || iterations <= 0) {
+            std::printf("\nFAIL: couldn't read CoreMark's tick and iteration counts\n");
+            return 1;
+        }
+        const double per_mhz = static_cast<double>(iterations) * 1e6 / static_cast<double>(ticks);
+        std::printf("\n%s: %lld iterations in %lld cycles\n", valid ? "PASS" : "FAIL", iterations, ticks);
+        std::printf("CoreMark/MHz: %.3f\n", per_mhz);
     }
 
-    const double per_mhz = static_cast<double>(iterations) * 1e6 / static_cast<double>(ticks);
-    std::printf("\n%s: %lld iterations in %lld cycles\n", valid ? "PASS" : "FAIL", iterations, ticks);
-    std::printf("CoreMark/MHz: %.3f\n", per_mhz);
-
-    // Where the cycles went, over the whole run (CoreMark's own timing runs,
-    // plus a little start-up and printing).
+    // Where the cycles went, over the whole run (for CoreMark: its own timing
+    // runs, plus a little start-up and printing).
     const double total = static_cast<double>(top.cycles);
     const uint64_t taken = top.br_fwd_taken + top.br_bwd_taken;
     const uint64_t branches = taken + top.br_fwd_not + top.br_bwd_not;
-    const uint64_t lost_redirect = 3 * (top.mispredicts + top.jalr_count);
+    const uint64_t lost_redirect = 3 * (top.mispredicts + top.jalr_count + top.trap_redirects);
     const uint64_t mem_stalls = top.icache_bubbles + top.dcache_load_stalls + top.dcache_store_stalls;
     const uint64_t instructions = top.cycles - lost_redirect - top.load_use_stalls - top.div_stalls - mem_stalls;
     auto pct = [&](uint64_t n) { return 100.0 * static_cast<double>(n) / total; };
@@ -128,6 +147,7 @@ int main(int argc, char** argv) {
     row("instructions (1 cycle each)", instructions);
     row("mispredicted branches: 3 cycles each", 3 * top.mispredicts);
     row("jalr: 3 cycles each", 3 * top.jalr_count);
+    if (top.trap_redirects) row("traps, interrupts, mret: 3 cycles each", 3 * top.trap_redirects);
     row("load-use stalls: 1 cycle each", top.load_use_stalls);
     row("divides: 33 stall cycles each", top.div_stalls);
     if (mem_stalls) { // with caches

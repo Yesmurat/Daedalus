@@ -10,3 +10,6 @@
 	path = vendor/sby
 	url = https://github.com/YosysHQ/sby.git
 	shallow = true
+[submodule "vendor/freertos"]
+	path = vendor/freertos
+	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git
