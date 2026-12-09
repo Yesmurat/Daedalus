@@ -85,7 +85,7 @@ sources; both open).
    score relative to its reference core, and a per-program table.
 8. Both in CI's summary, and in `docs/performance.md`, next to CoreMark.
 
-## Phase 3: AXI4 bus interface (1.5-2 days)
+## Phase 3: AXI4 bus interface (2-3 days)
 
 A standard bus at the core's boundary, so Daedalus can drop into other
 SoCs and use existing memory controllers and IP. AXI4 for its bursts (line
@@ -100,7 +100,13 @@ bridge.
    and write-backs as bursts, word writes (write-through) as single beats.
 10. The main-memory model, the test tops and the cached SoC on AXI4; the
     peripherals behind a bridge. Cycle counts change only by the protocol's
-    own handshakes, measured.
+    own handshakes, measured. Main memory becomes one array with one
+    address map: today every system splits it into an instruction and a
+    data array (even sim/mainmem.sv, by `req_inst`), so code can't be read
+    as data or written as data. Then `fence.i` (Zifencei): write the data
+    cache's dirty lines back and invalidate the instruction cache, so
+    written code runs. The linker scripts lose their workarounds
+    (constants copied to DMEM, DMEM's first 16 bytes left out).
 11. Protocol checking: assertions on every AXI transaction in simulation,
     and formal properties for the interface if an open property set fits
     (third-party; ask before downloading).
@@ -112,7 +118,7 @@ Decided (after Phase 0): the caches' arrays in flip-flops, standard cells
 only, 1 KB each by default (CoreMark 2.564 at 10-cycle memory, against 2.728
 with 4 KB); peripherals on chip; if 137 MHz doesn't hold, cheap fixes first
 (e.g. a 2-way I-cache), then step the clock down. SRAM macros come back
-in Phase 8 (step 31).
+in Phase 8 (step 32).
 
 13. Area and timing of the cache arrays in flip-flops at 1 and 2 KB each
     (2 KB: CoreMark 2.657); pick the size. Cycle counts must not change.
@@ -124,6 +130,12 @@ in Phase 8 (step 31).
 17. DRC and LVS: the standard sign-off, as for the pipeline today.
 18. All tests and the FreeRTOS demo on the routed chip netlist, with main
     memory outside.
+
+Open, for a chip that's actually fabricated: main memory can't be on the
+die, so it's an off-chip RAM over few pins - e.g. QSPI PSRAM or HyperRAM,
+behind an AXI4 controller on the chip. Its latency (tens of cycles and
+more) is what makes the caches, and the prefetcher (Phase 7), matter.
+Decided when a shuttle run is in view.
 
 ## Phase 5: XLEN parameterization (2-3 h)
 
@@ -152,7 +164,7 @@ the ASIC; RV64 gets its own CI job.
 
 Decision at the start: the divider's speed (1 or 2 bits a cycle).
 
-## Phase 7: scalar polish (1-2 days)
+## Phase 7: scalar polish (2-3 days)
 
 Better prediction pays off more once the pipeline is deeper (Phase 8).
 
@@ -163,17 +175,24 @@ Better prediction pays off more once the pipeline is deeper (Phase 8).
 28. Experiment: a shorter multiply-to-use latency (most of the 8.2% of
     load-use stalls). Kept only if it doesn't cost the clock more than it
     saves in cycles.
+29. The memory side, as modern cores do it: a next-line instruction
+    prefetcher (instruction-cache misses are 5.6% of the FreeRTOS demo's
+    cycles; sequential fetch is easy to predict), then a stride prefetcher
+    for data if it pays; and critical word first with early restart - a
+    fill returns the missed word first and the pipeline goes on while the
+    rest of the line arrives. Measured with CoreMark, the FreeRTOS demo and
+    Embench, at several memory latencies.
 
 ## Phase 8: deeper pipeline (3-6 days, an experiment)
 
-29. ASAP7: the same RTL through ORFS's predictive 7 nm kit, as a second
+30. ASAP7: the same RTL through ORFS's predictive 7 nm kit, as a second
     measuring stick for clock speed on a modern node (not manufacturable;
     SKY130 stays the real target). Reported from here on.
-30. Split the stages that limit the clock (forwarding, ALU, data access)
+31. Split the stages that limit the clock (forwarding, ALU, data access)
     into a 7-8 stage pipeline. Keep it only if performance (clock times
     CoreMark/MHz, and the other benchmarks) improves in SKY130; else
     document why and revert.
-31. SRAM caches, revisited (the bundled macros failed in Phase 0, see
+32. SRAM caches, revisited (the bundled macros failed in Phase 0, see
     `asic/sram_probe/`), with one of:
     - efabless's OpenRAM SKY130 macros: used in real tape-outs on shuttle
       runs, with abstracts that were actually signed off; real SRAM bit
@@ -185,20 +204,20 @@ Better prediction pays off more once the pipeline is deeper (Phase 8).
     access time. Back to 4 KB caches or more if it closes.
 
 Decisions at the start: the target stage count, from a timing study; for
-step 31, efabless's OpenRAM macros or DFFRAM (both third-party downloads).
+step 32, efabless's OpenRAM macros or DFFRAM (both third-party downloads).
 
 ## Phase 9: dual-issue in-order (a week or more)
 
-32. Trace study first: replay the benchmarks' instruction streams through a
+33. Trace study first: replay the benchmarks' instruction streams through a
     pairing model to measure how often two instructions can issue
     together, and which pairing rules matter.
-33. 64-bit fetch and two decoders; the instruction cache's arrays widen
+34. 64-bit fetch and two decoders; the instruction cache's arrays widen
     for 64-bit fetch.
-34. A register file with 4 read and 2 write ports, a second ALU, forwarding
+35. A register file with 4 read and 2 write ports, a second ALU, forwarding
     across both lanes, pairing and hazard rules, in-order completion.
-35. riscv-formal with two retire channels (NRET=2).
+36. riscv-formal with two retire channels (NRET=2).
 
-Decision after step 32: the pairing rules, and whether the measured gain
+Decision after step 33: the pairing rules, and whether the measured gain
 justifies the area.
 
 ## Phase 10: out-of-order (weeks)
@@ -206,25 +225,25 @@ justifies the area.
 A new core alongside the in-order one, not an edit of it, written
 `XLEN`-parameterized from the start.
 
-36. Register renaming, a reorder buffer, issue queues, a load/store queue.
-37. Non-blocking caches.
-38. riscv-formal on the in-order retirement.
+37. Register renaming, a reorder buffer, issue queues, a load/store queue.
+38. Non-blocking caches.
+39. riscv-formal on the in-order retirement.
 
 Decisions at the start: issue width, window sizes, which units it shares
 with the in-order core.
 
 ## Phase 11: C extension (2-3 days)
 
-39. 16-bit instructions: an expander in fetch, instructions straddling
+40. 16-bit instructions: an expander in fetch, instructions straddling
     words (and cache lines), `mepc`/jump targets at 2-byte alignment,
     misaligned-target exceptions removed.
-40. Code size measured with Embench; I-cache miss rates before and after.
+41. Code size measured with Embench; I-cache miss rates before and after.
 
 ## Phase 12: floating point, F and D (a week or more)
 
-41. An FPU: add, multiply, fused multiply-add, divide and square root,
+42. An FPU: add, multiply, fused multiply-add, divide and square root,
     conversions, compares; the floating-point register file and `fcsr`.
-42. Verification: the F/D riscv-tests and arch tests, Spike; formal
+43. Verification: the F/D riscv-tests and arch tests, Spike; formal
     coverage is limited (riscv-formal has no FP checks), so heavier random
     testing against a reference model (e.g. Berkeley SoftFloat).
 
@@ -232,20 +251,25 @@ Decision at the start: pipelined or iterative divide and square root.
 
 ## Phase 13: Linux-capable (weeks)
 
-43. The A extension (atomics, LR/SC), for synchronization.
-44. Supervisor mode, user mode, trap delegation, and the S-mode CSRs.
-45. An MMU: Sv39 page tables, TLBs, a page-table walker; `sfence.vma`.
-46. A Linux boot in simulation (OpenSBI, a minimal kernel and root
+44. The A extension (atomics, LR/SC), for synchronization.
+45. Supervisor mode, user mode, trap delegation, and the S-mode CSRs.
+46. An MMU: Sv39 page tables, TLBs, a page-table walker; `sfence.vma`.
+47. Physical memory attributes: a region table saying which addresses are
+    memory (cacheable, executable) and which are I/O (uncached, no
+    execution, no speculation) - replacing the address check in `core.sv`
+    that bypasses the caches for peripherals today. Accesses outside every
+    region fault, as Linux and OpenSBI expect.
+48. A Linux boot in simulation (OpenSBI, a minimal kernel and root
     filesystem): RV64GC with the phases before.
 
 ## Phase 14: L2 cache (several days)
 
-47. A shared L2 behind both L1s, with a wider bus to main memory;
+49. A shared L2 behind both L1s, with a wider bus to main memory;
     measured with the benchmarks against a slower memory model.
 
 ## Phase 15: multicore (weeks)
 
-48. Two or more cores with cache coherence (a snooping or directory
+50. Two or more cores with cache coherence (a snooping or directory
     protocol), atomics across cores, and SMP FreeRTOS or Linux.
 
 ## Not in this plan
