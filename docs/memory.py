@@ -175,10 +175,10 @@ text(AR + 4, 254, "valid", 8.5, CTRL)
 # ---------------------------------------------------------------- the AXI4 link
 AX = AXB[0] + AXB[2]
 wire([(AX, 160), (MM[0], 160)])
-text(AX + 8, 140, "AW, W, AR: line bursts,", 8.5)
-text(AX + 8, 154, "word writes single", 8.5)
+text(AX + 24, 140, "AW, W, AR: line bursts,", 8.5)
+text(AX + 24, 154, "word writes single", 8.5)
 wire([(MM[0], 240), (AX, 240)])
-text(AX + 8, 234, "R, B", 8.5)
+text(AX + 24, 234, "R, B", 8.5)
 
 # ---------------------------------------------------------------- read data, straight to both caches
 wire([(AXB[0] + AXB[2] / 2, AXB[1] + AXB[3]), (AXB[0] + AXB[2] / 2, 450), (600, 450), (600, 180), (IR, 180)], halo=True)

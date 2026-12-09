@@ -120,9 +120,9 @@
 <text x="754" y="172" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">m_req</text>
 <text x="754" y="236" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ready,</text>
 <text x="754" y="254" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">valid</text>
-<text x="923" y="140" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">AW, W, AR: line bursts,</text>
-<text x="923" y="154" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">word writes single</text>
-<text x="923" y="234" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">R, B</text>
+<text x="939" y="140" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">AW, W, AR: line bursts,</text>
+<text x="939" y="154" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">word writes single</text>
+<text x="939" y="234" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">R, B</text>
 <text x="851.5" y="444" font-size="9" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">resp_data: a read's line, a word a beat, to both caches</text>
 <text x="568" y="514" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">AW, W, AR: one access at a time</text>
 <text x="568" y="574" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">R, B: OKAY, or an error (DECERR)</text>
