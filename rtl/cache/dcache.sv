@@ -152,7 +152,8 @@ module dcache #(
     end
 
     function automatic logic [PW-1:0] wb_next(input logic [PW-1:0] p);
-        return (p == PW'(WB_DEPTH - 1)) ? '0 : p + 1'b1;
+        if (p == PW'(WB_DEPTH - 1)) wb_next = '0;
+        else                        wb_next = p + 1'b1;
     endfunction
 
     // Control
@@ -265,8 +266,8 @@ module dcache #(
         if (rst) begin
 
             state    <= LOOKUP;
-            valid    <= '{default: '0};
-            dirty    <= '{default: '0};
+            for (int w = 0; w < WAYS; w++) valid[w] <= '0;
+            for (int w = 0; w < WAYS; w++) dirty[w] <= '0;
             wb_valid <= '0;
             wb_head  <= '0;
             wb_tail  <= '0;

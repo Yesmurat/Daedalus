@@ -107,7 +107,7 @@ module icache #(
         if (rst) begin
 
             state <= LOOKUP;
-            valid <= '{default: '0};
+            for (int w = 0; w < WAYS; w++) valid[w] <= '0;
 
         end
 
