@@ -26,9 +26,9 @@ def segments(elf):
 	if data[:4] != b"\x7fELF" or data[4] != 1 or data[5] != 1:
 		sys.exit(f"{elf}: not a 32-bit little-endian ELF")
 
-	phoff, = struct.unpack_from("<I", data, 28)
+	phoff, 			 = struct.unpack_from("<I", data, 28)
 	phentsize, phnum = struct.unpack_from("<HH", data, 42)
-	out = []
+	out				 = []
 
 	for i in range(phnum):
 		p_type, p_offset, _, p_paddr, p_filesz = struct.unpack_from("<IIIII", data, phoff + i * phentsize)
