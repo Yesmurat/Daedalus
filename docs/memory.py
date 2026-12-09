@@ -120,7 +120,7 @@ text(R + 8, 176, "IMemStall", 9, CTRL)
 wire([(R, 270), (DC[0], 270)])
 text(R + 8, 266, "DMemAddrE, DMemWDataE, DMemBEE", 8.5)
 wire([(R, 290), (DC[0], 290)], CTRL)
-text(R + 8, 286, "DMemReadE, DMemWriteE, DMemFenceIE", 8.5, CTRL)
+text(R + 8, 286, "DMemReadE/WriteE/FenceIE", 8.5, CTRL)
 text(R + 8, 302, "gated by ~io_e: DMemAddrE[31:28] = 4", 8, CTRL, italic=True)
 wire([(DC[0], 320), (R, 320)], CTRL)
 text(R + 8, 316, "DMemStall (with the I/O port's)", 8.5, CTRL)
@@ -139,8 +139,12 @@ wire([(IOP[0], 562), (232, 562), (232, 450), (218, 450)])
 text(IOP[0] - 30, 574, "io_rd", 8, anchor="end")
 wire([(mx[0], mx[1]), (R, mx[1])])
 text(R + 4, mx[1] - 4, "RD_data", 8.5)
-wire([(IOP[0] + 20, IOP[1] + IOP[3]), (IOP[0] + 20, 596), (209, 596), (209, 465.5)], CTRL)
-text(214, 590, "io_sel; io_fault: an access fault", 8, CTRL)
+wire([(IOP[0] + 20, IOP[1] + IOP[3]), (IOP[0] + 20, 590), (209, 590), (209, 465.5)], CTRL)
+text(214, 586, "io_sel", 8, CTRL)
+
+# io_fault: an I/O access refused - the pipeline traps (DMemFault)
+wire([(IOP[0] + 40, IOP[1] + IOP[3]), (IOP[0] + 40, 604), (110, 604), (110, CORE[1] + CORE[3])], CTRL)
+text(118, 601, "io_fault: DMemFault, an access fault", 8, CTRL)
 
 # ---------------------------------------------------------------- fence.i: the data cache has the instruction cache drop its lines
 wire([(470, DC[1]), (470, IC[1] + IC[3])], CTRL)
@@ -170,9 +174,9 @@ text(AR + 4, 254, "valid", 8.5, CTRL)
 
 # ---------------------------------------------------------------- the AXI4 link
 AX = AXB[0] + AXB[2]
-wire([(AX, 150), (MM[0], 150)])
-text(AX + 8, 144, "AW, W, AR: bursts of", 8.5)
-text(AX + 8, 162, "LINE_BYTES / 4 words", 8.5)
+wire([(AX, 160), (MM[0], 160)])
+text(AX + 8, 140, "AW, W, AR: line bursts,", 8.5)
+text(AX + 8, 154, "word writes single", 8.5)
 wire([(MM[0], 240), (AX, 240)])
 text(AX + 8, 234, "R, B", 8.5)
 
