@@ -1,6 +1,6 @@
 RISCV_PREFIX ?= riscv64-unknown-elf-
 CC           := $(RISCV_PREFIX)gcc
-ARCH         := -march=rv32im -mabi=ilp32
+ARCH         := -march=rv32im_zifencei -mabi=ilp32
 ENV_DIR      := env
 LDSCRIPT     := $(ENV_DIR)/link.ld
 RVTEST_DIR   := riscv-tests/isa
@@ -41,6 +41,19 @@ $(BUILD_DIR):
 
 $(ARCH_BUILD_DIR):
 	mkdir -p $(ARCH_BUILD_DIR)
+
+# fence_i, through a copy: GNU as 2.42 (Ubuntu 24.04's) encodes the wrong
+# register in a store to a numeric local label (`sh a0, 2f, t0` stores a4),
+# so the two labels its stores write are renamed. Nothing else changes.
+FENCE_I_GEN := $(BUILD_DIR)/fence_i
+
+$(BUILD_DIR)/fence_i.elf: $(RVTEST_DIR)/rv32ui/fence_i.S $(RVTEST_DIR)/rv64ui/fence_i.S $(ENV_DIR)/riscv_test.h $(LDSCRIPT) | $(BUILD_DIR)
+	mkdir -p $(FENCE_I_GEN)/rv32ui $(FENCE_I_GEN)/rv64ui
+	cp $(RVTEST_DIR)/rv32ui/fence_i.S $(FENCE_I_GEN)/rv32ui/
+	sed -e 's/\b\([23]\)f\b/.Lfence_i_\1/g' -e 's/^\([23]\):/.Lfence_i_\1:/' \
+		$(RVTEST_DIR)/rv64ui/fence_i.S > $(FENCE_I_GEN)/rv64ui/fence_i.S
+	$(CC) $(ARCH) -nostdlib -nostartfiles -I$(ENV_DIR) -I$(MACROS_DIR) \
+		-T$(LDSCRIPT) -o $@ $(FENCE_I_GEN)/rv32ui/fence_i.S
 
 $(BUILD_DIR)/%.elf: $(RVTEST_DIR)/rv32ui/%.S $(ENV_DIR)/riscv_test.h $(LDSCRIPT) | $(BUILD_DIR)
 	$(CC) $(ARCH) -nostdlib -nostartfiles -I$(ENV_DIR) -I$(MACROS_DIR) \

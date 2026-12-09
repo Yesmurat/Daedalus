@@ -18,11 +18,17 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // fetch. Data: the access in EX (DMem*E) is taken in a cycle without
     // DMemStall, and RD_data answers it in the next such cycle; DMemStall
     // freezes the pipeline. Tie both stalls low for single-cycle memories.
+    // fence.i is a data-port request too (DMemFenceIE): the memory system
+    // makes earlier stores visible to fetch - caches write dirty lines back
+    // and drop the instruction cache's - stalling while it does; one memory
+    // for both ports has nothing to do. The pipeline then refetches what
+    // followed the fence.i (csr.sv).
     input  logic        IMemStall,
     input  logic        DMemStall,
     output logic [31:0] IMemAddr,
     output logic [31:0] DMemAddrE,
     output logic        DMemReadE,
+    output logic        DMemFenceIE,
     output logic        DMemWriteE,
     output logic [31:0] DMemWDataE,
     output logic [3:0]  DMemBEE,
@@ -111,7 +117,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic [2:0] funct3;
     logic       jumpRegD;
     logic       MulD, DivD;
-    logic       CsrD, EcallD, EbreakD, MretD, IllegalD;
+    logic       CsrD, EcallD, EbreakD, MretD, FenceID, IllegalD;
     logic       StallE, StallM, StallW, FlushM, DivBusyE;
 
     controller c (
@@ -136,6 +142,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .EcallD      ( EcallD        ),
         .EbreakD     ( EbreakD       ),
         .MretD       ( MretD         ),
+        .FenceID     ( FenceID       ),
         .IllegalD    ( IllegalD      )
 
     );
@@ -164,6 +171,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .EcallD          ( EcallD          ),
         .EbreakD         ( EbreakD         ),
         .MretD           ( MretD           ),
+        .FenceID         ( FenceID         ),
         .IllegalD        ( IllegalD        ),
         .irq_software    ( irq_software    ),
         .irq_timer       ( irq_timer       ),
@@ -190,6 +198,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .IMemAddr        ( IMemAddr        ),
         .DMemAddrE       ( DMemAddrE       ),
         .DMemReadE       ( DMemReadE       ),
+        .DMemFenceIE     ( DMemFenceIE     ),
         .DMemWriteE      ( DMemWriteE      ),
         .DMemWDataE      ( DMemWDataE      ),
         .DMemBEE         ( DMemBEE         ),

@@ -56,6 +56,7 @@ module soc #(
         // Observation-only outputs, for the RTL testbench
         /* verilator lint_off PINCONNECTEMPTY */
         .DMemReadE  (            ),
+        .DMemFenceIE (           ), // one memory: nothing for fence.i to do
         .PCF        (            ),
         .ALUResultM (            ),
         .WriteDataM (            ),

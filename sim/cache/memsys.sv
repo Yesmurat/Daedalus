@@ -28,6 +28,7 @@ module memsys #(
     input  logic [31:0] DMemAddrE,
     input  logic [31:0] DMemWDataE,
     input  logic [3:0]  DMemBEE,
+    input  logic        DMemFenceIE,
     output logic [31:0] RD_data,
     output logic        DMemStall
 
@@ -56,6 +57,7 @@ module memsys #(
         .IMemStall    ( IMemStall    ),
         .DMemReadE    ( DMemReadE    ),
         .DMemWriteE   ( DMemWriteE   ),
+        .DMemFenceIE  ( DMemFenceIE  ),
         .DMemAddrE    ( DMemAddrE    ),
         .DMemWDataE   ( DMemWDataE   ),
         .DMemBEE      ( DMemBEE      ),

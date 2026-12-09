@@ -25,6 +25,7 @@ module controller (
     output logic        EcallD,
     output logic        EbreakD,
     output logic        MretD,
+    output logic        FenceID,  // fence.i (Zifencei): its other fields are ignored
     output logic        IllegalD
 
 );
@@ -100,13 +101,14 @@ module controller (
             7'b1100011: legal = funct3 != 3'b010 && funct3 != 3'b011;                     // branches
             7'b1100111: legal = funct3 == 3'b000;                                         // jalr
             7'b0110111, 7'b0010111, 7'b1101111: legal = 1'b1;                             // lui, auipc, jal
-            7'b0001111: legal = funct3 == 3'b000;                                         // fence (a no-op)
+            7'b0001111: legal = funct3 == 3'b000 || funct3 == 3'b001;                     // fence (a no-op), fence.i
             7'b1110011: legal = CsrD ? funct3 != 3'b100 : EcallD || EbreakD || MretD || Wfi;
             default:    legal = 1'b0;
         endcase
     end
 
     assign IllegalD = !legal;
+    assign FenceID  = legal && op == 7'b0001111 && funct3 == 3'b001;
 
     // An illegal instruction does nothing on its way to MEM
     assign RegWriteD  = legal && (RegWriteBase || CsrD);

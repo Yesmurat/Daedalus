@@ -3,6 +3,9 @@ Data cache: WAYS-way (1, 2 or 4), LRU; write-back, or write-through with a
 WB_DEPTH-entry write buffer (no allocation on a store miss). Arrays are
 read from EX and tags compared in MEM; a miss stalls (DMemStall). A store
 is kept a cycle (fwd_*), as the next access read the arrays before it.
+fence.i (flush) writes every dirty line back - a walk over the sets,
+reusing the eviction's states - or drains the write buffer, then has the
+instruction cache drop its lines (ic_inval) before it completes.
 */
 module dcache #(
 
@@ -23,6 +26,7 @@ module dcache #(
     input  logic [31:0] addr,   // DMemAddrE
     input  logic [31:0] wdata,  // DMemWDataE: the value in its low bits
     input  logic [3:0]  be,     // DMemBEE
+    input  logic        flush,  // DMemFenceIE: fence.i
     // the answer for the access in MEM
     output logic [31:0] rdata,  // RD_data
     output logic        stall,  // DMemStall
@@ -36,7 +40,11 @@ module dcache #(
     output logic [31:0] req_wdata,
     output logic [3:0]  req_be,
     input  logic        resp_valid,
-    input  logic [31:0] resp_data
+    input  logic [31:0] resp_data,
+
+    // fence.i: the instruction cache drops its lines, when idle (acknowledged)
+    output logic        ic_inval,
+    input  logic        ic_inval_ack
 
 );
 
@@ -70,11 +78,12 @@ module dcache #(
     logic [SETS-1:0] valid    [WAYS];
     logic [SETS-1:0] dirty    [WAYS];
 
-    typedef enum logic [2:0] { LOOKUP, MISS, FILL, DONE, WBACK, WBURST } state_t;
+    typedef enum logic [3:0] { LOOKUP, MISS, FILL, DONE, WBACK, WBURST,
+                               FREAD, FSCAN, FDRAIN, FINV } state_t;
     state_t state;
 
     // The access in MEM and what the arrays held for it (taken when not stalling)
-    logic            m_read, m_write;
+    logic            m_read, m_write, m_flush;
     logic [31:0]     m_addr, m_wdata;
     logic [3:0]      m_be;
     logic [31:0]     data_q  [WAYS];
@@ -87,6 +96,21 @@ module dcache #(
 
     // The way a miss replaces: chosen in LOOKUP, kept until the fill is done
     logic [WW-1:0]   victim, way_q, vway;
+
+    // fence.i's walk: the set it's at is m_idx (m_addr's index bits, free
+    // while it stalls), and the first dirty way there
+    logic            f_found;
+    logic [WW-1:0]   f_way;
+
+    always_comb begin
+        f_found = 1'b0;
+        f_way   = '0;
+        for (int w = WAYS - 1; w >= 0; w--)
+            if (valid[w][m_idx] && dirty[w][m_idx]) begin
+                f_found = 1'b1;
+                f_way   = WW'(w);
+            end
+    end
 
     assign m_idx = m_addr[OFF+IDX-1:OFF];
 
@@ -103,11 +127,13 @@ module dcache #(
         if (rst) begin
             m_read  <= 1'b0;
             m_write <= 1'b0;
+            m_flush <= 1'b0;
         end
 
         else if (!stall) begin
             m_read  <= read;
             m_write <= write;
+            m_flush <= flush;
         end
         if (!stall) begin
             m_addr  <= addr;
@@ -118,6 +144,14 @@ module dcache #(
                 valid_q[w] <= valid[w][addr[OFF+IDX-1:OFF]];
             end
         end
+
+        // fence.i's walk: from set 0, a set's tags read before it's scanned
+        else if (state == LOOKUP && m_flush)
+            m_addr[OFF+IDX-1:OFF] <= '0;
+        else if (state == FREAD)
+            for (int w = 0; w < WAYS; w++) tag_q[w] <= tag_ram[w][m_idx];
+        else if (state == FSCAN && !f_found)
+            m_addr[OFF+IDX-1:OFF] <= m_idx + 1'b1;
         if (rd_en)
             for (int w = 0; w < WAYS; w++) data_q[w] <= data_ram[w][rd_word];
     end
@@ -205,7 +239,7 @@ module dcache #(
 
     always_comb begin
         case (state)
-            LOOKUP:  stall = miss || (!WRITE_BACK && m_write && wb_full);
+            LOOKUP:  stall = miss || (!WRITE_BACK && m_write && wb_full) || m_flush;
             DONE:    stall = 1'b0;
             default: stall = 1'b1;
         endcase
@@ -214,6 +248,8 @@ module dcache #(
     // Stalled on a full write buffer, for a benchmark's counters
     logic full_stall;
     assign full_stall = !WRITE_BACK && state == LOOKUP && m_write && wb_full;
+
+    assign ic_inval = state == FINV;
 
     // A store's write, kept a cycle for the next access (see the top)
     logic        fwd_valid;
@@ -297,7 +333,11 @@ module dcache #(
             // misses
             case (state)
 
-                LOOKUP: if (miss) begin
+                LOOKUP: if (m_flush) begin
+                    state <= WRITE_BACK ? FREAD : FDRAIN;
+                end
+
+                else if (miss) begin
                     way_q <= victim;
                     if (evict)                         state <= WBACK;
                     else if (accepted && !req_write) begin
@@ -322,7 +362,7 @@ module dcache #(
                     beat <= beat + 1'b1;
                     if (beat == WOFF'(LINE_WORDS - 1)) begin
                         dirty[way_q][m_idx] <= 1'b0;
-                        state        <= MISS;
+                        state        <= m_flush ? FSCAN : MISS;
                     end
                 end
 
@@ -336,6 +376,22 @@ module dcache #(
                         state          <= DONE;
                     end
                 end
+
+                // fence.i: each set's dirty ways written back, then the
+                // instruction cache dropped
+                FREAD: state <= FSCAN;
+
+                FSCAN: if (f_found) begin
+                    way_q <= f_way;
+                    state <= WBACK;
+                end
+
+                else if (m_idx == IDX'(SETS - 1)) state <= FINV;
+                else                              state <= FREAD;
+
+                FDRAIN: if (wb_empty) state <= FINV;
+
+                FINV: if (ic_inval_ack) state <= DONE;
 
                 default: state <= LOOKUP; // DONE
 

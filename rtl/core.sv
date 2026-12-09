@@ -59,7 +59,7 @@ module core #(
 );
 
     logic [31:0] IMemAddr, RD_instr, DMemAddrE, DMemWDataE, RD_data, cache_rd;
-    logic        IMemStall, DMemStall, DMemReadE, DMemWriteE, io_e;
+    logic        IMemStall, DMemStall, DMemReadE, DMemWriteE, DMemFenceIE, io_e;
     logic [3:0]  DMemBEE;
 
     riscv #(.RESET_VECTOR(RESET_VECTOR)) cpu (
@@ -77,6 +77,7 @@ module core #(
         .IMemAddr     ( IMemAddr     ),
         .DMemAddrE    ( DMemAddrE    ),
         .DMemReadE    ( DMemReadE    ),
+        .DMemFenceIE  ( DMemFenceIE  ),
         .DMemWriteE   ( DMemWriteE   ),
         .DMemWDataE   ( DMemWDataE   ),
         .DMemBEE      ( DMemBEE      ),
@@ -117,6 +118,7 @@ module core #(
         .DMemAddrE    ( DMemAddrE          ),
         .DMemWDataE   ( DMemWDataE         ),
         .DMemBEE      ( DMemBEE            ),
+        .DMemFenceIE  ( DMemFenceIE        ), // its address isn't one
         .RD_data      ( cache_rd           ),
         .DMemStall    ( DMemStall          ),
         .m_req_valid  ( m_req_valid        ),

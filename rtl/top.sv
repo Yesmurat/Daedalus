@@ -65,6 +65,9 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .IMemAddr   ( IMemAddr   ),
         .DMemAddrE  ( DMemAddrE  ),
         .DMemReadE  ( DMemReadE  ),
+        /* verilator lint_off PINCONNECTEMPTY */
+        .DMemFenceIE (           ), // one memory: nothing for fence.i to do
+        /* verilator lint_on PINCONNECTEMPTY */
         .DMemWriteE ( DMemWriteE ),
         .DMemWDataE ( DMemWDataE ),
         .DMemBEE    ( DMemBEE    ),

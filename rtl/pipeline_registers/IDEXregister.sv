@@ -21,6 +21,7 @@ module IDEXregister (
     input  logic        DivD,
     input  logic        CsrD,       // a CSR instruction
     input  logic        MretD,
+    input  logic        FenceID,
     input  logic        ExcD,       // an exception raised in ID...
     input  logic [3:0]  ExcCauseD,  // its mcause
 
@@ -41,6 +42,7 @@ module IDEXregister (
     output logic        ValidE,     // an instruction, not a bubble
     output logic        CsrE,
     output logic        MretE,
+    output logic        FenceIE,
     output logic        ExcE,
     output logic [3:0]  ExcCauseE,
 
@@ -93,6 +95,7 @@ module IDEXregister (
             ValidE     <= 1'b0;
             CsrE       <= 1'b0;
             MretE      <= 1'b0;
+            FenceIE    <= 1'b0;
             ExcE       <= 1'b0;
 
         end
@@ -109,6 +112,7 @@ module IDEXregister (
             ValidE     <= 1'b1;
             CsrE       <= CsrD;
             MretE      <= MretD;
+            FenceIE    <= FenceID;
             ExcE       <= ExcD;
 
         end

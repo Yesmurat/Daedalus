@@ -3,7 +3,9 @@ Machine-mode CSRs and trap logic, for the instruction in MEM (the commit
 point). It traps on an exception or a disallowed CSR access (mepc = its
 PC; it becomes a bubble), lets a pending interrupt in after it (mepc = the
 next PC; not after a CSR access or mret), returns (mret), or does its CSR
-access. Traps and mret redirect fetch. Nothing changes while stall is high.
+access. Traps and mret redirect fetch, and so does fence.i, to the next PC:
+what was fetched behind it is fetched again. Nothing changes while stall
+is high.
 
 	mstatus   MIE, MPIE; MPP reads M     mie, mip  MSI, MTI, MEI
 	mtvec     direct or vectored         misa      RV32IM, read-only
@@ -29,6 +31,7 @@ module csr (
     input  logic [3:0]  exc_cause, // 	its cause
     input  logic [31:0] exc_tval,  // 	and mtval
     input  logic        mret,
+    input  logic        fencei,
     input  logic [31:0] pc,        //   its PC
     input  logic [31:0] next_pc,   //   the PC it goes on to
 
@@ -114,7 +117,7 @@ module csr (
 
     // ---------------------------------------------------------------
     // The decision
-    logic       writes, illegal, exc_all, do_mret, csr_write;
+    logic       writes, illegal, exc_all, do_mret, do_fencei, csr_write;
     logic [2:0] pending;
     logic [3:0] icause;
     logic [31:0] wval;
@@ -127,10 +130,12 @@ module csr (
     assign icause    = pending[2] ? 4'd11 : pending[1] ? 4'd3 : 4'd7; // MEI > MSI > MTI
     assign trap      = exc_all;
     assign do_mret   = valid && mret && !exc_all;
+    assign do_fencei = valid && fencei && !intr;
     assign csr_write = valid && writes && !illegal;
 
-    assign redirect  = exc_all || intr || do_mret;
+    assign redirect  = exc_all || intr || do_mret || do_fencei;
     assign target    = do_mret                ? mepc_v
+                     : do_fencei              ? next_pc
                      : (intr && mtvec_mode)   ? {mtvec_base + 30'(icause), 2'b00}
                      :                          {mtvec_base, 2'b00};
 

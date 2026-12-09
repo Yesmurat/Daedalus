@@ -1,7 +1,9 @@
 /*
 Instruction cache: WAYS-way (1, 2 or 4), LRU. Arrays read with IMemAddr,
 tags compared against PCF; a miss stalls fetch and fills the victim way,
-then waits a cycle (SETTLE), as a read during a write sees old data.
+then waits a cycle (SETTLE), as a read during a write sees old data. For
+fence.i, invalidate drops every line, in a cycle no fill is under way
+(acknowledged by inv_ack).
 */
 module icache #(
 
@@ -24,7 +26,11 @@ module icache #(
     input  logic        req_ready,
     output logic [31:0] req_addr,
     input  logic        resp_valid,
-    input  logic [31:0] resp_data
+    input  logic [31:0] resp_data,
+
+    // fence.i, from the data cache once memory holds its dirty lines
+    input  logic        invalidate,
+    output logic        inv_ack
 
 );
 
@@ -87,6 +93,7 @@ module icache #(
     assign req_valid = state == LOOKUP && !hit && !rst;
     assign req_addr  = {a_q[31:OFF], {OFF{1'b0}}};
     assign fill_done = state == FILL && resp_valid && beat == WOFF'(LINE_WORDS - 1);
+    assign inv_ack   = invalidate && state == LOOKUP;
 
     // Replacement: a hit, or the line just filled, becomes the most recent
     cache_lru #(.SETS(SETS), .WAYS(WAYS)) lru (
@@ -112,6 +119,11 @@ module icache #(
         end
 
         else begin
+
+            // A fill taken in this cycle reads memory after fence.i's
+            // write-backs, so the line it brings is current
+            if (inv_ack)
+                for (int w = 0; w < WAYS; w++) valid[w] <= '0;
 
             case (state)
 

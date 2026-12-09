@@ -75,6 +75,7 @@ module rvfi_wrapper (
         .IMemAddr       (                ),
         .DMemAddrE      (                ),
         .DMemReadE      (                ),
+        .DMemFenceIE    (                ),
         .DMemWriteE     (                ),
         .DMemWDataE     (                ),
         .DMemBEE        (                ),

@@ -18,6 +18,7 @@ module EXMEMregister (
     input  logic        ValidE,     // an instruction, not a bubble
     input  logic        CsrE,       // a CSR instruction
     input  logic        MretE,
+    input  logic        FenceIE,
     input  logic        ExcE,       // an exception raised in ID or EX...
     input  logic [3:0]  ExcCauseE,  // its mcause
     input  logic        TakenE,     // a jump or taken branch: it goes on to its target
@@ -34,6 +35,7 @@ module EXMEMregister (
     output logic        ValidM,
     output logic        CsrM,
     output logic        MretM,
+    output logic        FenceIM,
     output logic        ExcM,
     output logic [3:0]  ExcCauseM,
     output logic        TakenM,
@@ -70,6 +72,7 @@ module EXMEMregister (
             ValidM     <= 1'b0;
             CsrM       <= 1'b0;
             MretM      <= 1'b0;
+            FenceIM    <= 1'b0;
             ExcM       <= 1'b0;
             ExcCauseM  <= 4'b0;
             TakenM     <= 1'b0;
@@ -96,6 +99,7 @@ module EXMEMregister (
                 ValidM    <= 1'b0;
                 CsrM      <= 1'b0;
                 MretM     <= 1'b0;
+                FenceIM   <= 1'b0;
                 ExcM      <= 1'b0;
                 TargetMisM <= 1'b0;
 
@@ -109,6 +113,7 @@ module EXMEMregister (
                 ValidM    <= ValidE;
                 CsrM      <= CsrE;
                 MretM     <= MretE;
+                FenceIM   <= FenceIE;
                 ExcM      <= ExcE;
                 TargetMisM <= TargetMisE;
 

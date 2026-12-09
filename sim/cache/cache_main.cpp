@@ -9,10 +9,13 @@ plain array model of memory:
 	  random jumps; while stalled it repeats the address, or sometimes
 	  switches to another one, as a mispredict redirecting fetch does.
 	- data side: every cycle the access in EX (a load, a store of a byte,
-	  halfword or word, or nothing), taken by the cache unless it stalls;
-	  the next unstalled cycle, a load's word. While stalled, EX holds the
-	  access behind the one being served, as the frozen pipeline does - so
-	  a cache that took it would be caught.
+	  halfword or word, fence.i, or nothing), taken by the cache unless it
+	  stalls; the next unstalled cycle, a load's word. While stalled, EX
+	  holds the access behind the one being served, as the frozen pipeline
+	  does - so a cache that took it would be caught.
+	- code written as data: some stores go to the instructions just ahead
+	  of fetch. Until the next fence.i, a fetch there may return any value
+	  the word has had since the last one; after it, only the newest.
 
 Addresses mostly fall in a small window that wanders, with jumps
 anywhere in 32 KB (instructions) or 16 KB (data), so every cache size
@@ -23,12 +26,14 @@ Usage: Vmemsys +CYCLES=<n> +SEED=<n> [+MEMLAT=<n> +MEMJITTER=<n>]
 #include "Vmemsys.h"
 #include "verilated.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <random>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 static constexpr uint32_t IBASE = 0x80000000u, IWORDS = 8192; // 32 KB
@@ -64,20 +69,26 @@ struct Stream {
 
 // A data access, as EX gives it
 struct Access {
-	enum Kind { NONE, LOAD, STORE } kind;
+	enum Kind { NONE, LOAD, STORE, FENCEI } kind;
 	uint32_t addr, wdata, be, rep; // rep: the store's bytes in their lanes
 };
 
-static Access next_access(Stream& s) {
+// The next access; now and then one to the code just ahead of fetch (pcf)
+static Access next_access(Stream& s, uint32_t pcf) {
 
-	Access x{Access::NONE, s.pick(), 0, 0xf, 0};
-	uint32_t kind = rnd(100);
+	uint32_t addr = rnd(100) < 5 ? IBASE + 4 * (((pcf - IBASE) / 4 + rnd(32)) % IWORDS) : s.pick();
+	Access x{Access::NONE, addr, 0, 0xf, 0};
+	uint32_t kind = rnd(1000);
 
-	if (kind < 40) {
+	if (kind < 5) {
+		x.kind = Access::FENCEI;
+	}
+
+	else if (kind < 400) {
 		x.kind = Access::LOAD;
 	}
 
-	else if (kind < 70) {
+	else if (kind < 700) {
 
 		uint32_t v = rng(), size = rnd(3), lane = rnd(4);
 
@@ -110,6 +121,7 @@ static Access next_access(Stream& s) {
 static void present(Vmemsys& top, const Access& x) {
 
 	top.DMemReadE  = x.kind == Access::LOAD;
+	top.DMemFenceIE = x.kind == Access::FENCEI;
 	top.DMemWriteE = x.kind == Access::STORE;
 	top.DMemAddrE  = x.addr;
 	top.DMemWDataE = x.wdata;
@@ -204,9 +216,21 @@ int main(int argc, char** argv) {
 
 	uint32_t pcf = IBASE;              // the address whose instruction is due
 	bool     m_load = false;           // the access in MEM is a load...
+	bool     m_fence = false;          //   or fence.i, done once MEM moves on
 	uint32_t m_expect = 0, m_addr = 0; //   expecting this word
-	uint64_t fetches = 0, loads = 0, stores = 0;
-	Access   ex = next_access(dstream);  // the access in EX
+	uint64_t fetches = 0, loads = 0, stores = 0, fences = 0;
+	Access   ex = next_access(dstream, pcf);  // the access in EX
+
+	// Memory, both regions
+	auto word = [&](uint32_t a) -> uint32_t& {
+
+		return a >= DBASE ? dmem[((a - DBASE) / 4) % DWORDS] : imem[((a - IBASE) / 4) % IWORDS];
+
+	};
+
+	// Code words written since the last fence.i, and the values they had:
+	// a fetch may still see any of them
+	std::unordered_map<uint32_t, std::vector<uint32_t>> stale;
 	present(top, ex);
 	int istalled = 0, dstalled = 0;
 
@@ -219,11 +243,16 @@ int main(int argc, char** argv) {
 
 		if (!top.IMemStall) {
 
-			uint32_t want = imem[((pcf - IBASE) / 4) % IWORDS];
+			uint32_t i = ((pcf - IBASE) / 4) % IWORDS;
+			uint32_t want = imem[i];
+			auto old = stale.find(i);
+			bool ok = top.RD_instr == want || (old != stale.end()
+				&& std::find(old->second.begin(), old->second.end(), top.RD_instr) != old->second.end());
 
-			if (top.RD_instr != want) {
-				std::printf("FAIL: cycle %llu: fetch at %08x gave %08x, expected %08x\n",
-					(unsigned long long)c, pcf, top.RD_instr, want);
+			if (!ok) {
+				std::printf("FAIL: cycle %llu: fetch at %08x gave %08x, expected %08x%s\n",
+					(unsigned long long)c, pcf, top.RD_instr, want,
+					old != stale.end() ? " or a value from before the last store" : "");
 				return 1;
 			}
 
@@ -235,7 +264,11 @@ int main(int argc, char** argv) {
 
 		else {
 
-			if (++istalled > HANG) {
+			// not counted while a fence.i's write-backs hold the bus (the data
+			// side's limit catches a flush that never ends)
+			istalled = m_fence ? 0 : istalled + 1;
+
+			if (istalled > HANG) {
 				std::printf("FAIL: cycle %llu: fetch stalled %d cycles\n", (unsigned long long)c, HANG);
 				return 1;
 			}
@@ -262,22 +295,34 @@ int main(int argc, char** argv) {
 
 			}
 
+			// fence.i, done: from now on, fetches see the newest code (what was
+			// fetched while it worked is refetched in the pipeline)
+			if (m_fence) {
+				stale.clear();
+				fences++;
+			}
+
 			dstalled = 0;
 			// EX's access is taken: it moves to MEM, and memory changes now
-			uint32_t idx = ((ex.addr - DBASE) / 4) % DWORDS;
-			m_load = ex.kind == Access::LOAD;
-			m_addr = ex.addr;
+			uint32_t& w = word(ex.addr);
+			m_load  = ex.kind == Access::LOAD;
+			m_fence = ex.kind == Access::FENCEI;
+			m_addr  = ex.addr;
 
 			if (m_load) {
-				m_expect = dmem[idx];
+				m_expect = w;
 			}
 
 			if (ex.kind == Access::STORE) {
 
+				if (ex.addr < DBASE) {
+					stale[((ex.addr - IBASE) / 4) % IWORDS].push_back(w);
+				}
+
 				for (int b = 0; b < 4; b++) {
 
 					if (ex.be >> b & 1) {
-						dmem[idx] = (dmem[idx] & ~(0xffu << 8 * b)) | (ex.rep & (0xffu << 8 * b));
+						w = (w & ~(0xffu << 8 * b)) | (ex.rep & (0xffu << 8 * b));
 					}
 
 				}
@@ -286,15 +331,19 @@ int main(int argc, char** argv) {
 
 			}
 
+
 			present(top, ex);
-			ex = next_access(dstream); // what EX will hold next
+			ex = next_access(dstream, pcf); // what EX will hold next
 
 		}
 
 		else {
 
-			if (++dstalled > HANG) {
-				std::printf("FAIL: cycle %llu: data stalled %d cycles\n", (unsigned long long)c, HANG);
+			// fence.i may write back every line of the cache
+			int limit = m_fence ? 100 * HANG : HANG;
+
+			if (++dstalled > limit) {
+				std::printf("FAIL: cycle %llu: data stalled %d cycles\n", (unsigned long long)c, limit);
 				return 1;
 			}
 
@@ -309,8 +358,9 @@ int main(int argc, char** argv) {
 	}
 
 	std::remove(file.c_str());
-	std::printf("PASS: %llu fetches, %llu loads, %llu stores checked\n",
-		(unsigned long long)fetches, (unsigned long long)loads, (unsigned long long)stores);
+	std::printf("PASS: %llu fetches, %llu loads, %llu stores, %llu fence.i checked\n",
+		(unsigned long long)fetches, (unsigned long long)loads, (unsigned long long)stores,
+		(unsigned long long)fences);
 	return 0;
 
 }

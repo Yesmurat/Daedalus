@@ -22,6 +22,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic        EcallD,
     input  logic        EbreakD,
     input  logic        MretD,
+    input  logic        FenceID,
     input  logic        IllegalD,
 
     // Inputs from the hazard unit
@@ -52,7 +53,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     output logic [31:0] DMemAddrE,
     output logic        DMemWriteE,
     output logic        DMemReadE,
-    output logic [31:0] DMemWDataE, // store data in its low bits (see dmem)
+    output logic        DMemFenceIE, // fence.i: the memory system makes stores visible to fetch
+    output logic [31:0] DMemWDataE, // store data in its low bits (see the memory)
     output logic [3:0]  DMemBEE,
 
     output logic [31:0] PCF,
@@ -294,7 +296,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic       jumpRegE;
     logic       predTakenE;
     logic       MulE, DivE;
-    logic       ValidE, CsrE, MretE, ExcE;
+    logic       ValidE, CsrE, MretE, FenceIE, ExcE;
     logic [3:0] ExcCauseE;
 
     IDEXregister idexreg (
@@ -320,6 +322,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .DivD        ( DivD         ),
         .CsrD        ( CsrD         ),
         .MretD       ( MretD        ),
+        .FenceID     ( FenceID      ),
         .ExcD        ( IllegalD | EcallD | EbreakD ),
         .ExcCauseD   ( IllegalD ? 4'd2 : EbreakD ? 4'd3 : 4'd11 ),
 
@@ -340,6 +343,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .ValidE      ( ValidE       ),
         .CsrE        ( CsrE         ),
         .MretE       ( MretE        ),
+        .FenceIE     ( FenceIE      ),
         .ExcE        ( ExcE         ),
         .ExcCauseE   ( ExcCauseE    ),
 
@@ -479,6 +483,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     assign DMemAddrE  = SrcAE_input1 + ImmExtE;
     assign DMemWriteE = MemWriteE & ~misalignedE & ~RedirectM & ~clr;
     assign DMemReadE  = MemReadE & ~misalignedE & ~RedirectM & ~clr;
+    assign DMemFenceIE = FenceIE & ~RedirectM & ~clr;
     assign DMemWDataE = WriteDataE;
     assign DMemBEE    = store_byte_enable(funct3E, addr_lo);
 
@@ -489,7 +494,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     logic       MulM, DivM;
     logic [31:0] CsrResultM;
-    logic       ValidM, CsrM, MretM, ExcM, TakenM, TargetMisM;
+    logic       ValidM, CsrM, MretM, FenceIM, ExcM, TakenM, TargetMisM;
     logic [3:0] ExcCauseM;
 
     logic [1:0] byteAddrM;
@@ -516,6 +521,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .ValidE     ( ValidE       ),
         .CsrE       ( CsrE         ),
         .MretE      ( MretE        ),
+        .FenceIE    ( FenceIE      ),
         .ExcE       ( ExcOutE      ),
         .ExcCauseE  ( ExcCauseOutE ),
         .TakenE     ( TakenE       ),
@@ -533,6 +539,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .ValidM     ( ValidM     ),
         .CsrM       ( CsrM       ),
         .MretM      ( MretM      ),
+        .FenceIM    ( FenceIM    ),
         .ExcM       ( ExcM       ),
         .ExcCauseM  ( ExcCauseM  ),
         .TakenM     ( TakenM     ),
@@ -616,6 +623,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .exc_cause    ( excCauseM                    ),
         .exc_tval     ( excTvalM                     ),
         .mret         ( MretM                        ),
+        .fencei       ( FenceIM                      ),
         .pc           ( PCPlus4M - 32'd4             ),
         .next_pc      ( TakenM ? PCTargetM : PCPlus4M ),
         .irq_software ( irq_software                 ),

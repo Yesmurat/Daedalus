@@ -1,6 +1,8 @@
 /*
 The L1 caches on the pipeline's memory ports, and the arbiter giving them
-one bus to main memory (see README.md).
+one bus to main memory (see README.md). fence.i goes to the data cache,
+which writes its dirty lines back, then has the instruction cache drop its
+lines.
 */
 module l1 #(
 
@@ -26,6 +28,7 @@ module l1 #(
     input  logic [31:0] DMemAddrE,
     input  logic [31:0] DMemWDataE,
     input  logic [3:0]  DMemBEE,
+    input  logic        DMemFenceIE,
     output logic [31:0] RD_data,
     output logic        DMemStall,
 
@@ -48,6 +51,7 @@ module l1 #(
     logic        d_req_valid, d_req_ready, d_req_write, d_req_line, d_resp_valid;
     logic [31:0] d_req_addr, d_req_wdata;
     logic [3:0]  d_req_be;
+    logic        ic_inval, ic_inval_ack;
 
     icache #(.BYTES(ICACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WAYS(ICACHE_WAYS)) ic (
 
@@ -60,7 +64,9 @@ module l1 #(
         .req_ready  ( i_req_ready  ),
         .req_addr   ( i_req_addr   ),
         .resp_valid ( i_resp_valid ),
-        .resp_data  ( m_resp_data  )
+        .resp_data  ( m_resp_data  ),
+        .invalidate ( ic_inval     ),
+        .inv_ack    ( ic_inval_ack )
 
     );
 
@@ -74,6 +80,7 @@ module l1 #(
         .addr       ( DMemAddrE    ),
         .wdata      ( DMemWDataE   ),
         .be         ( DMemBEE      ),
+        .flush      ( DMemFenceIE  ),
         .rdata      ( RD_data      ),
         .stall      ( DMemStall    ),
         .req_valid  ( d_req_valid  ),
@@ -84,7 +91,9 @@ module l1 #(
         .req_wdata  ( d_req_wdata  ),
         .req_be     ( d_req_be     ),
         .resp_valid ( d_resp_valid ),
-        .resp_data  ( m_resp_data  )
+        .resp_data  ( m_resp_data  ),
+        .ic_inval     ( ic_inval     ),
+        .ic_inval_ack ( ic_inval_ack )
 
     );
 

@@ -27,13 +27,8 @@ store, same convention `sim/sim_main.cpp` already watches for).
 
 ## Left out of `isa/rv32ui/`, and why
 
-Two upstream rv32ui tests are intentionally not vendored:
+One upstream rv32ui test is intentionally not vendored:
 
-- **`fence_i`** — exercises the `fence.i` instruction, which is the
-  `Zifencei` extension, not base RV32I. This core doesn't decode it (it
-  would fall through the control decoder's undefined-opcode case and behave
-  as a no-op — accidentally "passing" without ever exercising real `fence.i`
-  logic wouldn't mean anything).
 - **`ma_data`** — tests misaligned load/store *data correctness*, which
   requires either trapping on misalignment or splitting the access across
   two memory words. This core does neither (a misaligned load/store just
@@ -54,6 +49,11 @@ riscv-test-env (commit `6de71edb142be36319e380ce782c3d1830c65d68`),
 adapted to report through `SIGNATURE_ADDR` like the rest
 (`tests/env/m/riscv_test.h`), with riscv-test-env's `encoding.h`
 (`tests/env/encoding.h`; license in `tests/env/LICENSE-riscv-test-env`).
+
+`isa/rv32ui/fence_i.S` and the `isa/rv64ui/fence_i.S` body it includes
+came with `fence.i` (Zifencei) and the unified memory it needs, from the
+same commit (`77a23fc344f6c89305c95d58aa4cf959f7d014b0`), unmodified: it
+writes instructions with stores, runs `fence.i`, and executes them.
 
 Left out: `breakpoint` (needs debug triggers, Sdtrig) and `pmpaddr` (needs
 PMP), extensions this core doesn't implement - see `UNSUPPORTED` in the
