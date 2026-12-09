@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Draws docs/datapath.svg: the core's pipelined datapath, unit for unit and
+"""
+Draws docs/datapath.svg: the core's pipelined datapath, unit for unit and
 signal for signal as in rtl/ (signal names are the RTL's).
 
     python3 docs/datapath.py      # rewrites docs/datapath.svg
@@ -62,9 +63,7 @@ def box(x, y, w, h, title, sub=None, dashed=False, size=11):
 
 def mux(x, y0, y1, labels, sel_label, sel_side="top", w=18, sel_at=None):
 
-	"""
-	2/3/4-input mux, inputs on the left at the y's given, output on the right.
-	"""
+	# 2/3/4-input mux, inputs on the left at the y's given, output on the right.
 
 	emit(f'<path d="M {x},{y0} L {x + w},{y0 + 9} L {x + w},{y1 - 9} L {x},{y1} Z" '
 	     f'fill="#ffffff" stroke="{DATA}" stroke-width="1.5"/>')

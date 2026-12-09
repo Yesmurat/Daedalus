@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Draws docs/memory.svg: the core's memory system - the L1 caches
+"""
+Draws docs/memory.svg: the core's memory system - the L1 caches
 (rtl/cache/), the bus masters (rtl/bus/) and what's around them - module
 for module and signal for signal as in rtl/core.sv, rtl/cache/l1.sv and
 soc/cached_soc.sv.
@@ -24,6 +25,7 @@ def text(x, y, s, size=10, color=DATA, anchor="start", weight="normal", italic=F
 
 	style = ' font-style="italic"' if italic else ""
 	s     = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
 	labels.append(f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" text-anchor="{anchor}" '
 	              f'font-weight="{weight}"{style} stroke="#ffffff" stroke-width="3" '
 	              f'stroke-linejoin="round" paint-order="stroke">{s}</text>')
@@ -44,10 +46,13 @@ def dot(x, y, color=DATA):
 def box(x, y, w, h, title, sub=None, dashed=False, fill="#ffffff"):
 
 	dash = ' stroke-dasharray="5,3"' if dashed else ""
+
 	emit(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}" stroke="{DATA}" '
 	     f'stroke-width="1.5"{dash}/>')
+	
 	sub_lines = sub.split("\n") if sub else []
 	top       = y + h / 2 - (13 + 12 * len(sub_lines)) / 2 + 10
+
 	text(x + w / 2, top, title, 12, anchor="middle", weight="bold")
 
 	for i, l in enumerate(sub_lines):
@@ -55,9 +60,7 @@ def box(x, y, w, h, title, sub=None, dashed=False, fill="#ffffff"):
 
 def mux_left(x, y0, y1, ins, w=18):
 
-	"""
-	A mux facing left: inputs on its right edge, output on its left.
-	"""
+	# A mux facing left: inputs on its right edge, output on its left.
 
 	emit(f'<path d="M {x + w},{y0} L {x},{y0 + 9} L {x},{y1 - 9} L {x + w},{y1} Z" '
 	     f'fill="#ffffff" stroke="{DATA}" stroke-width="1.5"/>')
@@ -69,6 +72,7 @@ def mux_left(x, y0, y1, ins, w=18):
 
 emit(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
      f'font-family="DejaVu Sans, Arial, Helvetica, sans-serif">')
+
 emit('<defs>')
 
 for mid, col in (("ad", DATA), ("ac", CTRL)):
