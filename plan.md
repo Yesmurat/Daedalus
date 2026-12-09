@@ -39,17 +39,27 @@ No hardware changes needed: machine-mode traps, `ecall`, `mstatus`
 interrupt masking and the machine timer are all there. A real RTOS then
 runs through every later phase.
 
-Decided: the FreeRTOS kernel (MIT) is added as a submodule, like Spike and
-riscv-formal.
+Decided:
+- the FreeRTOS kernel (MIT) as a submodule, `vendor/freertos`, pinned to
+  V11.3.3 (the latest release); our port, config, demo and Makefile in a
+  new top-level `rtos/`;
+- no C library: the toolchain has none, so a small shim in the repo
+  (`memcpy`, `memset`, `memcmp`, `strlen`, minimal `string.h`/`stdlib.h`);
+- the simulation harness in `bench/` generalized now: one runner for any
+  program on the SoC, with or without caches, stopping on a `PASS`/`FAIL`
+  line from the UART - CoreMark, FreeRTOS and Phase 2 all use it.
 
-3. The port: `FreeRTOSConfig.h` (clock from the SoC's `CLK_HZ`, tick rate,
-   `mtime`/`mtimecmp` addresses, heap), startup pointing `mtvec` at
-   FreeRTOS's trap handler, a linker script (constants in DMEM, DMEM's
-   first 16 bytes left out, as for CoreMark).
+3. The port: FreeRTOS's generic RISC-V GCC port (machine timer, no chip
+   extensions); `FreeRTOSConfig.h` (clock from the SoC's `CLK_HZ`, tick
+   rate, `mtime` at 0x4001_0000, `mtimecmp` at 0x4001_0008, heap);
+   startup pointing `mtvec` (direct mode) at `freertos_risc_v_trap_handler`;
+   a linker script (constants in DMEM, DMEM's first 16 bytes left out, as
+   for CoreMark), DMEM sized for the heap and stacks.
 4. A demo: tasks, queues, semaphores, software timers and the tick, with
    output over the UART.
 5. A test (`make rtos-test`): the demo on the simulated SoC, with
-   single-cycle memory and through the caches, its output checked; in CI.
+   single-cycle memory and through the caches, through the generalized
+   runner, its output checked; in CI.
 
 Later, not required: an interrupt controller (PLIC) for more than one
 external interrupt; a `wfi` that gates the clock; user mode and PMP to
