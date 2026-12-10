@@ -37,6 +37,9 @@ jobs:
       - name: Run the test suite through caches, and the caches under random traffic
         run: make cache-test
 
+      - name: Run the test suite and FreeRTOS on the chip, from its pins
+        run: make chip-rtl-test
+
       - name: Formal verification (riscv-formal)
         shell: bash
         run: mkdir -p formal/build && make formal | tee formal/build/summary.txt

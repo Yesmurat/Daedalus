@@ -291,6 +291,16 @@ asic:
 asic-test:
 	@$(MAKE) --no-print-directory -C asic test
 
+# The same for the chip (soc/chip.sv): its flow (hours), DRC and LVS, and
+# its tests on the routed netlist
+.PHONY: chip chip-signoff chip-test
+chip:
+	@$(MAKE) --no-print-directory -C asic DESIGN=chip
+chip-signoff:
+	@$(MAKE) --no-print-directory -C asic DESIGN=chip drc lvs
+chip-test:
+	@$(MAKE) --no-print-directory -C asic DESIGN=chip test
+
 clean:
 	$(MAKE) -C sim clean
 	$(MAKE) -C sim/mdu clean

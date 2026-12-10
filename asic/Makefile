@@ -1,18 +1,22 @@
-# RTL to GDSII for the pipeline in SkyWater SKY130, with OpenROAD-flow-scripts
-# (ORFS) running in Docker - see config.mk and constraint.sdc.
+# RTL to GDSII in SkyWater SKY130, with OpenROAD-flow-scripts (ORFS) running
+# in Docker: the pipeline alone (config.mk), the fast loop; or, with
+# DESIGN=chip, the chip - core, caches, peripherals (chip.mk, soc/chip.sv) -
+# for sign-off. Constraints: constraint.sdc.
 #
 #   make           the whole flow - synthesis, floorplan, placement, clock
 #                  tree, routing - to the final GDS, then a summary
 #   make drc       KLayout DRC on the final GDS
 #   make lvs       KLayout LVS: the GDS against the routed netlist
-#   make test      riscv-tests on the routed netlist (gate-level simulation)
+#   make test      riscv-tests on the routed netlist (gate-level simulation);
+#                  the chip's also runs the FreeRTOS demo
 #   make report    the summary again (timing, area, power, DRC/LVS)
 #   make clean
 #
-#   CLOCK_PERIOD=<ns>   the clock to close timing at (default 7.4: 135 MHz)
+#   CLOCK_PERIOD=<ns>   the clock to close timing at (default 7.4: 135 MHz for
+#                       the pipeline; chip_clock.mk's for the chip)
 #
 # Needs Docker; the first run builds the image (ORFS plus KLayout, see
-# Dockerfile). Results land in build/results/sky130hd/daedalus/<variant>/,
+# Dockerfile). Results land in build/results/sky130hd/daedalus[_chip]/<variant>/,
 # reports and logs next to them; a CLOCK_PERIOD other than the default gets
 # its own variant (p<ns>), so runs at different clocks don't overwrite each
 # other.
@@ -21,21 +25,36 @@ ROOT  := $(abspath ..)
 IMAGE := daedalus-orfs
 BUILD := build
 
+include chip_clock.mk
+
+DESIGN ?= pipeline
+
+ifeq ($(DESIGN),chip)
+NICKNAME       := daedalus_chip
+CONFIG         := chip.mk
+DEFAULT_PERIOD := $(CHIP_PERIOD)
+LOG            := $(BUILD)/chip_
+else
+NICKNAME       := daedalus
+CONFIG         := config.mk
 DEFAULT_PERIOD := 7.4
-CLOCK_PERIOD   ?= $(DEFAULT_PERIOD)
-VARIANT        := $(if $(filter $(DEFAULT_PERIOD),$(CLOCK_PERIOD)),base,p$(CLOCK_PERIOD))
-RESULTS      := $(BUILD)/results/sky130hd/daedalus/$(VARIANT)
+LOG            := $(BUILD)/
+endif
+
+CLOCK_PERIOD ?= $(DEFAULT_PERIOD)
+VARIANT      := $(if $(filter $(DEFAULT_PERIOD),$(CLOCK_PERIOD)),base,p$(CLOCK_PERIOD))
+RESULTS      := $(BUILD)/results/sky130hd/$(NICKNAME)/$(VARIANT)
 
 # The repo is mounted at /work; ORFS runs as you, not root, so what it
 # writes under build/ stays yours.
 DOCKER_RUN := docker run --rm --user $(shell id -u):$(shell id -g) -e HOME=/tmp \
               -e CLOCK_PERIOD=$(CLOCK_PERIOD) -v $(ROOT):/work \
               -w /OpenROAD-flow-scripts/flow $(IMAGE)
-ORFS = $(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && make DESIGN_CONFIG=/work/asic/config.mk \
-       WORK_HOME=/work/asic/$(BUILD) FLOW_VARIANT=$(VARIANT) $(1)' > $(BUILD)/$(VARIANT)_$(1).log 2>&1 \
-       || { tail -n 30 $(BUILD)/$(VARIANT)_$(1).log; exit 1; }
+ORFS = $(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && make DESIGN_CONFIG=/work/asic/$(CONFIG) \
+       WORK_HOME=/work/asic/$(BUILD) FLOW_VARIANT=$(VARIANT) $(1)' > $(LOG)$(VARIANT)_$(1).log 2>&1 \
+       || { tail -n 30 $(LOG)$(VARIANT)_$(1).log; exit 1; }
 
-REPORT := python3 $(ROOT)/scripts/asic_report.py $(BUILD) $(VARIANT) $(CLOCK_PERIOD)
+REPORT := python3 $(ROOT)/scripts/asic_report.py $(BUILD) $(VARIANT) $(CLOCK_PERIOD) $(NICKNAME)
 
 .PHONY: all drc lvs test report image clean
 
@@ -56,13 +75,31 @@ report:
 # generic Yosys netlist). Every riscv-test must pass. The clock tree's dummy
 # loads leave outputs unconnected on purpose, hence -Wno-PINMISSING.
 LIBERTY := platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+ifeq ($(DESIGN),chip)
+NETLIST := $(BUILD)/chip_netlist_$(VARIANT).v
+TOPCMD  := hierarchy -top chip
+else
 NETLIST := $(BUILD)/riscv_netlist_$(VARIANT).v
+TOPCMD  := hierarchy -top riscv; rename riscv riscv_netlist
+endif
 
 $(NETLIST): $(RESULTS)/6_final.v
 	@$(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && yosys -q -l /work/asic/$(BUILD)/gls_$(VARIANT).log -p "\
 		read_liberty -ignore_miss_func $(LIBERTY); \
-		read_verilog /work/asic/$<; hierarchy -top riscv; rename riscv riscv_netlist; \
+		read_verilog /work/asic/$<; $(TOPCMD); \
 		write_verilog -noattr /work/asic/$@"'
+
+# The chip's netlist runs in the chip's testbench: riscv-tests and the
+# FreeRTOS demo, main memory outside (make chip-run at the top level)
+ifeq ($(DESIGN),chip)
+
+test: $(NETLIST)
+	@$(MAKE) --no-print-directory -s -C $(ROOT)/sim chip NETLIST_CHIP=$(abspath $(NETLIST)) \
+		CHIP_BUILD_DIR=obj_dir_chip_gate >$(BUILD)/chip_gls_build.log 2>&1 \
+		|| { tail -n 20 $(BUILD)/chip_gls_build.log; exit 1; }
+	@$(MAKE) --no-print-directory -C $(ROOT) chip-run CHIP_SIM=sim/obj_dir_chip_gate/Vchip_top
+
+else
 
 test: $(NETLIST)
 	@$(MAKE) --no-print-directory -s -C $(ROOT) tests >/dev/null
@@ -74,6 +111,8 @@ test: $(NETLIST)
 	  sim/obj_dir_asic/Vtop +TESTNAME=$$t +MEM=tests/build/$$t.hex || fail=1; \
 	done; exit $$fail
 
+endif
+
 image:
 	@docker image inspect $(IMAGE) >/dev/null 2>&1 || docker build -q -t $(IMAGE) .
 
@@ -81,4 +120,4 @@ $(BUILD):
 	@mkdir -p $(BUILD)
 
 clean:
-	rm -rf $(BUILD) $(ROOT)/sim/obj_dir_asic
+	rm -rf $(BUILD) $(ROOT)/sim/obj_dir_asic $(ROOT)/sim/obj_dir_chip_gate

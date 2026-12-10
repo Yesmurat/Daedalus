@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """
-Summarize an OpenROAD-flow-scripts run of the core (asic/Makefile).
+Summarize an OpenROAD-flow-scripts run, of the pipeline or the chip
+(asic/Makefile).
 
 Usage: asic_report.py <ORFS WORK_HOME> <flow variant> <clock period, ns>
+                      [<design nickname>]
 
 Prints a box: timing at the target clock, area, power, and
 the DRC/LVS results if they've been run.
@@ -13,7 +15,8 @@ import os
 import sys
 
 work, variant, period = sys.argv[1], sys.argv[2], float(sys.argv[3])
-sub                   = os.path.join("sky130hd", "daedalus", variant)
+nickname              = sys.argv[4] if len(sys.argv) > 4 else "daedalus"
+sub                   = os.path.join("sky130hd", nickname, variant)
 logs                  = os.path.join(work, "logs", sub)
 reports               = os.path.join(work, "reports", sub)
 results               = os.path.join(work, "results", sub)
