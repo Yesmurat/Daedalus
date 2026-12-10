@@ -105,10 +105,36 @@ Each also shown to fail on a planted fault:
 - **Equivalence** (ORFS): the netlist after resizing and after routing is
   identical to the synthesized one. No antenna violations.
 - **Gate-level simulation** (`make asic-test`): the routed netlist, with
-  models Yosys builds from the cells' Liberty file, runs all 67 tests
+  models Yosys builds from the cells' Liberty file, runs all the tests
   with the RTL's cycle counts. A flipped XOR in the PC+4 adder fails 3
   tests; one in the branch predictor fails none and only changes cycle
   counts, as formal verification says it must.
+
+## RV64
+
+The same pipeline at `XLEN = 64` (`make asic XLEN=64`, `make asic-test
+XLEN=64`; `make -C asic XLEN=64 drc lvs`), at 9 ns:
+
+```
+================================================================
+=  SKY130 (sky130hd), OpenROAD-flow-scripts                    =
+=                                                              =
+=  Clock target:   9 ns (111.1 MHz)                            =
+=  Timing:         setup slack +0.11 ns, hold slack +0.38 ns   =
+=  Fmax:           112.4 MHz                                   =
+=  Cells:          49842 standard cells, 4927 flip-flops       =
+=  Cell area:      442,885 um^2 in 971,997 um^2 of core (46%)  =
+=  Power:          71.6 mW (default activity)                  =
+=  DRC:            clean                                       =
+=  LVS:            netlists match                              =
+================================================================
+```
+
+2.3 times the cells and cell area of RV32, on a die of about 1 x 1 mm, at
+111 MHz against 135. Its worst path runs from the CSR number in MEM through
+the trap decision to the next fetch address. Routed netlist: the 89 RV64
+tests pass. This was one run at the first period tried, with 0.11 ns to
+spare; the clock wasn't pushed. The chip stays RV32.
 
 ## The chip
 

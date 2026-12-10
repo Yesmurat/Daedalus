@@ -14,6 +14,24 @@ with programs up to 54 KB of code, shows what they cost. The caches here
 are 4-way (instructions) and 2-way, write-back (data), 16-byte lines; the
 memory takes 10 cycles to answer.
 
+## RV64
+
+The same benchmarks on the RV64 core (`make coremark XLEN=64` and so on):
+
+| | Single-cycle memory | 4 KB caches, 10-cycle memory |
+|---|---:|---:|
+| CoreMark/MHz | 2.390 | 2.375 |
+| DMIPS/MHz | 1.426 | 1.426 |
+| Embench, score per MHz | 1.04 | 0.83 |
+
+Dhrystone and Embench gain from 64 bits (Embench has 64-bit and
+floating-point arithmetic done in software). CoreMark loses 13%, and not to
+the core: its port holds 32-bit values as `unsigned`, which RV64 must
+zero-extend with a pair of shifts - 14% more instructions (255 million
+against 223 million for 600 iterations). With that one type `signed`, it's
+223 million again and 2.676 CoreMark/MHz; the figure above keeps the port
+as it is. Most of the rest is the multiply's second cycle.
+
 ## CoreMark
 
 `make coremark-cache` runs [CoreMark](https://github.com/eembc/coremark) in

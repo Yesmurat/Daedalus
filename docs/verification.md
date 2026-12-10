@@ -4,7 +4,7 @@ Independent checks, all open source, all but Spike in CI:
 
 | | What it checks | Command |
 |---|---|---|
-| [riscv-tests](#riscv-tests) | 70 self-checking test programs: 41 base integer (`fence_i` included), 8 M, 14 machine-mode, and 7 of ours - 5 interrupt, an access fault, `fence.i` | `make test` |
+| [riscv-tests](#riscv-tests) | 71 self-checking test programs: 41 base integer (`fence_i` included), 8 M, 14 machine-mode, and 8 of ours - 5 interrupt, an access fault, `fence.i`, reserved encodings | `make test` |
 | [Randomized initial state](#randomized-initial-state) | the same, with every unreset flop and RAM word random | `make rand-test` |
 | [Slow memory](#slow-memory) | the same, with both memories stalling at random | `make stall-test` |
 | [Caches](#caches) | the same through caches; the caches alone under random traffic; their replacement policy against a model | `make cache-test` |
@@ -151,7 +151,7 @@ cycles, random delays per request, direct-mapped to 4-way, and 2- and
 4-way caches of only two sets, where replacement decides almost every miss:
 
 ```
-I$  4096 B, D$  4096 B write-back, 4/2-way, 16 B lines, 4-entry buffer, latency 10+0 : 70/70 PASS
+I$  4096 B, D$  4096 B write-back, 4/2-way, 16 B lines, 4-entry buffer, latency 10+0 : 71/71 PASS
 I$  4096 B, D$  4096 B write-back, 1/1-way, 16 B lines, 4-entry buffer, latency 10+0 : 67/67 PASS
 ...
 I$   128 B, D$    64 B write-through, 2/2-way, 16 B lines, 1-entry buffer, latency  3+20: 67/67 PASS
@@ -366,7 +366,8 @@ The checks hold that against the spec:
 - **`unique`, `causal`, `causal_mem`**: instructions retire once, in order,
   and nothing is read before an earlier instruction writes it;
 - **`liveness`, `hang`**: no deadlock;
-- **`ill`**: an illegal instruction traps;
+- **`ill`**: the all-zero instruction traps (other reserved encodings:
+  `tests/decode/reserved.S`);
 - **`csrw`**, one per CSR (17): every CSR instruction on it - read, write,
   set, clear, register or immediate operand - returns the old value and
   writes what the spec says; **`csr_ill`** (8): CSRs the core doesn't have
@@ -500,7 +501,7 @@ Planted bugs (each FAIL in the first configuration run):
 
 ## The chip
 
-`make chip-rtl-test` runs the 70 test programs and the FreeRTOS demo on the
+`make chip-rtl-test` runs the test programs and the FreeRTOS demo on the
 chip as it goes to SKY130 (`soc/chip.sv`: the core with 1 KB caches, the
 peripherals), with main memory outside it on the AXI4 pins
 (`sim/chip_top.sv`, the protocol checker watching them). The testbench sees
@@ -525,11 +526,65 @@ Planted bugs in the chip top, each caught:
 | The reset synchronizer never releasing it | every program times out |
 | The core's `mtime` unconnected | lint, before any test |
 
+## RV64
+
+`XLEN=64` runs the same checks on the RV64 core (CI has a job for it):
+
+| Check | RV64 |
+|---|---|
+| `make test XLEN=64` (and `rand-test`, `stall-test`, `cache-test`) | the `rv64ui`, `rv64um` and `rv64mi` riscv-tests and ours: 89 |
+| `make spike-check XLEN=64` | traces match Spike at `rv64im` |
+| `make arch-test-check XLEN=64` | the 56 `rv64i_m` I and M tests |
+| `make mdu-test` | multiplies and divides, the 32-bit forms too, against a 128-bit model, frozen at random |
+| `make formal XLEN=64` | riscv-formal, 218 checks; see below |
+| `make synth-test XLEN=64`, `make -C asic XLEN=64 test` | the synthesized and the routed netlists |
+| the benchmarks and FreeRTOS | each checks itself |
+
+The memory-system test (`sim/cache`) and the protocol checkers run at 64
+bits too. The AXI masters' proofs (`make formal-axi`) are RV32's only.
+
+**Formal at 64 bits** differs in two ways. The register check goes to 15
+cycles rather than 25: it takes 6 minutes there, and gave no answer in over
+an hour at 25 (`formal/cfg64.sed`). And riscv-formal's `csrc_any` check
+holds the value written in 32 bits, so it fails on any wider CSR: the RV64
+build uses a copy with that one line widened (`formal/Makefile`).
+
+**It found nothing in the core** that the tests hadn't. Its stand-in for
+the multiplier was mine to get wrong: it read the operands in the second EX
+cycle, where they're gone - caught by the five multiply checks.
+
+**A gap it showed:** riscv-formal's `ill` check tries only the all-zero
+word, so nothing checked that reserved encodings trap - a decoder accepting
+a 6-bit `slliw` shift passed everything. `tests/decode/reserved.S` does now,
+at both widths, with Spike agreeing.
+
+**Planted bugs** in the new logic, each from a clean build:
+
+| Bug | Caught by |
+|---|---|
+| A W result not sign-extended; a W shift taking 6 bits of amount | `add`, `sllw` |
+| A partial product left out; the sign correction off by one | `mdu-test` |
+| The correction taken from the second cycle's operands | `mulh` |
+| `divw`'s operands zero-extended | `mdu-test` |
+| `sw` ignoring which half of the doubleword; its value not copied there | `ld_st` |
+| `lwu` sign-extending | `lwu` |
+| `misa` saying RV32 | `mcsr` |
+| The instruction cache picking the wrong half | every test |
+| A peripheral write reaching both registers of a pair | `irq_stress` |
+| `slliw` accepting 6 bits; RV32 accepting `ld`; `mcycleh` existing | `reserved` |
+
+One more was harmless: the multiplier capturing its partial products again
+in the second cycle, which the reduction samples at the same edge.
+
+**RV32 stayed the same hardware**, proven against the netlists from before:
+the pipeline (plain, with RVFI, with the ALTOPS), the core with small
+caches in both write policies, and the peripherals.
+
 ## Gate-level netlists
 
 `make synth-test` synthesizes the core (`riscv`, no memories) with Yosys,
 technology-independent (`synth/`; gate counts in `synth/build/generic.stat`),
-and runs all 67 tests on the gate-level netlist, behind
+and runs all the tests on the gate-level netlist, behind
 `sim/netlist_wrapper.sv`. Cycle counts must match the RTL's exactly. The
 synthesis fails on combinational loops, multiple or missing drivers, or a
 latch. Breaking one XOR gate in the netlist by hand fails every test. It
