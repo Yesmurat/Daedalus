@@ -15,7 +15,7 @@ module l1 #(
     parameter int ICACHE_WAYS  = 4,    // 1, 2 or 4
     parameter int DCACHE_WAYS  = 2,
     parameter bit EARLY_RESTART = 1'b1, // the instruction cache's (icache.sv)
-    parameter bit PREFETCH      = 1'b1
+    parameter bit PREFETCH      = 1'b0
 
 ) (
 

@@ -52,7 +52,7 @@ DWAYS  ?= $(or $(WAYS),2)
 WBACK  ?= 1
 MEMLAT ?= 10
 EARLY    ?= 1
-PREFETCH ?= 1
+PREFETCH ?= 0
 SIM       := $(BUILD)/sim/Vbench_top
 CACHE_SIM := $(BUILD)/sim_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWAYS)_$(DWAYS)_$(EARLY)$(PREFETCH)
 

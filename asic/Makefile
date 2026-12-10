@@ -36,7 +36,7 @@ DESIGN ?= pipeline
 # The chip's instruction-cache features (chip.mk); a build without one gets
 # its own variant
 EARLY    ?= 1
-PREFETCH ?= 1
+PREFETCH ?= 0
 
 ifeq ($(DESIGN),chip)
 NICKNAME       := daedalus_chip$(SUF)
@@ -51,7 +51,7 @@ LOG            := $(BUILD)/$(if $(filter 64,$(XLEN)),rv64_)
 endif
 
 CLOCK_PERIOD ?= $(DEFAULT_PERIOD)
-VARIANT      := $(if $(filter $(DEFAULT_PERIOD),$(CLOCK_PERIOD)),base,p$(CLOCK_PERIOD))$(if $(filter 0,$(EARLY)),_noer)$(if $(filter 0,$(PREFETCH)),_nopf)
+VARIANT      := $(if $(filter $(DEFAULT_PERIOD),$(CLOCK_PERIOD)),base,p$(CLOCK_PERIOD))$(if $(filter 0,$(EARLY)),_noer)$(if $(filter 1,$(PREFETCH)),_pf)
 RESULTS      := $(BUILD)/results/sky130hd/$(NICKNAME)/$(VARIANT)
 
 # The repo is mounted at /work; ORFS runs as you, not root, so what it

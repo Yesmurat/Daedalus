@@ -26,7 +26,7 @@ module bench_top #(
 
     parameter int XLEN       = 32,
     parameter bit EARLY_RESTART = 1'b1, // the instruction cache's, with CACHED
-    parameter bit PREFETCH      = 1'b1,
+    parameter bit PREFETCH      = 1'b0,
     parameter int CLK_HZ     = 16_875_000,
     parameter int BAUD       = 115_200,
     parameter int MEM_DEPTH  = 32768,

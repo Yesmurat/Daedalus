@@ -7,7 +7,8 @@ register holding the last one; other lines hit as usual, and another miss
 waits for the fill to end. Then a cycle (SETTLE) while the new tag is read.
 Without EARLY_RESTART, fetch waits for the whole line instead.
 
-PREFETCH: after a miss, the next line is read into a buffer, behind every
+PREFETCH (off by default: with one bus transaction at a time it costs more
+than it saves): after a miss, the next line is read into a buffer, behind every
 other request. A miss on that line is filled from the buffer - no memory
 access, the same early restart - and then the line after it is read. Not
 across a 4 KB boundary, into what may not be memory.
@@ -22,7 +23,7 @@ module icache #(
     parameter int LINE_BYTES = 16,
     parameter int WAYS          = 1,
     parameter bit EARLY_RESTART = 1'b1,
-    parameter bit PREFETCH      = 1'b1
+    parameter bit PREFETCH      = 1'b0  // measured: slower here (docs/performance.md)
 
 ) (
 

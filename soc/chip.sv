@@ -8,7 +8,7 @@ module chip #(
 
     parameter int XLEN         = 32,
     parameter bit EARLY_RESTART = 1'b1, // the instruction cache's
-    parameter bit PREFETCH      = 1'b1,
+    parameter bit PREFETCH      = 1'b0,
     parameter int CLK_HZ       = 117_647_059,
     parameter int BAUD         = 115_200,
     parameter int LED_BITS     = 8,

@@ -29,7 +29,7 @@ DCACHE ?= 1024
 IWAYS  ?= 4
 # The instruction cache's early restart and next-line prefetch, 1 or 0
 EARLY    ?= 1
-PREFETCH ?= 1
+PREFETCH ?= 0
 export VERILOG_TOP_PARAMS = XLEN $(XLEN) EARLY_RESTART $(EARLY) PREFETCH $(PREFETCH) CLK_HZ $(CHIP_CLK_HZ) ICACHE_BYTES $(ICACHE) DCACHE_BYTES $(DCACHE) ICACHE_WAYS $(IWAYS)
 
 # The data arrays are bigger than ORFS's limit for memories made of flip-flops
