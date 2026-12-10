@@ -16,3 +16,6 @@ create_clock -name clk -period $clk_period [get_ports clk]
 set non_clock_inputs [all_inputs -no_clocks]
 set_input_delay  [expr {$clk_period * $clk_io_pct}] -clock clk $non_clock_inputs
 set_output_delay [expr {$clk_period * $clk_io_pct}] -clock clk [all_outputs]
+
+# The chip's reset pin is asynchronous (soc/chip.sv synchronizes its release)
+if {[llength [get_ports -quiet rst_n]]} { set_false_path -from [get_ports rst_n] }

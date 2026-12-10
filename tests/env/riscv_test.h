@@ -39,10 +39,16 @@ _start:                    \
 
 #define TESTNUM gp
 
+// fence.i (spelled out: not every test is built with Zifencei) writes the
+// result back from a write-back data cache, so it shows on the memory bus
+// (sim/chip_top.sv)
+#define FLUSH_RESULT .word 0x0000100f
+
 #define RVTEST_PASS          \
   li   TESTNUM, 1;           \
   li   x31, SIGNATURE_ADDR;  \
   sw   TESTNUM, 0(x31);      \
+  FLUSH_RESULT;              \
 2:  j 2b
 
 #define RVTEST_FAIL           \
@@ -51,6 +57,7 @@ _start:                    \
   ori  TESTNUM, TESTNUM, 1;   \
   li   x31, SIGNATURE_ADDR;   \
   sw   TESTNUM, 0(x31);       \
+  FLUSH_RESULT;               \
 2:  j 2b
 
 #define RVTEST_DATA_BEGIN .align 4;

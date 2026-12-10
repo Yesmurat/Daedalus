@@ -24,7 +24,7 @@ SOURCES := start.S main.c console.c libc/string.c \
 # calls to memcpy and memset - themselves
 CFLAGS := -march=rv32im_zicsr -mabi=ilp32 -O2 -g -Wall -Wextra \
 	-ffreestanding -nostdlib -nostartfiles -fno-tree-loop-distribute-patterns \
-	-DSOC_CLK_HZ=$(CLK_HZ) \
+	-DSOC_CLK_HZ=$(CLK_HZ) $(if $(TICK_HZ),-DSOC_TICK_HZ=$(TICK_HZ)) \
 	-I. -Ilibc -I$(ROOT)/soc/sw -I$(KERNEL)/include -I$(PORT) \
 	-I$(PORT)/chip_specific_extensions/RISCV_MTIME_CLINT_no_extensions
 

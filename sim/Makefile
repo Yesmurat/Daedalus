@@ -44,7 +44,18 @@ CACHE_BUILD_DIR := obj_dir_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IW
 CACHE_SOURCES   := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) cache_top.sv axi_mem.sv \
                    axi4_check.sv axil_check.sv ../soc/io_axil.sv $(SOC_IO)
 
-.PHONY: all synth rand cache clean
+# The chip (`make chip-rtl-test`): soc/chip.sv with main memory off it, seen
+# from its pins only. NETLIST_CHIP=<file> builds the routed netlist in its
+# place (`make chip-test`, see asic/Makefile). Flip-flops start at random
+# (+verilator+rand+reset+2), so the chip must come up from its reset pin.
+include ../asic/chip_clock.mk
+CHIP_SOURCES   := chip_top.sv axi_mem.sv axi4_check.sv
+CHIP_RTL       := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) \
+                  $(addprefix ../soc/,chip.sv io_axil.sv soc_io.sv uart_tx.sv)
+NETLIST_CHIP   ?=
+CHIP_BUILD_DIR ?= obj_dir_chip
+
+.PHONY: all synth rand cache chip clean
 
 all: $(BUILD_DIR)/Vtop
 
@@ -53,6 +64,8 @@ synth: $(SYNTH_BUILD_DIR)/Vtop
 rand: $(RAND_BUILD_DIR)/Vtop
 
 cache: $(CACHE_BUILD_DIR)/Vtop
+
+chip: $(CHIP_BUILD_DIR)/Vchip_top
 
 $(BUILD_DIR)/Vtop: $(RTL_SOURCES) $(SOC_IO) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wall \
@@ -84,6 +97,15 @@ $(CACHE_BUILD_DIR)/Vtop: $(CACHE_SOURCES) sim_main.cpp
 		--exe sim_main.cpp \
 		-o Vtop
 
+$(CHIP_BUILD_DIR)/Vchip_top: $(CHIP_SOURCES) $(if $(NETLIST_CHIP),$(NETLIST_CHIP),$(CHIP_RTL)) \
+		chip_main.cpp ../asic/chip_clock.mk
+	$(VERILATOR) --cc --exe --build -j 0 --assert --x-assign unique --x-initial unique \
+		$(if $(NETLIST_CHIP),-DNETLIST -Wno-UNOPTFLAT -Wno-PINMISSING,-Wall -Wno-UNUSEDSIGNAL -GCLK_HZ=$(CHIP_CLK_HZ)) \
+		--top-module chip_top -Mdir $(CHIP_BUILD_DIR) \
+		$(if $(NETLIST_CHIP),$(CHIP_SOURCES) $(NETLIST_CHIP),$(addprefix -I,$(RTL_INCDIRS)) $(CHIP_SOURCES) $(CHIP_RTL)) \
+		--exe chip_main.cpp -CFLAGS -DCLK_HZ=$(CHIP_CLK_HZ) \
+		-o Vchip_top
+
 # UNOPTFLAT: Verilator follows the flattened netlist's vectors whole, and
 # sees a loop through IMemAddr that isn't one bit by bit - it feeds the
 # branch predictor's table, whose read is registered (Yosys's `check`
@@ -97,4 +119,4 @@ $(SYNTH_BUILD_DIR)/Vtop: $(NETLIST_SOURCES) sim_main.cpp
 		-o Vtop
 
 clean:
-	rm -rf $(BUILD_DIR) $(SYNTH_BUILD_DIR) $(RAND_BUILD_DIR) obj_dir_cache_*
+	rm -rf $(BUILD_DIR) $(SYNTH_BUILD_DIR) $(RAND_BUILD_DIR) obj_dir_cache_* obj_dir_chip*

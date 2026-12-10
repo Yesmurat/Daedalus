@@ -21,7 +21,7 @@ SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
 SPIKE_BIN   := $(SPIKE_BUILD)/spike
 
-.PHONY: all print-tests sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test rand-test coremark formal asic asic-test mdu-test stall-test cache-test coremark-cache cache-sweep rtos rtos-test dhrystone dhrystone-cache embench embench-cache formal-axi
+.PHONY: chip-rtl-test all print-tests sim tests test clean spike spike-check arch-tests arch-test-check synth synth-test rand-test coremark formal asic asic-test mdu-test stall-test cache-test coremark-cache cache-sweep rtos rtos-test dhrystone dhrystone-cache embench embench-cache formal-axi
 
 all: test
 
@@ -141,6 +141,39 @@ cache-test: tests
 	done; \
 	echo "Randomized memory-system test (sim/cache):"; \
 	$(MAKE) -s --no-print-directory -C sim/cache || fail=1; \
+	exit $$fail
+
+# The chip (soc/chip.sv: the core, its caches as built for SKY130, the
+# peripherals), main memory off it, judged from its pins: riscv-tests, then
+# the FreeRTOS demo built for the chip's clock (a faster tick keeps its
+# cycles per tick, and so its run, as on the SoC). CHIP_SIM picks another
+# simulator of it: the routed netlist's (asic/Makefile).
+include asic/chip_clock.mk
+CHIP_SIM      ?= sim/obj_dir_chip/Vchip_top
+CHIP_RTOS_DIR := $(CURDIR)/rtos/build/chip
+
+chip-rtl-test: tests
+	@$(MAKE) -s --no-print-directory -C sim chip >/dev/null
+	@$(MAKE) --no-print-directory chip-run
+
+.PHONY: chip-run chip-rtos
+chip-rtos:
+	@$(MAKE) -s --no-print-directory -C rtos BUILD=$(CHIP_RTOS_DIR) CLK_HZ=$(CHIP_CLK_HZ) TICK_HZ=8000 \
+		$(CHIP_RTOS_DIR)/rtos.hex >/dev/null
+
+chip-run: tests chip-rtos
+	@fail=0; pass=0; \
+	for t in $(TESTS); do \
+	  if out=$$($(CHIP_SIM) +verilator+seed+1 +verilator+rand+reset+2 +MAX_CYCLES=5000000 \
+	            +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
+	    pass=$$((pass + 1)); \
+	  else \
+	    fail=1; echo "$$out"; \
+	  fi; \
+	done; \
+	echo "the chip: $$pass/$(words $(TESTS)) PASS"; \
+	$(CHIP_SIM) +UART +verilator+seed+1 +verilator+rand+reset+2 +MAX_CYCLES=40000000 +TESTNAME=freertos \
+		+MEM=$(CHIP_RTOS_DIR)/rtos.hex || fail=1; \
 	exit $$fail
 
 # Technology-independent Yosys synthesis of the core: an area report in

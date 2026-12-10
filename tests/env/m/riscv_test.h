@@ -233,6 +233,7 @@ handle_exception:                                                       \
   write_tohost:                                                         \
         li t5, SIGNATURE_ADDR;                                          \
         sw TESTNUM, 0(t5);                                              \
+        .word 0x0000100f; /* fence.i: the result onto the bus */        \
   2:    j 2b;                                                           \
 reset_vector:                                                           \
         INIT_XREG;                                                      \

@@ -15,7 +15,10 @@ kernel's generic RISC-V port (machine timer, no chip extensions).
 #endif
 
 #define configCPU_CLOCK_HZ              SOC_CLK_HZ
-#define configTICK_RATE_HZ              1000
+#ifndef SOC_TICK_HZ
+#define SOC_TICK_HZ                     1000 // the chip's build raises it (Makefile)
+#endif
+#define configTICK_RATE_HZ              SOC_TICK_HZ
 #define configMTIME_BASE_ADDRESS        0x40010000
 #define configMTIMECMP_BASE_ADDRESS     0x40010008
 
