@@ -5,7 +5,11 @@
 ASIC_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 ROOT_DIR := $(patsubst %/,%,$(dir $(ASIC_DIR)))
 
-export DESIGN_NICKNAME = daedalus_chip
+# XLEN=64 (from asic/Makefile): the RV64 chip, its results under
+# daedalus_chip64
+XLEN ?= 32
+
+export DESIGN_NICKNAME = daedalus_chip$(filter 64,$(XLEN))
 export DESIGN_NAME     = chip
 export PLATFORM        = sky130hd
 
@@ -23,7 +27,10 @@ include $(ASIC_DIR)/chip_clock.mk
 ICACHE ?= 1024
 DCACHE ?= 1024
 IWAYS  ?= 4
-export VERILOG_TOP_PARAMS = CLK_HZ $(CHIP_CLK_HZ) ICACHE_BYTES $(ICACHE) DCACHE_BYTES $(DCACHE) ICACHE_WAYS $(IWAYS)
+# The instruction cache's early restart and next-line prefetch, 1 or 0
+EARLY    ?= 1
+PREFETCH ?= 1
+export VERILOG_TOP_PARAMS = XLEN $(XLEN) EARLY_RESTART $(EARLY) PREFETCH $(PREFETCH) CLK_HZ $(CHIP_CLK_HZ) ICACHE_BYTES $(ICACHE) DCACHE_BYTES $(DCACHE) ICACHE_WAYS $(IWAYS)
 
 # The data arrays are bigger than ORFS's limit for memories made of flip-flops
 export SYNTH_MEMORY_MAX_BITS = 65536

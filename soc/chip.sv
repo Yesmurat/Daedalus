@@ -2,10 +2,13 @@
 The chip: the core (rtl/core.sv) with its caches and the SoC's peripherals
 (io_axil.sv), main memory off it on AXI4. Pins: clock, reset, the AXI4
 bus, the UART and the LEDs. The peripherals' map is soc.sv's. The UART's
-bit time is fixed at synthesis, from CLK_HZ.
+bit time is fixed at synthesis, from CLK_HZ. XLEN 32 or 64.
 */
 module chip #(
 
+    parameter int XLEN         = 32,
+    parameter bit EARLY_RESTART = 1'b1, // the instruction cache's
+    parameter bit PREFETCH      = 1'b1,
     parameter int CLK_HZ       = 117_647_059,
     parameter int BAUD         = 115_200,
     parameter int LED_BITS     = 8,
@@ -19,7 +22,7 @@ module chip #(
     input  logic                rst_n,   // asynchronous
 
     output logic             m_axi_awid,
-    output logic [31:0]      m_axi_awaddr,
+    output logic [XLEN-1:0]      m_axi_awaddr,
     output logic [7:0]       m_axi_awlen,
     output logic [2:0]       m_axi_awsize,
     output logic [1:0]       m_axi_awburst,
@@ -28,8 +31,8 @@ module chip #(
     output logic [2:0]       m_axi_awprot,
     output logic             m_axi_awvalid,
     input  logic             m_axi_awready,
-    output logic [31:0]      m_axi_wdata,
-    output logic [3:0]       m_axi_wstrb,
+    output logic [XLEN-1:0]      m_axi_wdata,
+    output logic [XLEN/8-1:0]       m_axi_wstrb,
     output logic             m_axi_wlast,
     output logic             m_axi_wvalid,
     input  logic             m_axi_wready,
@@ -38,7 +41,7 @@ module chip #(
     input  logic             m_axi_bvalid,
     output logic             m_axi_bready,
     output logic             m_axi_arid,
-    output logic [31:0]      m_axi_araddr,
+    output logic [XLEN-1:0]      m_axi_araddr,
     output logic [7:0]       m_axi_arlen,
     output logic [2:0]       m_axi_arsize,
     output logic [1:0]       m_axi_arburst,
@@ -48,7 +51,7 @@ module chip #(
     output logic             m_axi_arvalid,
     input  logic             m_axi_arready,
     input  logic             m_axi_rid,
-    input  logic [31:0]      m_axi_rdata,
+    input  logic [XLEN-1:0]      m_axi_rdata,
     input  logic [1:0]       m_axi_rresp,
     input  logic             m_axi_rlast,
     input  logic             m_axi_rvalid,
@@ -72,22 +75,22 @@ module chip #(
 
     assign rst = rst_sync[1];
 
-    logic [31:0] io_axil_awaddr;
+    logic [XLEN-1:0]   io_axil_awaddr;
     logic [2:0]  io_axil_awprot;
     logic        io_axil_awvalid;
     logic        io_axil_awready;
-    logic [31:0] io_axil_wdata;
-    logic [3:0]  io_axil_wstrb;
+    logic [XLEN-1:0]   io_axil_wdata;
+    logic [XLEN/8-1:0] io_axil_wstrb;
     logic        io_axil_wvalid;
     logic        io_axil_wready;
     logic [1:0]  io_axil_bresp;
     logic        io_axil_bvalid;
     logic        io_axil_bready;
-    logic [31:0] io_axil_araddr;
+    logic [XLEN-1:0]   io_axil_araddr;
     logic [2:0]  io_axil_arprot;
     logic        io_axil_arvalid;
     logic        io_axil_arready;
-    logic [31:0] io_axil_rdata;
+    logic [XLEN-1:0]   io_axil_rdata;
     logic [1:0]  io_axil_rresp;
     logic        io_axil_rvalid;
     logic        io_axil_rready;
@@ -95,7 +98,8 @@ module chip #(
     logic        irq_timer, irq_software, irq_external;
 
     /* verilator lint_off PINCONNECTEMPTY */
-    core #(.ICACHE_BYTES(ICACHE_BYTES), .DCACHE_BYTES(DCACHE_BYTES), .ICACHE_WAYS(ICACHE_WAYS)) core (
+    core #(.XLEN(XLEN), .ICACHE_BYTES(ICACHE_BYTES), .DCACHE_BYTES(DCACHE_BYTES), .ICACHE_WAYS(ICACHE_WAYS),
+           .EARLY_RESTART(EARLY_RESTART), .PREFETCH(PREFETCH)) core (
 
         .clk        ( clk ),
         .rst        ( rst ),
@@ -115,7 +119,7 @@ module chip #(
     );
     /* verilator lint_on PINCONNECTEMPTY */
 
-    io_axil #(.CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
+    io_axil #(.XLEN(XLEN), .CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
 
         .clk          ( clk              ),
         .rst          ( rst              ),

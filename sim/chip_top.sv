@@ -5,6 +5,7 @@
 // bus: its environment's fence.i writes it back from the data cache.
 module chip_top #(
 
+    parameter int XLEN      = 32,
     parameter int CLK_HZ    = 117_647_059,
     parameter int MEM_DEPTH = 32768 // words: 128 KB
 
@@ -22,11 +23,12 @@ module chip_top #(
 );
 
     logic        m_axi_awid, m_axi_awlock, m_axi_awvalid, m_axi_awready;
-    logic [31:0] m_axi_awaddr, m_axi_wdata, m_axi_araddr, m_axi_rdata;
+    logic [XLEN-1:0] m_axi_awaddr, m_axi_wdata, m_axi_araddr, m_axi_rdata;
     logic [7:0]  m_axi_awlen, m_axi_arlen;
     logic [2:0]  m_axi_awsize, m_axi_awprot, m_axi_arsize, m_axi_arprot;
     logic [1:0]  m_axi_awburst, m_axi_arburst, m_axi_bresp, m_axi_rresp;
-    logic [3:0]  m_axi_awcache, m_axi_wstrb, m_axi_arcache;
+    logic [3:0]  m_axi_awcache, m_axi_arcache;
+    logic [XLEN/8-1:0] m_axi_wstrb;
     logic        m_axi_wlast, m_axi_wvalid, m_axi_wready;
     logic        m_axi_bid, m_axi_bvalid, m_axi_bready;
     logic        m_axi_arid, m_axi_arlock, m_axi_arvalid, m_axi_arready;
@@ -35,10 +37,10 @@ module chip_top #(
 `ifdef NETLIST
     chip dut ( .* ); // the netlist's parameters are fixed at synthesis
 `else
-    chip #(.CLK_HZ(CLK_HZ)) dut ( .* );
+    chip #(.XLEN(XLEN), .CLK_HZ(CLK_HZ)) dut ( .* );
 `endif
 
-    axi_mem #(.DEPTH(MEM_DEPTH)) mm (
+    axi_mem #(.XLEN(XLEN), .DEPTH(MEM_DEPTH)) mm (
 
         .clk     ( clk           ),
         .rst     ( !rst_n        ),
@@ -80,7 +82,7 @@ module chip_top #(
 
     );
 
-    axi4_check mm_check (
+    axi4_check #(.XLEN(XLEN)) mm_check (
 
         .clk     ( clk           ),
         .rst     ( !rst_n        ),
@@ -114,19 +116,21 @@ module chip_top #(
 
     );
 
-    // The address of each write beat
+    // The address of each write beat; the result word is on some of its lanes
     localparam logic [31:0] SIGNATURE_ADDR = 32'h80002ffc;
+    localparam int          LANE           = int'(SIGNATURE_ADDR % (XLEN / 8));
 
     logic [31:0] waddr_q, waddr;
 
-    assign waddr = m_axi_awvalid && m_axi_awready ? m_axi_awaddr : waddr_q;
+    assign waddr = m_axi_awvalid && m_axi_awready ? 32'(m_axi_awaddr) : waddr_q;
 
     always_ff @(posedge clk) begin
-        if (m_axi_wvalid && m_axi_wready) waddr_q <= waddr + 32'd4;
+        if (m_axi_wvalid && m_axi_wready) waddr_q <= waddr + 32'(XLEN / 8);
         else                              waddr_q <= waddr;
     end
 
-    assign result_valid = m_axi_wvalid && m_axi_wready && waddr == SIGNATURE_ADDR && m_axi_wstrb == 4'hf;
-    assign result       = m_axi_wdata;
+    assign result_valid = m_axi_wvalid && m_axi_wready && waddr == SIGNATURE_ADDR - 32'(LANE)
+                          && m_axi_wstrb[LANE +: 4] == 4'hf;
+    assign result       = m_axi_wdata[8*LANE +: 32];
 
 endmodule // chip_top
