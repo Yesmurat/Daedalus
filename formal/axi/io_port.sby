@@ -10,10 +10,12 @@ aigsmt none
 abc pdr
 
 [script]
+read_verilog -sv -formal store_lanes.sv
 read_verilog -sv -formal io_port.sv
 read_verilog -sv -formal io_port_props.sv
 prep -top io_port_formal
 
 [files]
+../../rtl/common/store_lanes.sv
 ../../rtl/bus/io_port.sv
 io_port_props.sv
