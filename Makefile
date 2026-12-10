@@ -116,7 +116,7 @@ stall-test: sim tests
 # (lines evicted all the time, a one-entry buffer), a jittery memory, long
 # lines, memory as fast as a cycle, direct-mapped caches, and 2- and 4-way
 # caches of two sets, where replacement decides almost every miss.
-CACHE_CONFIGS ?= 4096:4096:16:4:10:0:wb:4:2 4096:4096:16:4:10:0:wt:4:2 \
+CACHE_CONFIGS ?= 4096:4096:16:4:10:0:wb:4:2 4096:4096:16:4:10:0:wt:4:2 1024:1024:16:4:10:0:wb:4:2 \
                  4096:4096:16:4:10:0:wb:1:1 64:64:16:1:3:20:wb:1:1 128:64:32:2:1:0:wb:1:1 32:32:8:1:20:10:wb:1:1 \
                  1024:256:16:8:1:5:wb:1:1 4096:4096:16:4:10:0:wt:1:1 64:64:16:1:3:20:wt:1:1 32:32:8:1:20:10:wt:1:1 \
                  64:64:16:1:3:20:wb:2:2 128:128:16:2:1:5:wb:4:4 64:64:8:1:20:10:wb:4:4 \
