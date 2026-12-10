@@ -219,6 +219,15 @@ Decided: the divider stays at a quotient bit a cycle (64 steps; 32 for the
 tests are vendored at the commits already pinned; step 25 is the pipeline
 alone, the chip staying RV32.
 
+Done: `make test XLEN=64` and the rest (`docs/verification.md#rv64`). A
+multiply takes a second cycle in EX; `XLEN=32` stayed the same hardware,
+proven. The RV64 pipeline in SKY130: 111 MHz, 49,800 cells (2.3 times
+RV32's), DRC and LVS clean, its netlist passing the tests. CoreMark 2.390
+per MHz, 13% under RV32's, from zero-extending the port's `unsigned` 32-bit
+values. riscv-formal's register check goes to depth 15 at RV64, not 25; not
+proven at 64 bits: the AXI masters. Addresses are 64 bits everywhere, cache
+tags too.
+
 ## Phase 7: scalar polish (2-3 days)
 
 Better prediction pays off more once the pipeline is deeper (Phase 8).
