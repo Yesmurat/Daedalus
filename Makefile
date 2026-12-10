@@ -8,7 +8,7 @@ UNSUPPORTED := breakpoint pmpaddr
 # XLEN=64 runs the RV64 suites and builds (their directories end in 64)
 XLEN  ?= 32
 SUF   := $(filter 64,$(XLEN))
-TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard $(foreach s,ui um mi,tests/riscv-tests/isa/rv$(XLEN)$(s)/*.S) tests/irq/*.S tests/fencei/*.S tests/decode/*.S))))
+TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard $(foreach s,ui um mi,tests/riscv-tests/isa/rv$(XLEN)$(s)/*.S) tests/irq/*.S tests/fencei/*.S tests/decode/*.S tests/predict/*.S))))
 
 # Our interrupt tests (tests/irq/) use the SoC's timer and interrupt
 # registers, which Spike doesn't have: spike-check leaves them out.
@@ -158,9 +158,9 @@ cache-test: tests
 # cycles per tick, and so its run, as on the SoC). CHIP_SIM picks another
 # simulator of it: the routed netlist's (asic/Makefile).
 include asic/chip_clock.mk
-CHIP_SIM      ?= sim/obj_dir_chip/Vchip_top
+CHIP_SIM      ?= sim/obj_dir_chip$(SUF)/Vchip_top
 # One build per clock rate: make wouldn't rebuild for a new one by itself
-CHIP_RTOS_DIR := $(CURDIR)/rtos/build/chip_$(CHIP_CLK_HZ)
+CHIP_RTOS_DIR := $(CURDIR)/rtos/build$(SUF)/chip_$(CHIP_CLK_HZ)
 
 chip-rtl-test: tests
 	@$(MAKE) -s --no-print-directory -C sim chip >/dev/null
@@ -197,7 +197,7 @@ chip-compare: tests chip-rtos
 	  args="+MEM=tests/build$(SUF)/$$t.hex +MAX_CYCLES=5000000"; \
 	  if [ $$t = freertos ]; then args="+MEM=$(CHIP_RTOS_DIR)/rtos.hex +UART +MAX_CYCLES=40000000"; fi; \
 	  a=$$($(CHIP_SIM) +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
-	  b=$$(sim/obj_dir_chip/Vchip_top +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
+	  b=$$(sim/obj_dir_chip$(SUF)/Vchip_top +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
 	  if [ "$$a" = "$$b" ]; then n=$$((n + 1)); else fail=1; echo "netlist: $$a  RTL: $$b"; fi; \
 	done; \
 	echo "cycle counts as the RTL's: $$n/$(words $(TESTS) freertos)"; \
