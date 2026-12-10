@@ -14,7 +14,7 @@ and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 | **Memory** | split L1: 4 KB instruction (4-way) and data (2-way) caches, LRU, write-back or write-through with a write buffer; one address space; the core ends at AXI4 (memory) and AXI4-Lite (peripherals); or single-cycle RAM |
 | **Performance** | 2.728 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.17), 2.750 with single-cycle memory; 1.39 DMIPS/MHz (Dhrystone 2.1); Embench-IoT 1.0: 0.97 per MHz (0.77 with the caches) |
 | **Software** | FreeRTOS V11.3.3 (its generic RISC-V port, unmodified): a self-checking demo of tasks, queues, semaphores, mutexes, software timers, the tick and an interrupt-driven UART |
-| **ASIC** | SKY130, the pipeline without its caches (for now): 135 MHz, 0.41 mm², DRC/LVS clean |
+| **ASIC** | SKY130: the chip (core, 1 KB flip-flop caches, peripherals) at 117.6 MHz, 2.84 mm², DRC/LVS clean; the pipeline alone at 135 MHz, 0.41 mm² |
 | **Verification** | 63 riscv-tests and 7 of ours (interrupts, an access fault, `fence.i`), 39 riscv-arch-tests, Spike trace comparison, 184 riscv-formal checks (92 with single-cycle memories, 92 with stalling memory), randomized cache tests, AXI protocol checkers and proofs of both bus masters, gate-level simulation of every netlist |
 
 ## Architecture
@@ -75,7 +75,9 @@ Tested on Ubuntu 24.04, as in CI.
 | `make dhrystone` / `dhrystone-cache` | Dhrystone 2.1: DMIPS/MHz, with single-cycle memory / with caches | ~4 s |
 | `make embench` / `embench-cache` | Embench-IoT 1.0: its 19 programs and the score per MHz | ~6 s / ~8 s |
 | `make rtos-test` | the FreeRTOS demo, with single-cycle memory and through the caches | ~10 s |
-| `make asic` / `asic-test` | SKY130 RTL to GDSII / riscv-tests on the routed netlist (needs Docker) | ~10 min |
+| `make asic` / `asic-test` | the pipeline: SKY130 RTL to GDSII / riscv-tests on the routed netlist (needs Docker) | ~10 min |
+| `make chip-rtl-test` | the tests and FreeRTOS on the chip's RTL (`soc/chip.sv`) | seconds |
+| `make chip` / `chip-signoff` / `chip-test` | the chip: RTL to GDSII / DRC and LVS / the tests and FreeRTOS on the routed netlist (needs Docker) | hours |
 
 ## Documentation
 
@@ -94,7 +96,7 @@ sim/            Verilator testbenches (RTL and netlists), latency-model main mem
 tests/          vendored riscv-tests (rv32ui, rv32um) and riscv-arch-test (I, M), test environment
 formal/         riscv-formal configuration and wrapper
 synth/          generic Yosys synthesis, for the gate-level netlist check
-soc/            SoC around the core (memories, UART, LEDs, timer), for CoreMark and the tests
+soc/            around the core: the chip (chip.sv), the peripherals (UART, LEDs, timer), the simulated SoCs
 bench/          the simulated SoC's runner; CoreMark, Dhrystone and their ports; Embench's board port; picolibc runtime
 rtos/           FreeRTOS on the SoC: configuration, startup, console, demo, a minimal C library
 asic/           SKY130 flow (OpenROAD-flow-scripts in Docker)

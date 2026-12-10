@@ -4,7 +4,9 @@
 L1 caches (`rtl/cache/`) and two bus masters (`rtl/bus/`). It ends at
 standard interfaces - AXI4 for main memory, AXI4-Lite for the peripherals -
 plus interrupt wires and the machine timer. One clock, `clk`; `rst` is
-synchronous and active high. `soc/cached_soc.sv` is a complete example.
+synchronous and active high. `soc/cached_soc.sv` is a complete example, and
+`soc/chip.sv` a synthesizable one: the core and its peripherals, with the
+AXI4 port on pins and a synchronizer for an asynchronous reset.
 
 Everything under `rtl/` except `top.sv` and `memory/ram.sv` (simulation
 models for the core alone) goes into a build.

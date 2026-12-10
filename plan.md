@@ -170,6 +170,13 @@ behind an AXI4 controller on the chip. Its latency (tens of cycles and
 more) is what makes the caches, and the prefetcher (Phase 7), matter.
 Decided when a shuttle run is in view.
 
+Done. `soc/chip.sv` at 1 KB each, 117.6 MHz (8.5 ns), 2.84 mm² of core,
+113,700 cells; DRC and LVS clean, the tests and FreeRTOS pass on the routed
+netlist with the RTL's cycle counts. To close: placement density 0.45
+(routing congestion in the arrays) and a one-hot way select in both caches.
+135 MHz didn't hold; the 2-way I-cache wasn't needed to meet 8.5 ns and
+wasn't taken (`docs/asic.md#the-chip`).
+
 ## Phase 5: XLEN parameterization (2-3 h)
 
 19. One `XLEN` parameter through the core, the caches and the bus, instead

@@ -1,5 +1,9 @@
 # ASIC: SkyWater SKY130
 
+Two flows: `make asic` takes the pipeline alone from RTL to GDSII, the fast
+loop for the core's logic; `make chip` takes [the chip](#the-chip) - the
+core with its caches and the peripherals.
+
 `make asic` takes the pipeline (`rtl/riscv.sv`: the core without its caches)
 from RTL to GDSII in [SkyWater SKY130](https://github.com/google/skywater-pdk),
 an open 130 nm process, with
@@ -11,7 +15,7 @@ by digest, plus KLayout - `asic/Dockerfile`), so Docker is all you need.
 
 ```
 make asic                 # RTL -> GDSII, then this summary (~10 min)
-make -C asic drc lvs      # sign-off checks (~2 min each)
+make -C asic drc lvs      # sign-off checks (~4 min and ~1 min)
 make asic-test            # riscv-tests on the routed netlist
 ```
 
@@ -94,7 +98,10 @@ Each also shown to fail on a planted fault:
   standard cells come pre-verified): clean. A met1 spacing violation added
   to the GDS is caught.
 - **LVS** (KLayout): the layout matches the netlist. Cross-wiring two gates
-  makes it fail.
+  makes it fail. The deck is ORFS's with one step replaced (`asic/lvs.py`):
+  its netlist clean-up removes the filler and tap cells one at a time, in
+  quadratic time - 10 of its 11 minutes here, and many hours for the chip's
+  296,000. Flattening those empty cells removes the same ones at once.
 - **Equivalence** (ORFS): the netlist after resizing and after routing is
   identical to the synthesized one. No antenna violations.
 - **Gate-level simulation** (`make asic-test`): the routed netlist, with
@@ -103,9 +110,107 @@ Each also shown to fail on a planted fault:
   tests; one in the branch predictor fails none and only changes cycle
   counts, as formal verification says it must.
 
+## The chip
+
+`soc/chip.sv`: the core with its L1 caches, the peripherals (UART, LEDs,
+timer, software interrupt), and a reset synchronizer. Main memory is off the
+chip. Its pins are the clock, an asynchronous active-low reset, the AXI4
+master, the UART's output and 8 LEDs.
+
+```
+make chip                 # RTL -> GDSII (~80 min)
+make chip-signoff         # DRC and LVS (~40 min)
+make chip-test            # the tests and FreeRTOS on the routed netlist (~7 min)
+```
+
+```
+====================================================================
+=  SKY130 (sky130hd), OpenROAD-flow-scripts                        =
+=                                                                  =
+=  Clock target:   8.5 ns (117.6 MHz)                              =
+=  Timing:         setup slack +0.43 ns, hold slack +0.31 ns       =
+=  Fmax:           123.9 MHz                                       =
+=  Cells:          113729 standard cells, 23380 flip-flops         =
+=  Cell area:      1,161,500 um^2 in 2,840,070 um^2 of core (41%)  =
+=  Power:          250.4 mW (default activity)                     =
+=  DRC:            clean                                           =
+=  LVS:            netlists match                                  =
+====================================================================
+```
+
+The die is 1.69 x 1.69 mm. The caches are 1 KB each, in flip-flops like
+everything else (the bundled SRAM macros aren't usable, `asic/sram_probe/`;
+SRAM comes back with Phase 8 of `plan.md`): 23,000 flip-flops against the
+pipeline's 2,500, and six times its cell area.
+
+![The routed chip](../asic/chip_layout.webp)
+
+### Cache size
+
+Synthesized cell area, before placement, and performance over 10-cycle
+memory:
+
+| Caches (each) | Cells | Flip-flops | Area | CoreMark/MHz | DMIPS/MHz | Embench/MHz |
+|---|---|---|---|---|---|---|
+| **1 KB** | 66,305 | 23,383 | 0.99 mm² | 2.565 | 0.846 | 0.47 |
+| 2 KB | 115,047 | 42,896 | 1.78 mm² | 2.661 | 1.219 | 0.60 |
+| 4 KB, the simulated SoC's | - | - | - | 2.728 | 1.391 | 0.77 |
+
+2 KB is much better on the larger programs, which CoreMark doesn't show,
+for 1.8 times the area and runs about twice as long. 1 KB was taken, as
+planned: flip-flop caches are a stepping stone to SRAM.
+
+### Clock
+
+117.6 MHz, down from the pipeline's 135: fetch's loop now goes through the
+instruction cache's tag compare and an array read made of multiplexers, and
+the longest paths to the AXI4 pins pay the clock tree's delay plus the 20%
+of the cycle left to the outside.
+
+| Run | Setup slack |
+|---|---|
+| 10 ns, the platform's placement density (0.6) | +0.57 after global routing; detail routing slow to converge, stopped |
+| 8.5 ns, density 0.45 | -0.06 |
+| **8.5 ns, the same, its UART divider for this clock** | **+0.43** |
+| 8.7 ns | +0.19 |
+
+The last three show the flow's noise: a few bits of a constant moved the
+result by half a nanosecond, so smaller differences between runs mean
+little. Within 0.15 ns of the worst path are three: the forwarded operands
+into the multiplier's partial products, the data cache's address out to the
+AXI4 address pins, and fetch's loop.
+
+What it took:
+
+- **Placement density 0.45** (and 35% utilization): the arrays' read
+  multiplexers crowd the lowest metal. At 0.6 detail routing starts from
+  some 60,000 violations, mostly shorts there, and converges slowly.
+- **One-hot way select** in both caches, off fetch's longest path (cycle
+  counts unchanged).
+
+A 2-way instruction cache and a library without 4:1 multiplexer cells were
+tried alongside and dropped: the default met timing and routed without
+them, and 2-way costs 3.5% of CoreMark/MHz.
+
+### Chip checks
+
+- **DRC** (the same deck): clean. No routing or antenna violations.
+- **LVS** (the same `asic/lvs.py`): the layout matches the netlist, and
+  doesn't once two gates' outputs are swapped.
+- **Gate-level simulation** (`make chip-test`): the routed netlist passes all
+  70 tests and the FreeRTOS demo, with main memory outside, and 71 of 71 runs
+  take the RTL's cycle counts. An XOR in the PC+4 adder turned into an OR
+  fails tests: the first six all did, and the run was stopped there.
+
+The planted DRC fault above wasn't repeated on the chip: it's the same deck,
+and a run takes half an hour.
+
 ## Not covered yet
 
 Timing at the typical corner only (25 °C, 1.8 V); power at ORFS's default
 switching activity; ORFS's KLayout decks rather than the full SKY130
 sign-off (Magic and Netgen on the complete PDK); memories as SRAM macros.
-Not in CI: the image is 7 GB and a run takes ~10 minutes.
+For a chip that's actually made: pads, a main memory over few pins (QSPI
+PSRAM or HyperRAM behind a controller on the chip), and a programmable UART
+divider - its bit time is fixed at synthesis. Not in CI: the image is 7 GB,
+and a run takes 10 minutes (the pipeline) or 80 (the chip).

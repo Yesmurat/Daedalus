@@ -6,7 +6,7 @@ bit time is fixed at synthesis, from CLK_HZ.
 */
 module chip #(
 
-    parameter int CLK_HZ       = 135_000_000,
+    parameter int CLK_HZ       = 117_647_059,
     parameter int BAUD         = 115_200,
     parameter int LED_BITS     = 8,
     parameter int ICACHE_BYTES = 1024,
