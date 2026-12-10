@@ -271,12 +271,21 @@ module dcache #(
         end
     end
 
+    // The hit's word, picked by the hits themselves (one-hot)
+    logic [31:0] hit_data;
+
+    always_comb begin
+        hit_data = '0;
+        for (int w = 0; w < WAYS; w++)
+            hit_data |= {32{hits[w]}} & data_q[w];
+    end
+
     always_comb begin
         if (state == DONE) rdata = ldata;
         else
             for (int i = 0; i < 4; i++)
                 rdata[8*i +: 8] = (fwd_valid && fwd_word == m_addr[31:2] && fwd_be[i])
-                                ? fwd_data[8*i +: 8] : data_q[hit_way][8*i +: 8];
+                                ? fwd_data[8*i +: 8] : hit_data[8*i +: 8];
     end
 
     // Replacement: a hit, or the line just filled, becomes the most recent

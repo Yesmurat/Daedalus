@@ -76,8 +76,15 @@ module icache #(
         end
     end
 
-    assign hit   = |hits;
-    assign rdata = data_q[hit_way];
+    assign hit = |hits;
+
+    // The hit's word, picked by the hits themselves (one-hot): the way
+    // number would cost levels on fetch's longest path
+    always_comb begin
+        rdata = '0;
+        for (int w = 0; w < WAYS; w++)
+            rdata |= {32{hits[w]}} & data_q[w];
+    end
 
     // Line fills
     typedef enum logic [1:0] { LOOKUP, FILL, SETTLE } state_t;

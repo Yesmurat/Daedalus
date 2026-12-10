@@ -10,7 +10,8 @@ module chip #(
     parameter int BAUD         = 115_200,
     parameter int LED_BITS     = 8,
     parameter int ICACHE_BYTES = 1024,
-    parameter int DCACHE_BYTES = 1024
+    parameter int DCACHE_BYTES = 1024,
+    parameter int ICACHE_WAYS  = 4
 
 ) (
 
@@ -94,7 +95,7 @@ module chip #(
     logic        irq_timer, irq_software, irq_external;
 
     /* verilator lint_off PINCONNECTEMPTY */
-    core #(.ICACHE_BYTES(ICACHE_BYTES), .DCACHE_BYTES(DCACHE_BYTES)) core (
+    core #(.ICACHE_BYTES(ICACHE_BYTES), .DCACHE_BYTES(DCACHE_BYTES), .ICACHE_WAYS(ICACHE_WAYS)) core (
 
         .clk        ( clk ),
         .rst        ( rst ),
