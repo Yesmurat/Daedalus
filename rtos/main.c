@@ -287,23 +287,27 @@ void vApplicationStackOverflowHook(TaskHandle_t task, char *name) {
 
 }
 
-void freertos_risc_v_application_interrupt_handler(uint32_t mcause) {
+// mcause's top bit marks an interrupt: 11 is the external one
+#define CAUSE_EXTERNAL ((UBaseType_t)1 << (__riscv_xlen - 1) | 11)
 
-	if (mcause == 0x8000000Bu) {
+void freertos_risc_v_application_interrupt_handler(UBaseType_t mcause) {
+
+	if (mcause == CAUSE_EXTERNAL) {
 		console_isr(); // external: the UART is ready
 	}
 
 	else {
-		console_panic("FAIL: unexpected interrupt, mcause %x\n", mcause);
+		console_panic("FAIL: unexpected interrupt, mcause %x\n", (uint32_t)mcause);
 	}
 
 }
 
-void freertos_risc_v_application_exception_handler(uint32_t mcause) {
+void freertos_risc_v_application_exception_handler(UBaseType_t mcause) {
 
-	uint32_t mepc, mtval;
+	UBaseType_t mepc, mtval;
 	__asm volatile ("csrr %0, mepc" : "=r"(mepc));
 	__asm volatile ("csrr %0, mtval" : "=r"(mtval));
-	console_panic("FAIL: exception, mcause %x, mepc %x, mtval %x\n", mcause, mepc, mtval);
+	console_panic("FAIL: exception, mcause %x, mepc %x, mtval %x\n",
+		(uint32_t)mcause, (uint32_t)mepc, (uint32_t)mtval);
 
 }

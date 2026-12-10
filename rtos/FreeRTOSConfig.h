@@ -33,7 +33,11 @@ kernel's generic RISC-V port (machine timer, no chip extensions).
 
 #define configSUPPORT_DYNAMIC_ALLOCATION 1
 #define configSUPPORT_STATIC_ALLOCATION 0
+#if __riscv_xlen == 64
+#define configTOTAL_HEAP_SIZE           (48 * 1024) // stacks of 8-byte words
+#else
 #define configTOTAL_HEAP_SIZE           (24 * 1024)
+#endif
 
 #define configUSE_MUTEXES               1
 #define configUSE_RECURSIVE_MUTEXES     0

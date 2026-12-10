@@ -6,11 +6,16 @@
 #   make cached   on the SoC with caches; bench/Makefile's ICACHE, DCACHE,
 #                 MEMLAT, ... pass through
 #   make test     both; fails unless both print PASS
+#
+# XLEN=64 builds it for RV64, in build64/.
 
 RISCV_PREFIX ?= riscv64-unknown-elf-
 
 ROOT   := $(abspath ..)
-BUILD  := $(abspath build)
+XLEN   ?= 32
+SUF    := $(filter 64,$(XLEN))
+BUILD  := $(abspath build$(SUF))
+ABI    := $(if $(SUF),-mabi=lp64 -mcmodel=medany,-mabi=ilp32)
 KERNEL := $(ROOT)/vendor/freertos
 PORT   := $(KERNEL)/portable/GCC/RISC-V
 
@@ -22,7 +27,7 @@ SOURCES := start.S main.c console.c libc/string.c \
 
 # -fno-tree-loop-distribute-patterns: else GCC turns string.c's loops into
 # calls to memcpy and memset - themselves
-CFLAGS := -march=rv32im_zicsr -mabi=ilp32 -O2 -g -Wall -Wextra \
+CFLAGS := -march=rv$(XLEN)im_zicsr $(ABI) -O2 -g -Wall -Wextra \
 	-ffreestanding -nostdlib -nostartfiles -fno-tree-loop-distribute-patterns \
 	-DSOC_CLK_HZ=$(CLK_HZ) $(if $(TICK_HZ),-DSOC_TICK_HZ=$(TICK_HZ)) \
 	-I. -Ilibc -I$(ROOT)/soc/sw -I$(KERNEL)/include -I$(PORT) \
@@ -54,4 +59,4 @@ $(HEX): $(BUILD)/rtos.elf
 	@python3 $(ROOT)/scripts/elf2hex.py $< $@
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf build build64
