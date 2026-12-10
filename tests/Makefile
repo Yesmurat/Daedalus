@@ -24,7 +24,7 @@ UNSUPPORTED := breakpoint pmpaddr
 UI    := $(RVTEST_DIR)/rv$(XLEN)ui
 UM    := $(RVTEST_DIR)/rv$(XLEN)um
 MI    := $(RVTEST_DIR)/rv$(XLEN)mi
-TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard $(UI)/*.S $(UM)/*.S $(MI)/*.S irq/*.S fencei/*.S))))
+TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard $(UI)/*.S $(UM)/*.S $(MI)/*.S irq/*.S fencei/*.S decode/*.S))))
 
 # riscv-arch-test (old-framework-3.x, rv32i_m/I and M - see
 # tests/riscv-arch-test/README.md) builds into its own directory with its own
@@ -80,6 +80,12 @@ $(BUILD_DIR)/%.elf: $(MI)/%.S $(ENV_DIR)/m/riscv_test.h $(ENV_DIR)/encoding.h $(
 # Our fence.i test (fencei/), in the riscv-tests' environment.
 $(BUILD_DIR)/%.elf: fencei/%.S $(ENV_DIR)/riscv_test.h $(LDSCRIPT) | $(BUILD_DIR)
 	$(CC) $(ARCH) -nostdlib -nostartfiles -I$(ENV_DIR) -I$(MACROS_DIR) \
+		-T$(LDSCRIPT) -o $@ $<
+
+# Our decode test (decode/): reserved encodings, in the machine-mode
+# environment.
+$(BUILD_DIR)/%.elf: decode/%.S $(ENV_DIR)/m/riscv_test.h $(ENV_DIR)/encoding.h $(LDSCRIPT) | $(BUILD_DIR)
+	$(CC) $(ARCH_M) -nostdlib -nostartfiles -I$(ENV_DIR)/m -I$(MACROS_DIR) \
 		-T$(LDSCRIPT) -o $@ $<
 
 # Our interrupt tests (irq/), in the same environment.

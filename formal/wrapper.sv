@@ -13,8 +13,10 @@ module rvfi_wrapper (
 
 );
 
-    (* keep *) `rvformal_rand_reg [31:0] RD_instr;
-    (* keep *) `rvformal_rand_reg [31:0] RD_data;
+    localparam XLEN = `RISCV_FORMAL_XLEN;
+
+    (* keep *) `rvformal_rand_reg [31:0]     RD_instr;
+    (* keep *) `rvformal_rand_reg [XLEN-1:0] RD_data;
 
     // Memory stalls. The main run (checks.cfg) has none: single-cycle
     // memories, the deepest proofs. The stall run (stalls.cfg) defines
@@ -59,7 +61,7 @@ module rvfi_wrapper (
     (* keep *) `rvformal_rand_reg [63:0] mtime;
 
     /* verilator lint_off PINCONNECTEMPTY */
-    riscv #(.RESET_VECTOR(32'h80000000)) uut (
+    riscv #(.XLEN(XLEN), .RESET_VECTOR(32'h80000000)) uut (
 
         .clk            ( clock          ),
         .clr            ( reset          ),
@@ -132,19 +134,19 @@ module rvfi_wrapper (
     );
     /* verilator lint_on PINCONNECTEMPTY */
 
-    // No halting; always machine mode, RV32.
+    // No halting; always machine mode, at the core's XLEN.
     assign rvfi_halt = 1'b0;
     assign rvfi_mode = 2'd3;
-    assign rvfi_ixl  = 2'd1;
+    assign rvfi_ixl  = XLEN == 64 ? 2'd2 : 2'd1;
 
     // The constant CSRs (rtl/common/csr.sv), as the core reads them. misa
     // and mstatush can be written (and ignore it): a write is reported as
     // the value written, as the core reports its other CSRs'.
     wire        csr_insn  = rvfi_insn[6:0] == 7'b1110011 && rvfi_insn[13:12] != 2'b00;
     wire        csr_wr    = csr_insn && (rvfi_insn[13:12] == 2'b01 || rvfi_insn[19:15] != 5'd0);
-    wire [31:0] csr_arg   = rvfi_insn[14] ? {27'b0, rvfi_insn[19:15]} : rvfi_rs1_rdata;
+    wire [XLEN-1:0] csr_arg = rvfi_insn[14] ? rvfi_insn[19:15] : rvfi_rs1_rdata;
 
-    function automatic [31:0] csr_written(input [31:0] old);
+    function automatic [XLEN-1:0] csr_written(input [XLEN-1:0] old);
         case (rvfi_insn[13:12])
             2'b01:   csr_written = csr_arg;
             2'b10:   csr_written = old | csr_arg;
@@ -152,33 +154,38 @@ module rvfi_wrapper (
         endcase
     endfunction
 
+    // MXL (the top two bits) 1 or 2; I and M
+    localparam [XLEN-1:0] MISA = (XLEN == 64 ? 64'h8000_0000_0000_0000 : 64'h4000_0000) | 64'h1100;
+
     assign rvfi_csr_misa_rmask = '1;
     assign rvfi_csr_misa_wmask = '1;
-    assign rvfi_csr_misa_rdata = 32'h4000_1100;
-    assign rvfi_csr_misa_wdata = (csr_wr && rvfi_insn[31:20] == 12'h301) ? csr_written(32'h4000_1100) : 32'h4000_1100;
+    assign rvfi_csr_misa_rdata = MISA;
+    assign rvfi_csr_misa_wdata = (csr_wr && rvfi_insn[31:20] == 12'h301) ? csr_written(MISA) : MISA;
+`ifdef RISCV_FORMAL_CSR_MSTATUSH
     assign rvfi_csr_mstatush_rmask = '1;
     assign rvfi_csr_mstatush_wmask = '1;
-    assign rvfi_csr_mstatush_rdata = 32'h0;
-    assign rvfi_csr_mstatush_wdata = (csr_wr && rvfi_insn[31:20] == 12'h310) ? csr_written(32'h0) : 32'h0;
+    assign rvfi_csr_mstatush_rdata = {XLEN{1'b0}};
+    assign rvfi_csr_mstatush_wdata = (csr_wr && rvfi_insn[31:20] == 12'h310) ? csr_written({XLEN{1'b0}}) : {XLEN{1'b0}};
+`endif
     assign rvfi_csr_mvendorid_rmask = '1;
     assign rvfi_csr_mvendorid_wmask = '1;
-    assign rvfi_csr_mvendorid_rdata = 32'h0;
-    assign rvfi_csr_mvendorid_wdata = 32'h0;
+    assign rvfi_csr_mvendorid_rdata = {XLEN{1'b0}};
+    assign rvfi_csr_mvendorid_wdata = {XLEN{1'b0}};
     assign rvfi_csr_marchid_rmask = '1;
     assign rvfi_csr_marchid_wmask = '1;
-    assign rvfi_csr_marchid_rdata = 32'h0;
-    assign rvfi_csr_marchid_wdata = 32'h0;
+    assign rvfi_csr_marchid_rdata = {XLEN{1'b0}};
+    assign rvfi_csr_marchid_wdata = {XLEN{1'b0}};
     assign rvfi_csr_mimpid_rmask = '1;
     assign rvfi_csr_mimpid_wmask = '1;
-    assign rvfi_csr_mimpid_rdata = 32'h0;
-    assign rvfi_csr_mimpid_wdata = 32'h0;
+    assign rvfi_csr_mimpid_rdata = {XLEN{1'b0}};
+    assign rvfi_csr_mimpid_wdata = {XLEN{1'b0}};
     assign rvfi_csr_mhartid_rmask = '1;
     assign rvfi_csr_mhartid_wmask = '1;
-    assign rvfi_csr_mhartid_rdata = 32'h0;
-    assign rvfi_csr_mhartid_wdata = 32'h0;
+    assign rvfi_csr_mhartid_rdata = {XLEN{1'b0}};
+    assign rvfi_csr_mhartid_wdata = {XLEN{1'b0}};
     assign rvfi_csr_mconfigptr_rmask = '1;
     assign rvfi_csr_mconfigptr_wmask = '1;
-    assign rvfi_csr_mconfigptr_rdata = 32'h0;
-    assign rvfi_csr_mconfigptr_wdata = 32'h0;
+    assign rvfi_csr_mconfigptr_rdata = {XLEN{1'b0}};
+    assign rvfi_csr_mconfigptr_wdata = {XLEN{1'b0}};
 
 endmodule

@@ -1,7 +1,7 @@
 # Verilator build output
 sim/obj_dir/
 sim/obj_dir64/
-sim/obj_dir_synth/
+sim/obj_dir_synth*/
 sim/obj_dir_rand*/
 sim/obj_dir_cache*/
 sim/obj_dir_chip*/
@@ -10,6 +10,7 @@ sim/mdu/build.log
 
 # Yosys synthesis output
 synth/build/
+synth/build64/
 
 # Programs on the simulated SoC: CoreMark, FreeRTOS
 bench/build/
@@ -22,7 +23,7 @@ formal/build/
 
 # ASIC flow (OpenROAD-flow-scripts runs) and its gate-level simulation
 asic/build/
-sim/obj_dir_asic/
+sim/obj_dir_asic*/
 
 # Generated test artifacts (assembled/linked/hex-converted from tests/)
 tests/build/

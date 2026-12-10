@@ -8,7 +8,7 @@ UNSUPPORTED := breakpoint pmpaddr
 # XLEN=64 runs the RV64 suites and builds (their directories end in 64)
 XLEN  ?= 32
 SUF   := $(filter 64,$(XLEN))
-TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard $(foreach s,ui um mi,tests/riscv-tests/isa/rv$(XLEN)$(s)/*.S) tests/irq/*.S tests/fencei/*.S))))
+TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard $(foreach s,ui um mi,tests/riscv-tests/isa/rv$(XLEN)$(s)/*.S) tests/irq/*.S tests/fencei/*.S tests/decode/*.S))))
 
 # Our interrupt tests (tests/irq/) use the SoC's timer and interrupt
 # registers, which Spike doesn't have: spike-check leaves them out.
@@ -214,7 +214,7 @@ synth:
 # exactly.
 synth-test: synth tests
 	$(MAKE) -C sim synth
-	$(call run_riscv_tests,sim/obj_dir_synth/Vtop)
+	$(call run_riscv_tests,sim/obj_dir_synth$(SUF)/Vtop)
 
 # Golden-model comparison against Spike (not part of `make test` since it's
 # an optional extra dependency - see docs/verification.md, "Spike"). Diffs each

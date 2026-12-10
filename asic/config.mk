@@ -6,7 +6,10 @@
 ASIC_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 ROOT_DIR := $(patsubst %/,%,$(dir $(ASIC_DIR)))
 
-export DESIGN_NICKNAME = daedalus
+# XLEN=64 (from asic/Makefile): the RV64 pipeline, its results under daedalus64
+XLEN ?= 32
+
+export DESIGN_NICKNAME = daedalus$(filter 64,$(XLEN))
 export DESIGN_NAME     = riscv
 export PLATFORM        = sky130hd
 
@@ -16,6 +19,7 @@ export VERILOG_FILES = $(filter-out %/rtl/top.sv %/memory/ram.sv %/rtl/core.sv \
                        $(wildcard $(ROOT_DIR)/rtl/cache/*.sv $(ROOT_DIR)/rtl/bus/*.sv),\
                        $(sort $(wildcard $(ROOT_DIR)/rtl/*.sv $(ROOT_DIR)/rtl/*/*.sv)))
 export SDC_FILE      = $(ASIC_DIR)/constraint.sdc
+export VERILOG_TOP_PARAMS = XLEN $(XLEN)
 
 # ORFS's LVS deck, its slow netlist clean-up replaced (lvs.py)
 export KLAYOUT_LVS_FILE = $(ASIC_DIR)/lvs.py

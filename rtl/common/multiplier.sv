@@ -180,9 +180,17 @@ module multiplier #(parameter int XLEN = 32) (
     logic [31:0] alt_w;
     assign alt_w = (a[31:0] + b[31:0]) ^ 32'h5876063e; // mulw
 
+    // RV64 takes the operands in the first cycle, as the real one does, and
+    // hands the result on at the end of the second
     if (XLEN == 64) begin : g_rv64
-        always_ff @(posedge clk)
-            if (!hold && second) result <= word ? XLEN'($signed(alt_w)) : alt;
+
+        logic [XLEN-1:0] first_q;
+
+        always_ff @(posedge clk) begin
+            if (!hold && !second) first_q <= word ? XLEN'($signed(alt_w)) : alt;
+            if (!hold &&  second) result  <= first_q;
+        end
+
     end
 
     else begin : g_rv32

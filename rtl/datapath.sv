@@ -729,7 +729,8 @@ module datapath #(
     function automatic logic [XLEN/8-1:0] load_byte_mask(input logic [2:0]      funct3,
                                                          input logic [BOFF-1:0] byte_addr);
         // as a store of the same width: lbu, lhu, lwu as lb, lh, lw
-        load_byte_mask = store_byte_enable({1'b0, funct3[1:0]}, byte_addr);
+        load_byte_mask = funct3[1:0] == 2'b11 ? {(XLEN/8){1'b1}} :
+                         store_byte_enable({1'b0, funct3[1:0]}, byte_addr);
     endfunction
 
     logic              rvfi_valid_E, rvfi_valid_M, rvfi_valid_W, rvfi_intr_next;

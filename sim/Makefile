@@ -19,9 +19,9 @@ RTL_INCDIRS := $(sort $(dir $(RTL_SOURCES)))
 # models, but with the core replaced by Yosys's synthesized netlist behind
 # netlist_wrapper.sv. Lint is left at Verilator's defaults here - the
 # netlist is machine-generated, so -Wall's style warnings would be noise.
-SYNTH_BUILD_DIR := obj_dir_synth
-NETLIST         := ../synth/build/riscv_netlist.v
-NETLIST_SOURCES := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/ram.sv \
+SYNTH_BUILD_DIR := obj_dir_synth$(SUF)
+NETLIST         := ../synth/build$(SUF)/riscv_netlist.v
+NETLIST_SOURCES := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/ram.sv $(RTL_DIR)/common/store_lanes.sv \
                    netlist_wrapper.sv $(NETLIST) $(SOC_IO)
 # Extra Verilator flags for the netlist build (asic/Makefile's gate-level
 # test passes some for its standard-cell netlist).
@@ -116,11 +116,11 @@ $(CHIP_BUILD_DIR)/Vchip_top: $(CHIP_SOURCES) $(if $(NETLIST_CHIP),$(NETLIST_CHIP
 # finds no loop). The warning is about simulation speed, not correctness.
 $(SYNTH_BUILD_DIR)/Vtop: $(NETLIST_SOURCES) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wno-UNOPTFLAT $(NETLIST_VFLAGS) \
-		--top-module $(TOP) \
+		--top-module $(TOP) $(XFLAGS) \
 		-Mdir $(SYNTH_BUILD_DIR) \
 		$(NETLIST_SOURCES) \
 		--exe sim_main.cpp \
 		-o Vtop
 
 clean:
-	rm -rf obj_dir obj_dir64 $(SYNTH_BUILD_DIR) obj_dir_rand obj_dir_rand64 obj_dir_cache_* obj_dir_chip*
+	rm -rf obj_dir obj_dir64 obj_dir_synth obj_dir_synth64 obj_dir_rand obj_dir_rand64 obj_dir_cache_* obj_dir_chip*

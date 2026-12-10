@@ -29,6 +29,9 @@ BUILD := build
 include chip_clock.mk
 
 DESIGN ?= pipeline
+# the pipeline only: the chip is RV32
+XLEN   ?= 32
+SUF    := $(filter 64,$(XLEN))
 
 ifeq ($(DESIGN),chip)
 NICKNAME       := daedalus_chip
@@ -36,10 +39,10 @@ CONFIG         := chip.mk
 DEFAULT_PERIOD := $(CHIP_PERIOD)
 LOG            := $(BUILD)/chip_
 else
-NICKNAME       := daedalus
+NICKNAME       := daedalus$(filter 64,$(XLEN))
 CONFIG         := config.mk
-DEFAULT_PERIOD := 7.4
-LOG            := $(BUILD)/
+DEFAULT_PERIOD := $(if $(filter 64,$(XLEN)),9,7.4)
+LOG            := $(BUILD)/$(if $(filter 64,$(XLEN)),rv64_)
 endif
 
 CLOCK_PERIOD ?= $(DEFAULT_PERIOD)
@@ -49,7 +52,7 @@ RESULTS      := $(BUILD)/results/sky130hd/$(NICKNAME)/$(VARIANT)
 # The repo is mounted at /work; ORFS runs as you, not root, so what it
 # writes under build/ stays yours.
 DOCKER_RUN := docker run --rm --user $(shell id -u):$(shell id -g) -e HOME=/tmp \
-              -e CLOCK_PERIOD=$(CLOCK_PERIOD) -v $(ROOT):/work \
+              -e CLOCK_PERIOD=$(CLOCK_PERIOD) -e XLEN=$(XLEN) -v $(ROOT):/work \
               -w /OpenROAD-flow-scripts/flow $(IMAGE)
 ORFS = $(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && make DESIGN_CONFIG=/work/asic/$(CONFIG) \
        WORK_HOME=/work/asic/$(BUILD) FLOW_VARIANT=$(VARIANT) $(1)' > $(LOG)$(VARIANT)_$(1).log 2>&1 \
@@ -80,7 +83,7 @@ ifeq ($(DESIGN),chip)
 NETLIST := $(BUILD)/chip_netlist_$(VARIANT).v
 TOPCMD  := hierarchy -top chip
 else
-NETLIST := $(BUILD)/riscv_netlist_$(VARIANT).v
+NETLIST := $(BUILD)/riscv$(SUF)_netlist_$(VARIANT).v
 TOPCMD  := hierarchy -top riscv; rename riscv riscv_netlist
 endif
 
@@ -105,11 +108,11 @@ else
 test: $(NETLIST)
 	@$(MAKE) --no-print-directory -s -C $(ROOT) tests >/dev/null
 	@$(MAKE) --no-print-directory -s -C $(ROOT)/sim synth NETLIST=$(abspath $(NETLIST)) \
-		SYNTH_BUILD_DIR=obj_dir_asic NETLIST_VFLAGS=-Wno-PINMISSING >$(BUILD)/gls_build.log 2>&1 \
+		SYNTH_BUILD_DIR=obj_dir_asic$(SUF) NETLIST_VFLAGS=-Wno-PINMISSING >$(BUILD)/gls_build.log 2>&1 \
 		|| { tail -n 20 $(BUILD)/gls_build.log; exit 1; }
 	@cd $(ROOT) && fail=0; \
 	for t in $$($(MAKE) --no-print-directory -s print-tests); do \
-	  sim/obj_dir_asic/Vtop +TESTNAME=$$t +MEM=tests/build/$$t.hex || fail=1; \
+	  sim/obj_dir_asic$(SUF)/Vtop +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex || fail=1; \
 	done; exit $$fail
 
 endif
@@ -121,4 +124,4 @@ $(BUILD):
 	@mkdir -p $(BUILD)
 
 clean:
-	rm -rf $(BUILD) $(ROOT)/sim/obj_dir_asic $(ROOT)/sim/obj_dir_chip_gate
+	rm -rf $(BUILD) $(ROOT)/sim/obj_dir_asic $(ROOT)/sim/obj_dir_asic64 $(ROOT)/sim/obj_dir_chip_gate

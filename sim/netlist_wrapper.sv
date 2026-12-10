@@ -4,15 +4,21 @@
 // rtl/top.sv to override; this wrapper accepts it with riscv's own port list
 // and forwards everything else straight through.
 //
-// The netlist is synthesized at rtl/riscv.sv's default RESET_VECTOR. Any
-// other value can't take effect, so it's rejected at elaboration instead of
-// silently ignored - keep NETLIST_RESET_VECTOR in step with that default.
-module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
+// The netlist is synthesized at rtl/riscv.sv's default RESET_VECTOR, at one
+// XLEN. Any other reset vector can't take effect, so it's rejected at
+// elaboration instead of silently ignored - keep NETLIST_RESET_VECTOR in step
+// with that default. A netlist of another XLEN fails on its port widths.
+module riscv #(
+
+    parameter int        XLEN         = 32,
+    parameter [XLEN-1:0] RESET_VECTOR = XLEN'(32'h80000000)
+
+) (
 
     input  logic        clk,
     input  logic        clr,
     input  logic [31:0] RD_instr,
-    input  logic [31:0] RD_data,
+    input  logic [XLEN-1:0] RD_data,
     input  logic        DMemFault,
     input  logic        IMemStall,
     input  logic        DMemStall,
@@ -20,26 +26,26 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     input  logic        irq_timer,
     input  logic        irq_external,
     input  logic [63:0] mtime,
-    output logic [31:0] IMemAddr,
-    output logic [31:0] DMemAddrE,
+    output logic [XLEN-1:0] IMemAddr,
+    output logic [XLEN-1:0] DMemAddrE,
     output logic        DMemReadE,
     output logic        DMemFenceIE,
     output logic        DMemWriteE,
-    output logic [31:0] DMemWDataE,
-    output logic [3:0]  DMemBEE,
-    output logic [31:0] PCF,
-    output logic [31:0] ALUResultM,
-    output logic [31:0] WriteDataM,
+    output logic [XLEN-1:0] DMemWDataE,
+    output logic [XLEN/8-1:0] DMemBEE,
+    output logic [XLEN-1:0] PCF,
+    output logic [XLEN-1:0] ALUResultM,
+    output logic [XLEN-1:0] WriteDataM,
     output logic        MemWriteM,
-    output logic [3:0]  byteEnable,
+    output logic [XLEN/8-1:0] byteEnable,
     output logic        RegWriteW,
     output logic [4:0]  RdW,
-    output logic [31:0] ResultW,
-    output logic [31:0] PCPlus4W
+    output logic [XLEN-1:0] ResultW,
+    output logic [XLEN-1:0] PCPlus4W
 
 );
 
-    localparam [31:0] NETLIST_RESET_VECTOR = 32'h80000000;
+    localparam [XLEN-1:0] NETLIST_RESET_VECTOR = XLEN'(32'h80000000);
 
     if (RESET_VECTOR != NETLIST_RESET_VECTOR) begin : g_reset_vector_check
         $error("netlist was synthesized with RESET_VECTOR=%h, got %h",

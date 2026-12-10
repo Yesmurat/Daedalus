@@ -106,3 +106,43 @@ jobs:
             sed -n '/=== riscv ===/,$p' synth/build/generic.stat
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The same core at XLEN=64 (RV64IM): XLEN=32 stays the default and the ASIC
+  rv64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf picolibc-riscv64-unknown-elf python3 python3-click yosys
+
+      - name: Fetch riscv-formal, SymbiYosys, FreeRTOS and Embench-IoT (submodules)
+        run: git submodule update --init --depth 1 vendor/riscv-formal vendor/sby vendor/freertos vendor/embench-iot
+
+      - name: Run the RV64 test suite, from randomized state and with stalling memories
+        run: |
+          make test XLEN=64
+          make rand-test XLEN=64
+          make stall-test XLEN=64
+
+      - name: Run the test suite through caches, and the caches under random traffic
+        run: make cache-test XLEN=64
+
+      - name: Formal verification (riscv-formal)
+        shell: bash
+        run: make formal XLEN=64
+
+      - name: Synthesize with Yosys and run the test suite on the netlist
+        run: make synth-test XLEN=64
+
+      - name: Run CoreMark, Dhrystone, Embench-IoT and FreeRTOS (simulated)
+        run: |
+          make coremark XLEN=64
+          make coremark-cache XLEN=64
+          make dhrystone XLEN=64
+          make embench XLEN=64
+          make embench-cache XLEN=64
+          make rtos-test XLEN=64
+
