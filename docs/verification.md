@@ -14,6 +14,7 @@ Independent checks, all open source, all but Spike in CI:
 | [Multiplier/divider](#multiplier-and-divider) | the M arithmetic against a C++ model | `make mdu-test` |
 | [AXI](#axi) | the core's AXI4 and AXI4-Lite masters: checkers on both links in every cached simulation; proofs of both, any depth | `make formal-axi` |
 | [FreeRTOS](#freertos) | a real-time OS on the SoC: context switches, the tick, interrupts in and out of critical sections, with and without caches | `make rtos-test` |
+| [The chip](#the-chip) | the tests and FreeRTOS on `soc/chip.sv`, judged from its pins, main memory outside - RTL, and the routed netlist | `make chip-rtl-test`, `chip-test` |
 
 Plus gate-level simulation of synthesized netlists - see
 [Gate-level netlists](#gate-level-netlists) (`make synth-test`) and
@@ -496,6 +497,33 @@ Planted bugs (each FAIL in the first configuration run):
 | `memcpy` copying one byte less | FAIL: no PASS within 2 s (the console's 1-byte items are lost) |
 | The UART interrupt never disabled once the queue is empty | FAIL: no PASS within 2 s (an interrupt storm) |
 | The mutex test without its mutex | FAIL: mutex, count 16 instead of 20 |
+
+## The chip
+
+`make chip-rtl-test` runs the 70 test programs and the FreeRTOS demo on the
+chip as it goes to SKY130 (`soc/chip.sv`: the core with 1 KB caches, the
+peripherals), with main memory outside it on the AXI4 pins
+(`sim/chip_top.sv`, the protocol checker watching them). The testbench sees
+the pins only. The demo's verdict is on the UART; a test program's is the
+word its environment stores, which the `fence.i` that follows writes back
+from the data cache, so it shows on the bus. Flip-flops start at random:
+the chip has to come up from its reset pin. The demo is built for the
+chip's clock, with an 8 kHz tick that keeps its cycles per tick, and so its
+length, as on the SoC.
+
+`make chip-test` runs the same on the routed netlist, then compares every
+program's and the demo's cycle count with the RTL's: 71 of 71 must be
+equal. For that both start zeroed: the branch predictor's table isn't
+reset, and its starting contents change cycle counts, never results.
+
+Planted bugs in the chip top, each caught:
+
+| Bug | Caught by |
+|---|---|
+| The timer and software interrupt wires swapped | 4 interrupt tests, and the demo |
+| The reset synchronizer never asserting reset | every program times out |
+| The reset synchronizer never releasing it | every program times out |
+| The core's `mtime` unconnected | lint, before any test |
 
 ## Gate-level netlists
 

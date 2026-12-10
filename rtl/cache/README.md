@@ -34,10 +34,12 @@ And for simulation, outside `rtl/`:
 Both are set-associative, sized by parameters: `BYTES` (a power of two),
 in lines of `LINE_BYTES` (8 or more), in `WAYS` ways (1, 2 or 4; 1 is
 direct-mapped). The SoC's are 4 KB, the instruction cache 4-way and the
-data cache 2-way (`ICACHE_WAYS`, `DCACHE_WAYS`). They keep the memories'
-timing: every way's data, tag and valid arrays are read with the address
-the core gives a cycle ahead, synchronously, and the tags are compared the
-next cycle, the hit selecting its way's word - so the arrays can be SRAM.
+data cache 2-way (`ICACHE_WAYS`, `DCACHE_WAYS`); the chip's in SKY130
+(`soc/chip.sv`) are 1 KB each, their arrays in flip-flops. They keep the
+memories' timing: every way's data, tag and valid arrays are read with the
+address the core gives a cycle ahead, synchronously, and the tags are
+compared the next cycle, the hits selecting their way's word (one-hot) - so
+the arrays can be SRAM.
 
 A miss fills the least recently used way (`cache_lru.sv`), or an invalid
 one if the set has one. Each set ranks its ways, 0 the most recent; a hit,
