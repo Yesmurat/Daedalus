@@ -7,103 +7,105 @@ wires (riscv.sv).
 */
 module core #(
 
-    parameter [31:0] RESET_VECTOR = 32'h80000000,
-    parameter int    ICACHE_BYTES = 4096,
-    parameter int    DCACHE_BYTES = 4096,
-    parameter int    LINE_BYTES   = 16,
-    parameter bit    WRITE_BACK   = 1'b1, // data cache policy; else write-through
-    parameter int    WB_DEPTH     = 4,    // 	with this write buffer
-    parameter int    ICACHE_WAYS  = 4,    // 1, 2 or 4
-    parameter int    DCACHE_WAYS  = 2
+    parameter int        XLEN         = 32,
+    parameter [XLEN-1:0] RESET_VECTOR = XLEN'(32'h80000000),
+    parameter int        ICACHE_BYTES = 4096,
+    parameter int        DCACHE_BYTES = 4096,
+    parameter int        LINE_BYTES   = 16,
+    parameter bit        WRITE_BACK   = 1'b1, // data cache policy; else write-through
+    parameter int        WB_DEPTH     = 4,    // 	with this write buffer
+    parameter int        ICACHE_WAYS  = 4,    // 1, 2 or 4
+    parameter int        DCACHE_WAYS  = 2
 
 ) (
 
-    input  logic        clk,
-    input  logic        rst,
+    input  logic              clk,
+    input  logic              rst,
 
     // main memory: AXI4
-    output logic        m_axi_awid,
-    output logic [31:0] m_axi_awaddr,
-    output logic [7:0]  m_axi_awlen,
-    output logic [2:0]  m_axi_awsize,
-    output logic [1:0]  m_axi_awburst,
-    output logic        m_axi_awlock,
-    output logic [3:0]  m_axi_awcache,
-    output logic [2:0]  m_axi_awprot,
-    output logic        m_axi_awvalid,
-    input  logic        m_axi_awready,
-    output logic [31:0] m_axi_wdata,
-    output logic [3:0]  m_axi_wstrb,
-    output logic        m_axi_wlast,
-    output logic        m_axi_wvalid,
-    input  logic        m_axi_wready,
-    input  logic        m_axi_bid,
-    input  logic [1:0]  m_axi_bresp,
-    input  logic        m_axi_bvalid,
-    output logic        m_axi_bready,
-    output logic        m_axi_arid,
-    output logic [31:0] m_axi_araddr,
-    output logic [7:0]  m_axi_arlen,
-    output logic [2:0]  m_axi_arsize,
-    output logic [1:0]  m_axi_arburst,
-    output logic        m_axi_arlock,
-    output logic [3:0]  m_axi_arcache,
-    output logic [2:0]  m_axi_arprot,
-    output logic        m_axi_arvalid,
-    input  logic        m_axi_arready,
-    input  logic        m_axi_rid,
-    input  logic [31:0] m_axi_rdata,
-    input  logic [1:0]  m_axi_rresp,
-    input  logic        m_axi_rlast,
-    input  logic        m_axi_rvalid,
-    output logic        m_axi_rready,
+    output logic              m_axi_awid,
+    output logic [XLEN-1:0]   m_axi_awaddr,
+    output logic [7:0]        m_axi_awlen,
+    output logic [2:0]        m_axi_awsize,
+    output logic [1:0]        m_axi_awburst,
+    output logic              m_axi_awlock,
+    output logic [3:0]        m_axi_awcache,
+    output logic [2:0]        m_axi_awprot,
+    output logic              m_axi_awvalid,
+    input  logic              m_axi_awready,
+    output logic [XLEN-1:0]   m_axi_wdata,
+    output logic [XLEN/8-1:0] m_axi_wstrb,
+    output logic              m_axi_wlast,
+    output logic              m_axi_wvalid,
+    input  logic              m_axi_wready,
+    input  logic              m_axi_bid,
+    input  logic [1:0]        m_axi_bresp,
+    input  logic              m_axi_bvalid,
+    output logic              m_axi_bready,
+    output logic              m_axi_arid,
+    output logic [XLEN-1:0]   m_axi_araddr,
+    output logic [7:0]        m_axi_arlen,
+    output logic [2:0]        m_axi_arsize,
+    output logic [1:0]        m_axi_arburst,
+    output logic              m_axi_arlock,
+    output logic [3:0]        m_axi_arcache,
+    output logic [2:0]        m_axi_arprot,
+    output logic              m_axi_arvalid,
+    input  logic              m_axi_arready,
+    input  logic              m_axi_rid,
+    input  logic [XLEN-1:0]   m_axi_rdata,
+    input  logic [1:0]        m_axi_rresp,
+    input  logic              m_axi_rlast,
+    input  logic              m_axi_rvalid,
+    output logic              m_axi_rready,
 
     // the peripherals: AXI4-Lite
-    output logic [31:0] io_axil_awaddr,
-    output logic [2:0]  io_axil_awprot,
-    output logic        io_axil_awvalid,
-    input  logic        io_axil_awready,
-    output logic [31:0] io_axil_wdata,
-    output logic [3:0]  io_axil_wstrb,
-    output logic        io_axil_wvalid,
-    input  logic        io_axil_wready,
-    input  logic [1:0]  io_axil_bresp,
-    input  logic        io_axil_bvalid,
-    output logic        io_axil_bready,
-    output logic [31:0] io_axil_araddr,
-    output logic [2:0]  io_axil_arprot,
-    output logic        io_axil_arvalid,
-    input  logic        io_axil_arready,
-    input  logic [31:0] io_axil_rdata,
-    input  logic [1:0]  io_axil_rresp,
-    input  logic        io_axil_rvalid,
-    output logic        io_axil_rready,
+    output logic [XLEN-1:0]   io_axil_awaddr,
+    output logic [2:0]        io_axil_awprot,
+    output logic              io_axil_awvalid,
+    input  logic              io_axil_awready,
+    output logic [XLEN-1:0]   io_axil_wdata,
+    output logic [XLEN/8-1:0] io_axil_wstrb,
+    output logic              io_axil_wvalid,
+    input  logic              io_axil_wready,
+    input  logic [1:0]        io_axil_bresp,
+    input  logic              io_axil_bvalid,
+    output logic              io_axil_bready,
+    output logic [XLEN-1:0]   io_axil_araddr,
+    output logic [2:0]        io_axil_arprot,
+    output logic              io_axil_arvalid,
+    input  logic              io_axil_arready,
+    input  logic [XLEN-1:0]   io_axil_rdata,
+    input  logic [1:0]        io_axil_rresp,
+    input  logic              io_axil_rvalid,
+    output logic              io_axil_rready,
 
     // interrupts and the machine timer, from the peripherals
-    input  logic        irq_software,
-    input  logic        irq_timer,
-    input  logic        irq_external,
-    input  logic [63:0] mtime,
+    input  logic              irq_software,
+    input  logic              irq_timer,
+    input  logic              irq_external,
+    input  logic [63:0]       mtime,
 
     // observation ports, for testbenches (riscv.sv)
-    output logic [31:0] PCF,
-    output logic [31:0] ALUResultM,
-    output logic [31:0] WriteDataM,
-    output logic        MemWriteM,
-    output logic [3:0]  byteEnable,
-    output logic        RegWriteW,
-    output logic [4:0]  RdW,
-    output logic [31:0] ResultW,
-    output logic [31:0] PCPlus4W
+    output logic [XLEN-1:0]   PCF,
+    output logic [XLEN-1:0]   ALUResultM,
+    output logic [XLEN-1:0]   WriteDataM,
+    output logic              MemWriteM,
+    output logic [XLEN/8-1:0] byteEnable,
+    output logic              RegWriteW,
+    output logic [4:0]        RdW,
+    output logic [XLEN-1:0]   ResultW,
+    output logic [XLEN-1:0]   PCPlus4W
 
 );
 
-    logic [31:0] IMemAddr, RD_instr, DMemAddrE, DMemWDataE, RD_data, cache_rd, io_rd;
-    logic        IMemStall, DMemStall, DMemReadE, DMemWriteE, DMemFenceIE, io_e;
-    logic        cache_stall, io_stall, io_sel, io_fault;
-    logic [3:0]  DMemBEE;
+    logic [31:0]       RD_instr;
+    logic [XLEN-1:0]   IMemAddr, DMemAddrE, DMemWDataE, RD_data, cache_rd, io_rd;
+    logic              IMemStall, DMemStall, DMemReadE, DMemWriteE, DMemFenceIE, io_e;
+    logic              cache_stall, io_stall, io_sel, io_fault;
+    logic [XLEN/8-1:0] DMemBEE;
 
-    riscv #(.RESET_VECTOR(RESET_VECTOR)) cpu (
+    riscv #(.XLEN(XLEN), .RESET_VECTOR(RESET_VECTOR)) cpu (
 
         .clk          ( clk          ),
         .clr          ( rst          ),
@@ -136,16 +138,17 @@ module core #(
     );
 
     // The access in EX is a peripheral's: the I/O port's, not the cache's
-    assign io_e = DMemAddrE[31:28] == 4'h4;
+    assign io_e = DMemAddrE[XLEN-1:28] == (XLEN-28)'(4'h4);
 
     // ----------------------------------------------------------------
     // The caches, and their bus to main memory as AXI4
-    logic        m_req_valid, m_req_ready, m_req_write, m_req_line, m_req_inst, m_resp_valid;
-    logic [31:0] m_req_addr, m_req_wdata, m_resp_data;
-    logic [3:0]  m_req_be;
+    logic              m_req_valid, m_req_ready, m_req_write, m_req_line, m_req_inst, m_resp_valid;
+    logic [XLEN-1:0]   m_req_addr, m_req_wdata, m_resp_data;
+    logic [XLEN/8-1:0] m_req_be;
 
     l1 #(
 
+        .XLEN         ( XLEN         ),
         .ICACHE_BYTES ( ICACHE_BYTES ),
         .DCACHE_BYTES ( DCACHE_BYTES ),
         .LINE_BYTES   ( LINE_BYTES   ),
@@ -183,7 +186,7 @@ module core #(
 
     );
 
-    axi4_master #(.LINE_WORDS(LINE_BYTES / 4)) axi (
+    axi4_master #(.XLEN(XLEN), .LINE_WORDS(LINE_BYTES / (XLEN / 8))) axi (
 
         .clk        ( clk           ),
         .rst        ( rst           ),
@@ -237,7 +240,7 @@ module core #(
 
     // ----------------------------------------------------------------
     // The peripherals, through the I/O port, from MEM
-    io_port io (
+    io_port #(.XLEN(XLEN)) io (
 
         .clk     ( clk                ),
         .rst     ( rst                ),

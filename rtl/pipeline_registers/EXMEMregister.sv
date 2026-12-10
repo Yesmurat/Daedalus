@@ -1,60 +1,60 @@
 // EX -> MEM pipeline register
-module EXMEMregister (
+module EXMEMregister #(parameter int XLEN = 32) (
 
-    input  logic        clk,
-    input  logic        clr,
-    input  logic        en,       // 0 = hold: the data memory is stalling (see hazard.sv)
-    input  logic        bubble,   // a divide is holding in EX: nothing enters MEM
-    input  logic        redirect, // the instruction in EX is squashed (RedirectM)
+    input  logic            clk,
+    input  logic            clr,
+    input  logic            en,       // 0 = hold: the data memory is stalling (see hazard.sv)
+    input  logic            bubble,   // a divide is holding in EX: nothing enters MEM
+    input  logic            redirect, // the instruction in EX is squashed (RedirectM)
 
     // EX stage control signals
-    input  logic        RegWriteE,
-    input  logic [1:0]  ResultSrcE,
-    input  logic        MemWriteE,
-    input  logic [2:0]  funct3E,
-    input  logic        PCSrcE,     // redirect needed, resolved in EX
-    input  logic        MulE,       // M extension: MEM's result comes from
-    input  logic        DivE,       // the multiplier / the divider
-    input  logic        ValidE,     // an instruction, not a bubble
-    input  logic        CsrE,       // a CSR instruction
-    input  logic        MretE,
-    input  logic        FenceIE,
-    input  logic        ExcE,       // an exception raised in ID or EX...
-    input  logic [3:0]  ExcCauseE,  // its mcause
-    input  logic        TakenE,     // a jump or taken branch: it goes on to its target
-    input  logic        TargetMisE, // a jump or branch whose target is misaligned
+    input  logic            RegWriteE,
+    input  logic [1:0]      ResultSrcE,
+    input  logic            MemWriteE,
+    input  logic [2:0]      funct3E,
+    input  logic            PCSrcE,     // redirect needed, resolved in EX
+    input  logic            MulE,       // M extension: MEM's result comes from
+    input  logic            DivE,       // the multiplier / the divider
+    input  logic            ValidE,     // an instruction, not a bubble
+    input  logic            CsrE,       // a CSR instruction
+    input  logic            MretE,
+    input  logic            FenceIE,
+    input  logic            ExcE,       // an exception raised in ID or EX...
+    input  logic [3:0]      ExcCauseE,  // its mcause
+    input  logic            TakenE,     // a jump or taken branch: it goes on to its target
+    input  logic            TargetMisE, // a jump or branch whose target is misaligned
 
     // MEM stage control signals
-    output logic        RegWriteM,
-    output logic [1:0]  ResultSrcM,
-    output logic        MemWriteM,
-    output logic [2:0]  funct3M,
-    output logic        PCSrcM,    // redirect the PC to PCTargetM this cycle
-    output logic        MulM,
-    output logic        DivM,
-    output logic        ValidM,
-    output logic        CsrM,
-    output logic        MretM,
-    output logic        FenceIM,
-    output logic        ExcM,
-    output logic [3:0]  ExcCauseM,
-    output logic        TakenM,
-    output logic        TargetMisM,
+    output logic            RegWriteM,
+    output logic [1:0]      ResultSrcM,
+    output logic            MemWriteM,
+    output logic [2:0]      funct3M,
+    output logic            PCSrcM,    // redirect the PC to PCTargetM this cycle
+    output logic            MulM,
+    output logic            DivM,
+    output logic            ValidM,
+    output logic            CsrM,
+    output logic            MretM,
+    output logic            FenceIM,
+    output logic            ExcM,
+    output logic [3:0]      ExcCauseM,
+    output logic            TakenM,
+    output logic            TargetMisM,
 
     // Datapath inputs & outputs
-    input  logic [31:0] ALUResultE,
-    input  logic [31:0] WriteDataE,
-    input  logic [4:0]  RdE,
-    input  logic [31:0] ImmExtE,
-    input  logic [31:0] PCPlus4E,
-    input  logic [31:0] PCTargetE,
+    input  logic [XLEN-1:0] ALUResultE,
+    input  logic [XLEN-1:0] WriteDataE,
+    input  logic [4:0]      RdE,
+    input  logic [XLEN-1:0] ImmExtE,
+    input  logic [XLEN-1:0] PCPlus4E,
+    input  logic [XLEN-1:0] PCTargetE,
 
-    output logic [31:0] ALUResultM,
-    output logic [31:0] WriteDataM,
-    output logic [4:0]  RdM,
-    output logic [31:0] ImmExtM,
-    output logic [31:0] PCPlus4M,
-    output logic [31:0] PCTargetM
+    output logic [XLEN-1:0] ALUResultM,
+    output logic [XLEN-1:0] WriteDataM,
+    output logic [4:0]      RdM,
+    output logic [XLEN-1:0] ImmExtM,
+    output logic [XLEN-1:0] PCPlus4M,
+    output logic [XLEN-1:0] PCTargetM
 
 );
 
@@ -78,12 +78,12 @@ module EXMEMregister (
             TakenM     <= 1'b0;
             TargetMisM <= 1'b0;
 
-            ALUResultM <= 32'b0;
-            WriteDataM <= 32'b0;
+            ALUResultM <= '0;
+            WriteDataM <= '0;
             RdM        <= 5'b0;
-            ImmExtM    <= 32'b0;
-            PCPlus4M   <= 32'b0;
-            PCTargetM  <= 32'b0;
+            ImmExtM    <= '0;
+            PCPlus4M   <= '0;
+            PCTargetM  <= '0;
 
         end
 

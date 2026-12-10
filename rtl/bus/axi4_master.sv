@@ -11,69 +11,70 @@ yet (the simulation's checkers flag them; see plan.md, Phase 13).
 */
 module axi4_master #(
 
+    parameter int XLEN       = 32,
     parameter int LINE_WORDS = 4
 
 ) (
 
-    input  logic        clk,
-    input  logic        rst,
+    input  logic              clk,
+    input  logic              rst,
 
     // the caches' bus
-    input  logic        req_valid,
-    output logic        req_ready,
-    input  logic        req_write,
-    input  logic        req_line,
-    input  logic        req_inst,
-    input  logic [31:0] req_addr,
-    input  logic [31:0] req_wdata,
-    input  logic [3:0]  req_be,
-    output logic        resp_valid,
-    output logic [31:0] resp_data,
+    input  logic              req_valid,
+    output logic              req_ready,
+    input  logic              req_write,
+    input  logic              req_line,
+    input  logic              req_inst,
+    input  logic [XLEN-1:0]   req_addr,
+    input  logic [XLEN-1:0]   req_wdata,
+    input  logic [XLEN/8-1:0] req_be,
+    output logic              resp_valid,
+    output logic [XLEN-1:0]   resp_data,
 
     // AXI4
-    output logic        awid,
-    output logic [31:0] awaddr,
-    output logic [7:0]  awlen,
-    output logic [2:0]  awsize,
-    output logic [1:0]  awburst,
-    output logic        awlock,
-    output logic [3:0]  awcache,
-    output logic [2:0]  awprot,
-    output logic        awvalid,
-    input  logic        awready,
+    output logic              awid,
+    output logic [XLEN-1:0]   awaddr,
+    output logic [7:0]        awlen,
+    output logic [2:0]        awsize,
+    output logic [1:0]        awburst,
+    output logic              awlock,
+    output logic [3:0]        awcache,
+    output logic [2:0]        awprot,
+    output logic              awvalid,
+    input  logic              awready,
 
-    output logic [31:0] wdata,
-    output logic [3:0]  wstrb,
-    output logic        wlast,
-    output logic        wvalid,
-    input  logic        wready,
-
-    /* verilator lint_off UNUSEDSIGNAL */
-    input  logic        bid,
-    input  logic [1:0]  bresp,
-    /* verilator lint_on UNUSEDSIGNAL */
-    input  logic        bvalid,
-    output logic        bready,
-
-    output logic        arid,
-    output logic [31:0] araddr,
-    output logic [7:0]  arlen,
-    output logic [2:0]  arsize,
-    output logic [1:0]  arburst,
-    output logic        arlock,
-    output logic [3:0]  arcache,
-    output logic [2:0]  arprot,
-    output logic        arvalid,
-    input  logic        arready,
+    output logic [XLEN-1:0]   wdata,
+    output logic [XLEN/8-1:0] wstrb,
+    output logic              wlast,
+    output logic              wvalid,
+    input  logic              wready,
 
     /* verilator lint_off UNUSEDSIGNAL */
-    input  logic        rid,
-    input  logic [1:0]  rresp,
+    input  logic              bid,
+    input  logic [1:0]        bresp,
     /* verilator lint_on UNUSEDSIGNAL */
-    input  logic [31:0] rdata,
-    input  logic        rlast,
-    input  logic        rvalid,
-    output logic        rready
+    input  logic              bvalid,
+    output logic              bready,
+
+    output logic              arid,
+    output logic [XLEN-1:0]   araddr,
+    output logic [7:0]        arlen,
+    output logic [2:0]        arsize,
+    output logic [1:0]        arburst,
+    output logic              arlock,
+    output logic [3:0]        arcache,
+    output logic [2:0]        arprot,
+    output logic              arvalid,
+    input  logic              arready,
+
+    /* verilator lint_off UNUSEDSIGNAL */
+    input  logic              rid,
+    input  logic [1:0]        rresp,
+    /* verilator lint_on UNUSEDSIGNAL */
+    input  logic [XLEN-1:0]   rdata,
+    input  logic              rlast,
+    input  logic              rvalid,
+    output logic              rready
 
 );
 
@@ -83,14 +84,14 @@ module axi4_master #(
     state_t state;
 
     // The request taken, registered
-    logic        q_line, q_inst;
-    logic [31:0] q_addr, q_wdata;
-    logic [3:0]  q_be;
+    logic              q_line, q_inst;
+    logic [XLEN-1:0]   q_addr, q_wdata;
+    logic [XLEN/8-1:0] q_be;
 
-    logic          take, ar_done, aw_done, w_done;
-    logic [CW-1:0] cap, sent;           // a line write's words: buffered, sent
-    logic [31:0]   line_buf [LINE_WORDS];
-    logic          w_avail;
+    logic            take, ar_done, aw_done, w_done;
+    logic [CW-1:0]   cap, sent;           // a line write's words: buffered, sent
+    logic [XLEN-1:0] line_buf [LINE_WORDS];
+    logic            w_avail;
 
     assign take      = state == IDLE && req_valid && !rst;
     assign req_ready = state == IDLE && !rst;
@@ -101,8 +102,8 @@ module axi4_master #(
     // Fixed fields: one-word beats, incrementing bursts, normal accesses
     assign awid    = 1'b0;
     assign arid    = 1'b0;
-    assign awsize  = 3'b010;
-    assign arsize  = 3'b010;
+    assign awsize  = 3'($clog2(XLEN / 8));
+    assign arsize  = 3'($clog2(XLEN / 8));
     assign awburst = 2'b01;
     assign arburst = 2'b01;
     assign awlock  = 1'b0;
@@ -140,7 +141,7 @@ module axi4_master #(
             awprot  = 3'b001;
             wvalid  = state == WRITE && (q_line ? sent < CW'(LINE_WORDS) && w_avail : !w_done);
             wdata   = !q_line ? q_wdata : sent < cap ? line_buf[sent[$clog2(LINE_WORDS)-1:0]] : req_wdata;
-            wstrb   = q_line ? 4'hf : q_be;
+            wstrb   = q_line ? '1 : q_be;
             wlast   = !q_line || sent == CW'(LINE_WORDS - 1);
         end
 

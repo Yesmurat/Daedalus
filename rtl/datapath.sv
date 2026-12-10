@@ -1,130 +1,135 @@
-module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
+module datapath #(
 
-    input  logic        clk,
-    input  logic        clr,
+    parameter int        XLEN         = 32,
+    parameter [XLEN-1:0] RESET_VECTOR = XLEN'(32'h80000000)
+
+) (
+
+    input  logic              clk,
+    input  logic              clr,
 
     // Control signals
-    input  logic        RegWriteD,
-    input  logic [1:0]  ResultSrcD,
-    input  logic        MemWriteD,
-    input  logic        MemReadD,
-    input  logic        JumpD,
-    input  logic        BranchD,
-    input  logic [3:0]  ALUControlD,
-    input  logic        ALUSrcD,
-    input  logic [2:0]  ImmSrcD,
-    input  logic        SrcAsrcD,
-    input  logic [2:0]  funct3D,
-    input  logic        jumpRegD,
-    input  logic        MulD,
-    input  logic        DivD,
-    input  logic        CsrD,
-    input  logic        EcallD,
-    input  logic        EbreakD,
-    input  logic        MretD,
-    input  logic        FenceID,
-    input  logic        IllegalD,
+    input  logic              RegWriteD,
+    input  logic [1:0]        ResultSrcD,
+    input  logic              MemWriteD,
+    input  logic              MemReadD,
+    input  logic              JumpD,
+    input  logic              BranchD,
+    input  logic [3:0]        ALUControlD,
+    input  logic              ALUSrcD,
+    input  logic [2:0]        ImmSrcD,
+    input  logic              SrcAsrcD,
+    input  logic [2:0]        funct3D,
+    input  logic              jumpRegD,
+    input  logic              MulD,
+    input  logic              DivD,
+    input  logic              CsrD,
+    input  logic              EcallD,
+    input  logic              EbreakD,
+    input  logic              MretD,
+    input  logic              FenceID,
+    input  logic              IllegalD,
 
     // Inputs from the hazard unit
-    input  logic        StallF,
-    input  logic        StallD,
-    input  logic        StallE,
-    input  logic        StallM,
-    input  logic        StallW,
-    input  logic        DMemStall,  // the data access in MEM isn't done (freezes the units too)
-    input  logic        FlushD,
-    input  logic        FlushE,
-    input  logic        FlushM,
-    input  logic [1:0]  ForwardAD,
-    input  logic [1:0]  ForwardBD,
+    input  logic              StallF,
+    input  logic              StallD,
+    input  logic              StallE,
+    input  logic              StallM,
+    input  logic              StallW,
+    input  logic              DMemStall,  // the data access in MEM isn't done (freezes the units too)
+    input  logic              FlushD,
+    input  logic              FlushE,
+    input  logic              FlushM,
+    input  logic [1:0]        ForwardAD,
+    input  logic [1:0]        ForwardBD,
 
-    input  logic [31:0] RD_instr,
-    input  logic [31:0] RD_data,
-    input  logic        DMemFault,  // the access in MEM was refused: it traps
+    input  logic [31:0]       RD_instr,
+    input  logic [XLEN-1:0]   RD_data,
+    input  logic              DMemFault,  // the access in MEM was refused: it traps
 
     // Interrupt lines (mip) and the SoC's timer (the time CSR)
-    input  logic        irq_software,
-    input  logic        irq_timer,
-    input  logic        irq_external,
-    input  logic [63:0] mtime,
+    input  logic              irq_software,
+    input  logic              irq_timer,
+    input  logic              irq_external,
+    input  logic [63:0]       mtime,
 
     // Memory ports, a cycle ahead: the next PC, and the access in EX. A store
     // from EX is safe: only RedirectM, from flops, can still cancel it.
-    output logic [31:0] IMemAddr,
-    output logic [31:0] DMemAddrE,
-    output logic        DMemWriteE,
-    output logic        DMemReadE,
-    output logic        DMemFenceIE, // fence.i: the memory system makes stores visible to fetch
-    output logic [31:0] DMemWDataE, // store data in its low bits (see the memory)
-    output logic [3:0]  DMemBEE,
+    output logic [XLEN-1:0]   IMemAddr,
+    output logic [XLEN-1:0]   DMemAddrE,
+    output logic              DMemWriteE,
+    output logic              DMemReadE,
+    output logic              DMemFenceIE, // fence.i: the memory system makes stores visible to fetch
+    output logic [XLEN-1:0]   DMemWDataE, // store data in its low bits (see the memory)
+    output logic [XLEN/8-1:0] DMemBEE,
 
-    output logic [31:0] PCF,
-    output logic [31:0] InstrD,  // input to the control unit
+    output logic [XLEN-1:0]   PCF,
+    output logic [31:0]       InstrD,  // input to the control unit
 
     // The same stores, a cycle later, as they retire through MEM - for
     // external observation (the testbench watches these), not memory
-    output logic [31:0] ALUResultM,
-    output logic [31:0] WriteDataM,
-    output logic        MemWriteM,
-    output logic [3:0]  byteEnable,
+    output logic [XLEN-1:0]   ALUResultM,
+    output logic [XLEN-1:0]   WriteDataM,
+    output logic              MemWriteM,
+    output logic [XLEN/8-1:0] byteEnable,
 
     // Outputs to the hazard unit
-    output logic [4:0]  Rs1D,
-    output logic [4:0]  Rs2D,
-    output logic [4:0]  RdE,
-    output logic        RegWriteE,
-    output logic        RedirectM,  // fetch is redirected from MEM (see csr.sv)
-    output logic        ResultNotALUE,
-    output logic        DivBusyE,
-    output logic        RegWriteM,
-    output logic        RegWriteW,
-    output logic [4:0]  RdM,
-    output logic [4:0]  RdW,
+    output logic [4:0]        Rs1D,
+    output logic [4:0]        Rs2D,
+    output logic [4:0]        RdE,
+    output logic              RegWriteE,
+    output logic              RedirectM,  // fetch is redirected from MEM (see csr.sv)
+    output logic              ResultNotALUE,
+    output logic              DivBusyE,
+    output logic              RegWriteM,
+    output logic              RegWriteW,
+    output logic [4:0]        RdM,
+    output logic [4:0]        RdW,
 
     // Outputs for external retirement/commit tracing (e.g. a golden-model
     // comparison harness) - not used by the core itself
-    output logic [31:0] ResultW, // value written back to RdW
-    output logic [31:0] PCPlus4W // PC of the retiring instr + 4
+    output logic [XLEN-1:0]   ResultW, // value written back to RdW
+    output logic [XLEN-1:0]   PCPlus4W // PC of the retiring instr + 4
 
 `ifdef RISCV_FORMAL
     ,
     // RISC-V Formal Interface (riscv-formal's RVFI), formal builds only:
     // each instruction as it retires from WB - see the end of this module.
-    output logic        rvfi_valid,
-    output logic [63:0] rvfi_order,
-    output logic [31:0] rvfi_insn,
-    output logic [4:0]  rvfi_rs1_addr,
-    output logic [4:0]  rvfi_rs2_addr,
-    output logic [31:0] rvfi_rs1_rdata,
-    output logic [31:0] rvfi_rs2_rdata,
-    output logic [4:0]  rvfi_rd_addr,
-    output logic [31:0] rvfi_rd_wdata,
-    output logic [31:0] rvfi_pc_rdata,
-    output logic [31:0] rvfi_pc_wdata,
-    output logic [31:0] rvfi_mem_addr,
-    output logic [3:0]  rvfi_mem_rmask,
-    output logic [3:0]  rvfi_mem_wmask,
-    output logic [31:0] rvfi_mem_rdata,
-    output logic [31:0] rvfi_mem_wdata,
-    output logic        rvfi_trap,
-    output logic        rvfi_intr,
-    output logic [31:0] rvfi_csr_mstatus_rmask, rvfi_csr_mstatus_wmask, rvfi_csr_mstatus_rdata, rvfi_csr_mstatus_wdata,
-    output logic [31:0] rvfi_csr_mie_rmask, rvfi_csr_mie_wmask, rvfi_csr_mie_rdata, rvfi_csr_mie_wdata,
-    output logic [31:0] rvfi_csr_mtvec_rmask, rvfi_csr_mtvec_wmask, rvfi_csr_mtvec_rdata, rvfi_csr_mtvec_wdata,
-    output logic [31:0] rvfi_csr_mscratch_rmask, rvfi_csr_mscratch_wmask, rvfi_csr_mscratch_rdata, rvfi_csr_mscratch_wdata,
-    output logic [31:0] rvfi_csr_mepc_rmask, rvfi_csr_mepc_wmask, rvfi_csr_mepc_rdata, rvfi_csr_mepc_wdata,
-    output logic [31:0] rvfi_csr_mcause_rmask, rvfi_csr_mcause_wmask, rvfi_csr_mcause_rdata, rvfi_csr_mcause_wdata,
-    output logic [31:0] rvfi_csr_mtval_rmask, rvfi_csr_mtval_wmask, rvfi_csr_mtval_rdata, rvfi_csr_mtval_wdata,
-    output logic [31:0] rvfi_csr_mip_rmask, rvfi_csr_mip_wmask, rvfi_csr_mip_rdata, rvfi_csr_mip_wdata,
-    output logic [63:0] rvfi_csr_mcycle_rmask, rvfi_csr_mcycle_wmask, rvfi_csr_mcycle_rdata, rvfi_csr_mcycle_wdata,
-    output logic [63:0] rvfi_csr_minstret_rmask, rvfi_csr_minstret_wmask, rvfi_csr_minstret_rdata, rvfi_csr_minstret_wdata
+    output logic              rvfi_valid,
+    output logic [63:0]       rvfi_order,
+    output logic [31:0]       rvfi_insn,
+    output logic [4:0]        rvfi_rs1_addr,
+    output logic [4:0]        rvfi_rs2_addr,
+    output logic [XLEN-1:0]   rvfi_rs1_rdata,
+    output logic [XLEN-1:0]   rvfi_rs2_rdata,
+    output logic [4:0]        rvfi_rd_addr,
+    output logic [XLEN-1:0]   rvfi_rd_wdata,
+    output logic [XLEN-1:0]   rvfi_pc_rdata,
+    output logic [XLEN-1:0]   rvfi_pc_wdata,
+    output logic [XLEN-1:0]   rvfi_mem_addr,
+    output logic [XLEN/8-1:0] rvfi_mem_rmask,
+    output logic [XLEN/8-1:0] rvfi_mem_wmask,
+    output logic [XLEN-1:0]   rvfi_mem_rdata,
+    output logic [XLEN-1:0]   rvfi_mem_wdata,
+    output logic              rvfi_trap,
+    output logic              rvfi_intr,
+    output logic [XLEN-1:0]   rvfi_csr_mstatus_rmask, rvfi_csr_mstatus_wmask, rvfi_csr_mstatus_rdata, rvfi_csr_mstatus_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mie_rmask, rvfi_csr_mie_wmask, rvfi_csr_mie_rdata, rvfi_csr_mie_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mtvec_rmask, rvfi_csr_mtvec_wmask, rvfi_csr_mtvec_rdata, rvfi_csr_mtvec_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mscratch_rmask, rvfi_csr_mscratch_wmask, rvfi_csr_mscratch_rdata, rvfi_csr_mscratch_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mepc_rmask, rvfi_csr_mepc_wmask, rvfi_csr_mepc_rdata, rvfi_csr_mepc_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mcause_rmask, rvfi_csr_mcause_wmask, rvfi_csr_mcause_rdata, rvfi_csr_mcause_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mtval_rmask, rvfi_csr_mtval_wmask, rvfi_csr_mtval_rdata, rvfi_csr_mtval_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mip_rmask, rvfi_csr_mip_wmask, rvfi_csr_mip_rdata, rvfi_csr_mip_wdata,
+    output logic [63:0]       rvfi_csr_mcycle_rmask, rvfi_csr_mcycle_wmask, rvfi_csr_mcycle_rdata, rvfi_csr_mcycle_wdata,
+    output logic [63:0]       rvfi_csr_minstret_rmask, rvfi_csr_minstret_wmask, rvfi_csr_minstret_rdata, rvfi_csr_minstret_wdata
 `endif
 
 );
 
     // A store's byte lanes, from its width (funct3) and address
-    function automatic logic [3:0] store_byte_enable(input logic [2:0] funct3,
-                                                     input logic [1:0] byte_addr);
+    function automatic logic [XLEN/8-1:0] store_byte_enable(input logic [2:0] funct3,
+                                                            input logic [1:0] byte_addr);
         case (funct3)
             3'b000:  store_byte_enable = 4'b0001 << byte_addr;             // sb
             3'b001:  store_byte_enable = byte_addr[1] ? 4'b1100 : 4'b0011; // sh
@@ -146,28 +151,28 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
                        sel == 2'b00};
     endfunction
 
-    function automatic logic [31:0] forward(input logic [3:0]  sel,
-                                            input logic [31:0] rf, mem, wb_exec, wb_mem);
-        forward = ({32{sel[0]}} & rf)      | ({32{sel[1]}} & mem) |
-                  ({32{sel[2]}} & wb_exec) | ({32{sel[3]}} & wb_mem);
+    function automatic logic [XLEN-1:0] forward(input logic [3:0]  sel,
+                                                input logic [XLEN-1:0] rf, mem, wb_exec, wb_mem);
+        forward = ({XLEN{sel[0]}} & rf)      | ({XLEN{sel[1]}} & mem) |
+                  ({XLEN{sel[2]}} & wb_exec) | ({XLEN{sel[3]}} & wb_mem);
     endfunction
 
     // The forwarding sources and the selects' input, from later stages
-    logic [1:0]  ResultSrcM;
-    logic [31:0] ExecResultW, MemResultW;
+    logic [1:0]      ResultSrcM;
+    logic [XLEN-1:0] ExecResultW, MemResultW;
 
     // PC mux: PC+4 or a predicted-taken target, unless RedirectM overrides
-    logic [31:0] PCPlus4F, PCTargetE, PCTargetM, PCF_new;
-    logic        predTakenF;
-    logic [31:0] predTargetF, PCNextF;
-    logic [1:0]  predCtrF;
+    logic [XLEN-1:0] PCPlus4F, PCTargetE, PCTargetM, PCF_new;
+    logic            predTakenF;
+    logic [XLEN-1:0] predTargetF, PCNextF;
+    logic [1:0]      predCtrF;
 
     // Its updates come from EX (signals declared there).
-    logic        BranchE, branchTakenE;
-    logic [31:0] PCE, ImmExtE;
-    logic [1:0]  predCtrE;
+    logic            BranchE, branchTakenE;
+    logic [XLEN-1:0] PCE, ImmExtE;
+    logic [1:0]      predCtrE;
 
-    branch_predict bp (
+    branch_predict #(.XLEN(XLEN)) bp (
 
         .clk             ( clk              ),
         .fetch_addr      ( IMemAddr         ),
@@ -178,13 +183,13 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .counter         ( predCtrF         ),
         .update          ( BranchE & ~RedirectM ),
         .update_pc       ( PCE              ),
-        .update_backward ( ImmExtE[31]      ),
+        .update_backward ( ImmExtE[XLEN-1]  ),
         .update_taken    ( branchTakenE     ),
         .update_counter  ( predCtrE         )
 
     );
 
-    mux2 prednextmux (
+    mux2 #(.XLEN(XLEN)) prednextmux (
 
         .d0 ( PCPlus4F    ),
         .d1 ( predTargetF ),
@@ -193,7 +198,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    mux2 pcmux (
+    mux2 #(.XLEN(XLEN)) pcmux (
 
         .d0 ( PCNextF   ),
         .d1 ( RedirectTargetM ),
@@ -206,7 +211,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     assign IMemAddr = clr ? RESET_VECTOR : (StallF ? PCF : PCF_new);
 
     // Instruction Fetch (IF) stage
-    IFregister #(.RESET_VECTOR(RESET_VECTOR)) ifreg (
+    IFregister #(.XLEN(XLEN), .RESET_VECTOR(RESET_VECTOR)) ifreg (
 
         .clk ( clk     ),
         .en  ( ~StallF ),
@@ -216,28 +221,28 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    adder pcplus4 (
+    adder #(.XLEN(XLEN)) pcplus4 (
 
         .a ( PCF      ),
-        .b ( 32'd4    ),
+        .b ( XLEN'(4) ),
         .y ( PCPlus4F )
 
     );
 
     // Instruction Decode (ID) stage
-    logic [31:0] PCD, PCPlus4D;
-    logic [31:0] RD1, RD2;
-    logic [31:0] ImmExtD;
-    logic [4:0]  RdD;
-    logic        validD;
-    logic        predTakenD;
-    logic [1:0]  predCtrD;
+    logic [XLEN-1:0] PCD, PCPlus4D;
+    logic [XLEN-1:0] RD1, RD2;
+    logic [XLEN-1:0] ImmExtD;
+    logic [4:0]      RdD;
+    logic            validD;
+    logic            predTakenD;
+    logic [1:0]      predCtrD;
 
     assign Rs1D = InstrD[19:15];
     assign Rs2D = InstrD[24:20];
     assign RdD  = InstrD[11:7];
 
-    IFIDregister ifidreg (
+    IFIDregister #(.XLEN(XLEN)) ifidreg (
 
         .clk      ( clk          ),
         .clr      ( FlushD | clr ),
@@ -256,7 +261,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    regfile regfile_inst (
+    regfile #(.XLEN(XLEN)) regfile_inst (
 
         .clk ( clk       ),
         .we3 ( RegWriteW ),
@@ -269,7 +274,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    extend ext (
+    extend #(.XLEN(XLEN)) ext (
 
         .instr  ( InstrD  ),
         .immsrc ( ImmSrcD ),
@@ -279,13 +284,13 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     // ----------------------------------------------------------------
     // Execute (EX) stage
-    logic [31:0] RD1E, RD2E;
-    logic [31:0] PCPlus4E;
+    logic [XLEN-1:0] RD1E, RD2E;
+    logic [XLEN-1:0] PCPlus4E;
 
-    logic [31:0] SrcAE, SrcBE;
-    logic [31:0] WriteDataE;
-    logic [31:0] SrcAE_input1;
-    logic [31:0] ALUResultE;
+    logic [XLEN-1:0] SrcAE, SrcBE;
+    logic [XLEN-1:0] WriteDataE;
+    logic [XLEN-1:0] SrcAE_input1;
+    logic [XLEN-1:0] ALUResultE;
 
     logic [3:0] ForwardAE, ForwardBE;
     logic [1:0] ResultSrcE;
@@ -300,7 +305,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     logic       ValidE, CsrE, MretE, FenceIE, ExcE;
     logic [3:0] ExcCauseE;
 
-    IDEXregister idexreg (
+    IDEXregister #(.XLEN(XLEN)) idexreg (
 
         .clk         ( clk          ),
         .clr         ( FlushE | clr ),
@@ -375,8 +380,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     // Redirect from MEM: a mispredicted branch (to its target or PC+4) or a
     // jalr. The target is picked here, after the compare: it routes faster.
-    logic        PCSrcE, PCSrcM;
-    logic [31:0] RedirectE;
+    logic            PCSrcE, PCSrcM;
+    logic [XLEN-1:0] RedirectE;
     assign PCSrcE    = (BranchE & (branchTakenE ^ predTakenE)) | (JumpE & jumpRegE);
     assign RedirectE = (BranchE & ~branchTakenE) ? PCPlus4E : PCTargetE;
 
@@ -399,7 +404,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     assign SrcAE_input1 = forward(ForwardAE, RD1E, ALUResultM, ExecResultW, MemResultW);
 
-    mux2 SrcAEmux (
+    mux2 #(.XLEN(XLEN)) SrcAEmux (
 
         .d0 ( PCE          ),
         .d1 ( SrcAE_input1 ),
@@ -410,7 +415,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     assign WriteDataE = forward(ForwardBE, RD2E, ALUResultM, ExecResultW, MemResultW);
 
-    mux2 SrcBEmux (
+    mux2 #(.XLEN(XLEN)) SrcBEmux (
 
         .d0 ( WriteDataE ),
         .d1 ( ImmExtE    ),
@@ -419,7 +424,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    branch_unit bu (
+    branch_unit #(.XLEN(XLEN)) bu (
 
         .SrcAE        ( SrcAE        ),
         .SrcBE        ( SrcBE        ),
@@ -430,10 +435,10 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     // Branch/jump target: PC + imm, or rs1 + imm for jalr - with bit 0
     // cleared, as the ISA has jalr do (riscv-formal found it missing).
-    logic [31:0] adder_base, target_sum;
+    logic [XLEN-1:0] adder_base, target_sum;
     assign adder_base = jumpRegE ? SrcAE_input1 : PCE;
 
-    adder add (
+    adder #(.XLEN(XLEN)) add (
 
         .a ( adder_base ),
         .b ( ImmExtE    ),
@@ -441,9 +446,9 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    assign PCTargetE = {target_sum[31:1], target_sum[0] & ~jumpRegE};
+    assign PCTargetE = {target_sum[XLEN-1:1], target_sum[0] & ~jumpRegE};
 
-    alu alu (
+    alu #(.XLEN(XLEN)) alu (
 
         .d0 ( SrcAE       ),
         .d1 ( SrcBE       ),
@@ -453,9 +458,9 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     );
 
     // M extension: both units take the forwarded operands; results come in MEM
-    logic [31:0] MulResultM, DivResult;
+    logic [XLEN-1:0] MulResultM, DivResult;
 
-    multiplier mul (
+    multiplier #(.XLEN(XLEN)) mul (
 
         .clk    ( clk           ),
         .hold   ( DMemStall     ),
@@ -466,7 +471,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    divider div (
+    divider #(.XLEN(XLEN)) div (
 
         .clk    ( clk                     ),
         .rst    ( clr                     ),
@@ -490,21 +495,21 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     // ----------------------------------------------------------------
     // Memory (MEM) stage
-    logic [31:0] PCPlus4M;
-    logic [2:0]  funct3M;
+    logic [XLEN-1:0] PCPlus4M;
+    logic [2:0]      funct3M;
 
-    logic       MulM, DivM;
-    logic [31:0] CsrResultM;
-    logic       ValidM, CsrM, MretM, FenceIM, ExcM, TakenM, TargetMisM;
-    logic [3:0] ExcCauseM;
+    logic            MulM, DivM;
+    logic [XLEN-1:0] CsrResultM;
+    logic            ValidM, CsrM, MretM, FenceIM, ExcM, TakenM, TargetMisM;
+    logic [3:0]      ExcCauseM;
 
     logic [1:0] byteAddrM;
     assign byteAddrM = ALUResultM[1:0];
 
-    logic [31:0] load_data;
-    logic [31:0] ImmExtM;
+    logic [XLEN-1:0] load_data;
+    logic [XLEN-1:0] ImmExtM;
 
-    EXMEMregister exmemreg (
+    EXMEMregister #(.XLEN(XLEN)) exmemreg (
 
         .clk        ( clk        ),
         .clr        ( clr        ),
@@ -548,7 +553,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
         // Datapath inputs & outputs
         .ALUResultE ( ALUResultE ),
-        .WriteDataE ( CsrE ? (funct3E[2] ? {27'b0, ImmExtE[16:12]} : SrcAE_input1) : WriteDataE ),
+        .WriteDataE ( CsrE ? (funct3E[2] ? XLEN'(ImmExtE[16:12]) : SrcAE_input1) : WriteDataE ),
         .RdE        ( RdE        ),
         .ImmExtE    ( ImmExtE    ),
         .PCPlus4E   ( PCPlus4E   ),
@@ -565,7 +570,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     assign byteEnable = store_byte_enable(funct3M, byteAddrM);
 
-    loadext loadext (
+    loadext #(.XLEN(XLEN)) loadext (
 
         .LoadTypeM ( funct3M   ),
         .RD_data   ( RD_data   ),
@@ -575,42 +580,42 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     );
 
     // MEM's own result (ResultSrc 01): load data, multiply, divide, CSR read
-    logic [31:0] MemResultM;
+    logic [XLEN-1:0] MemResultM;
     assign MemResultM = CsrM ? CsrResultM : MulM ? MulResultM : DivM ? DivResult : load_data;
 
     // Every other result (ALU, PC+4, lui), merged here: WB picks from two
-    logic [31:0] ExecResultM;
+    logic [XLEN-1:0] ExecResultM;
     assign ExecResultM = ResultSrcM[1] ? (ResultSrcM[0] ? ImmExtM : PCPlus4M) : ALUResultM;
 
     // The CSRs and traps (csr.sv), for the instruction in MEM. A misaligned
     // or refused access's mtval is its address, a misaligned jump's its
     // target. A refused access (DMemFault) is a load or store access fault.
-    logic        trapM, intrM, csrRedirectM, targetExcM, excM_all;
-    logic [3:0]  excCauseM;
-    logic [31:0] csrTargetM, excTvalM, RedirectTargetM;
+    logic            trapM, intrM, csrRedirectM, targetExcM, excM_all;
+    logic [3:0]      excCauseM;
+    logic [XLEN-1:0] csrTargetM, excTvalM, RedirectTargetM;
 
     assign targetExcM = TargetMisM & TakenM; // a taken jump to a misaligned target
     assign excM_all   = ExcM | targetExcM | DMemFault;
     assign excCauseM  = targetExcM ? 4'd0 : DMemFault ? (MemWriteM ? 4'd7 : 4'd5) : ExcCauseM;
     assign excTvalM   = targetExcM                                            ? PCTargetM
                       : (DMemFault || ExcCauseM == 4'd4 || ExcCauseM == 4'd6) ? ALUResultM
-                      :                                                         32'b0;
+                      :                                                         '0;
 
 `ifdef RISCV_FORMAL
     // The CSRs before and after the instruction in MEM, for RVFI
-    logic [31:0] csr_mstatus_r, csr_mstatus_w;
-    logic [31:0] csr_mie_r, csr_mie_w;
-    logic [31:0] csr_mtvec_r, csr_mtvec_w;
-    logic [31:0] csr_mscratch_r, csr_mscratch_w;
-    logic [31:0] csr_mepc_r, csr_mepc_w;
-    logic [31:0] csr_mcause_r, csr_mcause_w;
-    logic [31:0] csr_mtval_r, csr_mtval_w;
-    logic [31:0] csr_mip_r, csr_mip_w;
-    logic [63:0] csr_mcycle_r, csr_mcycle_w;
-    logic [63:0] csr_minstret_r, csr_minstret_w;
+    logic [XLEN-1:0] csr_mstatus_r, csr_mstatus_w;
+    logic [XLEN-1:0] csr_mie_r, csr_mie_w;
+    logic [XLEN-1:0] csr_mtvec_r, csr_mtvec_w;
+    logic [XLEN-1:0] csr_mscratch_r, csr_mscratch_w;
+    logic [XLEN-1:0] csr_mepc_r, csr_mepc_w;
+    logic [XLEN-1:0] csr_mcause_r, csr_mcause_w;
+    logic [XLEN-1:0] csr_mtval_r, csr_mtval_w;
+    logic [XLEN-1:0] csr_mip_r, csr_mip_w;
+    logic [63:0]     csr_mcycle_r, csr_mcycle_w;
+    logic [63:0]     csr_minstret_r, csr_minstret_w;
 `endif
 
-    csr csr_unit (
+    csr #(.XLEN(XLEN)) csr_unit (
 
         .clk          ( clk                          ),
         .rst          ( clr                          ),
@@ -626,7 +631,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         .exc_tval     ( excTvalM                     ),
         .mret         ( MretM                        ),
         .fencei       ( FenceIM                      ),
-        .pc           ( PCPlus4M - 32'd4             ),
+        .pc           ( PCPlus4M - XLEN'(4)          ),
         .next_pc      ( TakenM ? PCTargetM : PCPlus4M ),
         .irq_software ( irq_software                 ),
         .irq_timer    ( irq_timer                    ),
@@ -661,7 +666,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // Register file writeback (WB) stage
     logic [1:0]  ResultSrcW;
 
-    MEMWBregister wbreg (
+    MEMWBregister #(.XLEN(XLEN)) wbreg (
 
         .clk        ( clk        ),
         .clr        ( clr        ),
@@ -700,8 +705,8 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // Squashed instructions never retire.
 
     // Which bytes a load reads, as store_byte_enable does for stores.
-    function automatic logic [3:0] load_byte_mask(input logic [2:0] funct3,
-                                                  input logic [1:0] byte_addr);
+    function automatic logic [XLEN/8-1:0] load_byte_mask(input logic [2:0] funct3,
+                                                         input logic [1:0] byte_addr);
         case (funct3[1:0])
             2'b00:   load_byte_mask = 4'b0001 << byte_addr;             // lb, lbu
             2'b01:   load_byte_mask = byte_addr[1] ? 4'b1100 : 4'b0011; // lh, lhu
@@ -709,31 +714,31 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         endcase
     endfunction
 
-    logic        rvfi_valid_E, rvfi_valid_M, rvfi_valid_W, rvfi_intr_next;
-    logic [31:0] rvfi_insn_E, rvfi_insn_M;
-    logic [31:0] rvfi_pc_M, rvfi_pc_wdata_M;
-    logic [31:0] rvfi_rs1_rdata_M, rvfi_rs2_rdata_M;
-    logic [31:0] rvfi_mem_addr_M, rvfi_mem_wdata_M;
-    logic [3:0]  rvfi_mem_rmask_M, rvfi_mem_wmask_M;
+    logic              rvfi_valid_E, rvfi_valid_M, rvfi_valid_W, rvfi_intr_next;
+    logic [31:0]       rvfi_insn_E, rvfi_insn_M;
+    logic [XLEN-1:0]   rvfi_pc_M, rvfi_pc_wdata_M;
+    logic [XLEN-1:0]   rvfi_rs1_rdata_M, rvfi_rs2_rdata_M;
+    logic [XLEN-1:0]   rvfi_mem_addr_M, rvfi_mem_wdata_M;
+    logic [XLEN/8-1:0] rvfi_mem_rmask_M, rvfi_mem_wmask_M;
 
     // EX: the next PC as the core resolves it, and the memory access.
-    logic        is_load_E;
-    logic [31:0] rvfi_pc_wdata_E, rvfi_mem_wdata_E;
+    logic            is_load_E;
+    logic [XLEN-1:0] rvfi_pc_wdata_E, rvfi_mem_wdata_E;
 
     assign is_load_E       = MemReadE;
     assign rvfi_pc_wdata_E = (JumpE | (BranchE & branchTakenE)) ? PCTargetE : PCPlus4E;
 
     always_comb begin
         case (funct3E[1:0]) // the store data in every lane it can land in, as memory writes it
-            2'b00:   rvfi_mem_wdata_E = {4{WriteDataE[7:0]}};
-            2'b01:   rvfi_mem_wdata_E = {2{WriteDataE[15:0]}};
+            2'b00:   rvfi_mem_wdata_E = {(XLEN/8){WriteDataE[7:0]}};
+            2'b01:   rvfi_mem_wdata_E = {(XLEN/16){WriteDataE[15:0]}};
             default: rvfi_mem_wdata_E = WriteDataE;
         endcase
     end
 
     // A divide's operands, held from its first cycle in EX (when it takes them)
-    logic        stallE_q;
-    logic [31:0] rs1_held, rs2_held, rvfi_rs1_E, rvfi_rs2_E;
+    logic            stallE_q;
+    logic [XLEN-1:0] rs1_held, rs2_held, rvfi_rs1_E, rvfi_rs2_E;
 
     assign rvfi_rs1_E = stallE_q ? rs1_held : SrcAE_input1;
     assign rvfi_rs2_E = stallE_q ? rs2_held : WriteDataE;
@@ -761,10 +766,10 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
             rvfi_pc_wdata_M  <= rvfi_pc_wdata_E;
             rvfi_rs1_rdata_M <= rvfi_rs1_E;
             rvfi_rs2_rdata_M <= rvfi_rs2_E;
-            rvfi_mem_addr_M  <= (is_load_E | MemWriteE) ? {DMemAddrE[31:2], 2'b00} : 32'b0;
-            rvfi_mem_rmask_M <= is_load_E ? load_byte_mask(funct3E, DMemAddrE[1:0]) : 4'b0;
-            rvfi_mem_wmask_M <= MemWriteE ? DMemBEE : 4'b0;
-            rvfi_mem_wdata_M <= MemWriteE ? rvfi_mem_wdata_E : 32'b0;
+            rvfi_mem_addr_M  <= (is_load_E | MemWriteE) ? {DMemAddrE[XLEN-1:2], 2'b00} : '0;
+            rvfi_mem_rmask_M <= is_load_E ? load_byte_mask(funct3E, DMemAddrE[1:0]) : '0;
+            rvfi_mem_wmask_M <= MemWriteE ? DMemBEE : '0;
+            rvfi_mem_wdata_M <= MemWriteE ? rvfi_mem_wdata_E : '0;
         end
 
         // MEM -> WB
@@ -799,10 +804,10 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
             rvfi_rs1_rdata <= rvfi_rs1_rdata_M;
             rvfi_rs2_rdata <= rvfi_rs2_rdata_M;
             rvfi_mem_addr  <= rvfi_mem_addr_M;
-            rvfi_mem_rmask <= trapM ? 4'b0 : rvfi_mem_rmask_M;
-            rvfi_mem_wmask <= trapM ? 4'b0 : rvfi_mem_wmask_M;
+            rvfi_mem_rmask <= trapM ? '0 : rvfi_mem_rmask_M;
+            rvfi_mem_wmask <= trapM ? '0 : rvfi_mem_wmask_M;
             rvfi_mem_wdata <= rvfi_mem_wdata_M;
-            rvfi_mem_rdata <= (rvfi_mem_rmask_M != 4'b0) ? RD_data : 32'b0;
+            rvfi_mem_rdata <= (rvfi_mem_rmask_M != '0) ? RD_data : '0;
         end
 
         // Retirement order
@@ -845,7 +850,7 @@ module datapath #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     assign rvfi_rs1_addr = rvfi_insn[19:15];
     assign rvfi_rs2_addr = rvfi_insn[24:20];
     assign rvfi_rd_addr  = (RegWriteW && RdW != 5'd0) ? RdW : 5'd0;
-    assign rvfi_rd_wdata = (RegWriteW && RdW != 5'd0) ? ResultW : 32'b0;
+    assign rvfi_rd_wdata = (RegWriteW && RdW != 5'd0) ? ResultW : '0;
 `endif
 
 endmodule

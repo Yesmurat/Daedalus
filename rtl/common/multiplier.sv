@@ -4,43 +4,45 @@ partial products and the sign correction (b and/or a off the high word),
 MEM adds them. One a cycle; holds while the pipeline is frozen. With
 RISCV_FORMAL_ALTOPS it computes riscv-formal's stand-in instead.
 */
-module multiplier (
+module multiplier #(parameter int XLEN = 32) (
 
-    input  logic        clk,
-    input  logic        hold,    // the pipeline is frozen (a data-memory stall)
+    input  logic            clk,
+    input  logic            hold,    // the pipeline is frozen (a data-memory stall)
 
     // EX
-    input  logic [31:0] a,       // rs1
-    input  logic [31:0] b,       // rs2
-    input  logic [1:0]  op,      // funct3[1:0]: mul, mulh, mulhsu, mulhu
+    input  logic [XLEN-1:0] a,       // rs1
+    input  logic [XLEN-1:0] b,       // rs2
+    input  logic [1:0]      op,      // funct3[1:0]: mul, mulh, mulhsu, mulhu
 
     // MEM: the result for the operands given a cycle ago
-    output logic [31:0] result
+    output logic [XLEN-1:0] result
 
 );
 
 `ifndef RISCV_FORMAL_ALTOPS
 
+    localparam int H = XLEN / 2; // a partial product's operand bits
+
     // ---- EX: partial products and the sign correction ----
-    logic        a_signed, b_signed;
-    logic [31:0] correction;
+    logic            a_signed, b_signed;
+    logic [XLEN-1:0] correction;
 
     assign a_signed = (op == 2'b01) || (op == 2'b10); // mulh, mulhsu
     assign b_signed = (op == 2'b01);                  // mulh
 
-    assign correction = ((a_signed && a[31]) ? b : 32'b0) +
-                        ((b_signed && b[31]) ? a : 32'b0);
+    assign correction = ((a_signed && a[XLEN-1]) ? b : '0) +
+                        ((b_signed && b[XLEN-1]) ? a : '0);
 
-    logic [31:0] ll_q, lh_q, hl_q, hh_q, correction_q;
-    logic        high_q;
+    logic [XLEN-1:0] ll_q, lh_q, hl_q, hh_q, correction_q;
+    logic            high_q;
 
     always_ff @(posedge clk) begin
 
         if (!hold) begin
-            ll_q         <= a[15:0]  * b[15:0];
-            lh_q         <= a[15:0]  * b[31:16];
-            hl_q         <= a[31:16] * b[15:0];
-            hh_q         <= a[31:16] * b[31:16];
+            ll_q         <= a[H-1:0]    * b[H-1:0];
+            lh_q         <= a[H-1:0]    * b[XLEN-1:H];
+            hl_q         <= a[XLEN-1:H] * b[H-1:0];
+            hh_q         <= a[XLEN-1:H] * b[XLEN-1:H];
             correction_q <= correction;
             high_q       <= (op != 2'b00);
         end
@@ -49,16 +51,16 @@ module multiplier (
 
     // ---- MEM: sum ----
     // One three-term add.
-    logic [63:0] product;
-    logic [31:0] high;
+    logic [2*XLEN-1:0] product;
+    logic [XLEN-1:0]   high;
 
-    assign product = {hh_q, ll_q} + {16'b0, lh_q, 16'b0} + {16'b0, hl_q, 16'b0};
-    assign high    = product[63:32] - correction_q;
-    assign result  = high_q ? high : product[31:0];
+    assign product = {hh_q, ll_q} + {{H{1'b0}}, lh_q, {H{1'b0}}} + {{H{1'b0}}, hl_q, {H{1'b0}}};
+    assign high    = product[2*XLEN-1:XLEN] - correction_q;
+    assign result  = high_q ? high : product[XLEN-1:0];
 
 `else
 
-    logic [31:0] alt;
+    logic [XLEN-1:0] alt;
 
     always_comb begin
         case (op)

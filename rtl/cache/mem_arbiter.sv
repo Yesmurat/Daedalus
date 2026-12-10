@@ -4,37 +4,37 @@ time: data fills and line writes, then instruction fills, then buffered
 word writes. Nothing starves: the core is in order. Read data goes back to
 the cache that asked.
 */
-module mem_arbiter (
+module mem_arbiter #(parameter int XLEN = 32) (
 
-    input  logic        clk,
-    input  logic        rst,
+    input  logic              clk,
+    input  logic              rst,
 
     // instruction cache: reads only
-    input  logic        i_req_valid,
-    output logic        i_req_ready,
-    input  logic [31:0] i_req_addr,
-    output logic        i_resp_valid,
+    input  logic              i_req_valid,
+    output logic              i_req_ready,
+    input  logic [XLEN-1:0]   i_req_addr,
+    output logic              i_resp_valid,
 
     // data cache: reads and writes
-    input  logic        d_req_valid,
-    output logic        d_req_ready,
-    input  logic        d_req_write,
-    input  logic        d_req_line,
-    input  logic [31:0] d_req_addr,
-    input  logic [31:0] d_req_wdata,
-    input  logic [3:0]  d_req_be,
-    output logic        d_resp_valid,
+    input  logic              d_req_valid,
+    output logic              d_req_ready,
+    input  logic              d_req_write,
+    input  logic              d_req_line,
+    input  logic [XLEN-1:0]   d_req_addr,
+    input  logic [XLEN-1:0]   d_req_wdata,
+    input  logic [XLEN/8-1:0] d_req_be,
+    output logic              d_resp_valid,
 
     // memory
-    output logic        m_req_valid,
-    input  logic        m_req_ready,
-    output logic        m_req_write,
-    output logic        m_req_line,
-    output logic        m_req_inst,
-    output logic [31:0] m_req_addr,
-    output logic [31:0] m_req_wdata,
-    output logic [3:0]  m_req_be,
-    input  logic        m_resp_valid
+    output logic              m_req_valid,
+    input  logic              m_req_ready,
+    output logic              m_req_write,
+    output logic              m_req_line,
+    output logic              m_req_inst,
+    output logic [XLEN-1:0]   m_req_addr,
+    output logic [XLEN-1:0]   m_req_wdata,
+    output logic [XLEN/8-1:0] m_req_be,
+    input  logic              m_resp_valid
 
 );
 

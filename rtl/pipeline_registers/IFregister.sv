@@ -1,10 +1,15 @@
-module IFregister #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
+module IFregister #(
 
-    input  logic        clk,
-    input  logic        en,
-    input  logic        clr,
-    input  logic [31:0] d,
-    output logic [31:0] q
+    parameter int        XLEN         = 32,
+    parameter [XLEN-1:0] RESET_VECTOR = XLEN'(32'h80000000)
+
+) (
+
+    input  logic            clk,
+    input  logic            en,
+    input  logic            clr,
+    input  logic [XLEN-1:0] d,
+    output logic [XLEN-1:0] q
 
 );
 

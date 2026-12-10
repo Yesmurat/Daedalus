@@ -1,18 +1,23 @@
-module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
+module riscv #(
 
-    input  logic        clk,
-    input  logic        clr,
+    parameter int        XLEN         = 32,
+    parameter [XLEN-1:0] RESET_VECTOR = XLEN'(32'h80000000)
+
+) (
+
+    input  logic              clk,
+    input  logic              clr,
 
     // Inputs from instruction/data memory
-    input  logic [31:0] RD_instr,
-    input  logic [31:0] RD_data,
-    input  logic        DMemFault,   // with RD_data: the access was refused (a bus error)
+    input  logic [31:0]       RD_instr,
+    input  logic [XLEN-1:0]   RD_data,
+    input  logic              DMemFault,   // with RD_data: the access was refused (a bus error)
 
     // Interrupts (level-sensitive) and the machine timer, for csr.sv
-    input  logic        irq_software,
-    input  logic        irq_timer,
-    input  logic        irq_external,
-    input  logic [63:0] mtime,
+    input  logic              irq_software,
+    input  logic              irq_timer,
+    input  logic              irq_external,
+    input  logic [63:0]       mtime,
 
     // Memory ports, addressed a cycle ahead. Instruction: IMemAddr is the next
     // PC; RD_instr is the instruction at PCF unless IMemStall, which holds
@@ -25,64 +30,68 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     // for both ports has nothing to do. The pipeline then refetches what
     // followed the fence.i (csr.sv). DMemFault, given with an access's
     // answer, makes it trap: a load or store access fault.
-    input  logic        IMemStall,
-    input  logic        DMemStall,
-    output logic [31:0] IMemAddr,
-    output logic [31:0] DMemAddrE,
-    output logic        DMemReadE,
-    output logic        DMemFenceIE,
-    output logic        DMemWriteE,
-    output logic [31:0] DMemWDataE,
-    output logic [3:0]  DMemBEE,
+    input  logic              IMemStall,
+    input  logic              DMemStall,
+    output logic [XLEN-1:0]   IMemAddr,
+    output logic [XLEN-1:0]   DMemAddrE,
+    output logic              DMemReadE,
+    output logic              DMemFenceIE,
+    output logic              DMemWriteE,
+    output logic [XLEN-1:0]   DMemWDataE,
+    output logic [XLEN/8-1:0] DMemBEE,
 
     // Observation only. MemWriteM and RegWriteW pulse once per instruction,
     // though a data stall holds MEM and WB.
-    output logic [31:0] PCF,
-    output logic [31:0] ALUResultM,
-    output logic [31:0] WriteDataM,
-    output logic        MemWriteM,
-    output logic [3:0]  byteEnable,
+    output logic [XLEN-1:0]   PCF,
+    output logic [XLEN-1:0]   ALUResultM,
+    output logic [XLEN-1:0]   WriteDataM,
+    output logic              MemWriteM,
+    output logic [XLEN/8-1:0] byteEnable,
 
     // For retirement tracing (e.g. against Spike)
-    output logic        RegWriteW,
-    output logic [4:0]  RdW,
-    output logic [31:0] ResultW,
-    output logic [31:0] PCPlus4W
+    output logic              RegWriteW,
+    output logic [4:0]        RdW,
+    output logic [XLEN-1:0]   ResultW,
+    output logic [XLEN-1:0]   PCPlus4W
 
 `ifdef RISCV_FORMAL
     ,
     // RISC-V Formal Interface, formal builds only (see datapath.sv, formal/)
-    output logic        rvfi_valid,
-    output logic [63:0] rvfi_order,
-    output logic [31:0] rvfi_insn,
-    output logic [4:0]  rvfi_rs1_addr,
-    output logic [4:0]  rvfi_rs2_addr,
-    output logic [31:0] rvfi_rs1_rdata,
-    output logic [31:0] rvfi_rs2_rdata,
-    output logic [4:0]  rvfi_rd_addr,
-    output logic [31:0] rvfi_rd_wdata,
-    output logic [31:0] rvfi_pc_rdata,
-    output logic [31:0] rvfi_pc_wdata,
-    output logic [31:0] rvfi_mem_addr,
-    output logic [3:0]  rvfi_mem_rmask,
-    output logic [3:0]  rvfi_mem_wmask,
-    output logic [31:0] rvfi_mem_rdata,
-    output logic [31:0] rvfi_mem_wdata,
-    output logic        rvfi_trap,
-    output logic        rvfi_intr,
-    output logic [31:0] rvfi_csr_mstatus_rmask, rvfi_csr_mstatus_wmask, rvfi_csr_mstatus_rdata, rvfi_csr_mstatus_wdata,
-    output logic [31:0] rvfi_csr_mie_rmask, rvfi_csr_mie_wmask, rvfi_csr_mie_rdata, rvfi_csr_mie_wdata,
-    output logic [31:0] rvfi_csr_mtvec_rmask, rvfi_csr_mtvec_wmask, rvfi_csr_mtvec_rdata, rvfi_csr_mtvec_wdata,
-    output logic [31:0] rvfi_csr_mscratch_rmask, rvfi_csr_mscratch_wmask, rvfi_csr_mscratch_rdata, rvfi_csr_mscratch_wdata,
-    output logic [31:0] rvfi_csr_mepc_rmask, rvfi_csr_mepc_wmask, rvfi_csr_mepc_rdata, rvfi_csr_mepc_wdata,
-    output logic [31:0] rvfi_csr_mcause_rmask, rvfi_csr_mcause_wmask, rvfi_csr_mcause_rdata, rvfi_csr_mcause_wdata,
-    output logic [31:0] rvfi_csr_mtval_rmask, rvfi_csr_mtval_wmask, rvfi_csr_mtval_rdata, rvfi_csr_mtval_wdata,
-    output logic [31:0] rvfi_csr_mip_rmask, rvfi_csr_mip_wmask, rvfi_csr_mip_rdata, rvfi_csr_mip_wdata,
-    output logic [63:0] rvfi_csr_mcycle_rmask, rvfi_csr_mcycle_wmask, rvfi_csr_mcycle_rdata, rvfi_csr_mcycle_wdata,
-    output logic [63:0] rvfi_csr_minstret_rmask, rvfi_csr_minstret_wmask, rvfi_csr_minstret_rdata, rvfi_csr_minstret_wdata
+    output logic              rvfi_valid,
+    output logic [63:0]       rvfi_order,
+    output logic [31:0]       rvfi_insn,
+    output logic [4:0]        rvfi_rs1_addr,
+    output logic [4:0]        rvfi_rs2_addr,
+    output logic [XLEN-1:0]   rvfi_rs1_rdata,
+    output logic [XLEN-1:0]   rvfi_rs2_rdata,
+    output logic [4:0]        rvfi_rd_addr,
+    output logic [XLEN-1:0]   rvfi_rd_wdata,
+    output logic [XLEN-1:0]   rvfi_pc_rdata,
+    output logic [XLEN-1:0]   rvfi_pc_wdata,
+    output logic [XLEN-1:0]   rvfi_mem_addr,
+    output logic [XLEN/8-1:0] rvfi_mem_rmask,
+    output logic [XLEN/8-1:0] rvfi_mem_wmask,
+    output logic [XLEN-1:0]   rvfi_mem_rdata,
+    output logic [XLEN-1:0]   rvfi_mem_wdata,
+    output logic              rvfi_trap,
+    output logic              rvfi_intr,
+    output logic [XLEN-1:0]   rvfi_csr_mstatus_rmask, rvfi_csr_mstatus_wmask, rvfi_csr_mstatus_rdata, rvfi_csr_mstatus_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mie_rmask, rvfi_csr_mie_wmask, rvfi_csr_mie_rdata, rvfi_csr_mie_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mtvec_rmask, rvfi_csr_mtvec_wmask, rvfi_csr_mtvec_rdata, rvfi_csr_mtvec_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mscratch_rmask, rvfi_csr_mscratch_wmask, rvfi_csr_mscratch_rdata, rvfi_csr_mscratch_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mepc_rmask, rvfi_csr_mepc_wmask, rvfi_csr_mepc_rdata, rvfi_csr_mepc_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mcause_rmask, rvfi_csr_mcause_wmask, rvfi_csr_mcause_rdata, rvfi_csr_mcause_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mtval_rmask, rvfi_csr_mtval_wmask, rvfi_csr_mtval_rdata, rvfi_csr_mtval_wdata,
+    output logic [XLEN-1:0]   rvfi_csr_mip_rmask, rvfi_csr_mip_wmask, rvfi_csr_mip_rdata, rvfi_csr_mip_wdata,
+    output logic [63:0]       rvfi_csr_mcycle_rmask, rvfi_csr_mcycle_wmask, rvfi_csr_mcycle_rdata, rvfi_csr_mcycle_wdata,
+    output logic [63:0]       rvfi_csr_minstret_rmask, rvfi_csr_minstret_wmask, rvfi_csr_minstret_rdata, rvfi_csr_minstret_wdata
 `endif
 
 );
+
+    if (XLEN != 32) begin : g_xlen
+        $error("riscv: only XLEN = 32 so far; RV64 is plan.md's Phase 6");
+    end
 
     // Control signals
     logic        RegWriteD;
@@ -149,7 +158,7 @@ module riscv #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
-    datapath #(.RESET_VECTOR(RESET_VECTOR)) dp (
+    datapath #(.XLEN(XLEN), .RESET_VECTOR(RESET_VECTOR)) dp (
 
         .clk             ( clk             ),
         .clr             ( clr             ),

@@ -1,9 +1,9 @@
-module mux2 (
+module mux2 #(parameter int XLEN = 32) (
 
-    input  logic [31:0] d0,
-    input  logic [31:0] d1,
-    input  logic        s,
-    output logic [31:0] y
+    input  logic [XLEN-1:0] d0,
+    input  logic [XLEN-1:0] d1,
+    input  logic            s,
+    output logic [XLEN-1:0] y
 
 );
 

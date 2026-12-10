@@ -1,8 +1,8 @@
-module adder (
+module adder #(parameter int XLEN = 32) (
 
-    input  logic [31:0] a,
-    input  logic [31:0] b,
-    output logic [31:0] y
+    input  logic [XLEN-1:0] a,
+    input  logic [XLEN-1:0] b,
+    output logic [XLEN-1:0] y
 
 );
 

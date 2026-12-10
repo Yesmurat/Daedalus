@@ -6,6 +6,7 @@ lines.
 */
 module l1 #(
 
+    parameter int XLEN        = 32,
     parameter int ICACHE_BYTES = 4096,
     parameter int DCACHE_BYTES = 4096,
     parameter int LINE_BYTES   = 16,
@@ -16,45 +17,45 @@ module l1 #(
 
 ) (
 
-    input  logic        clk,
-    input  logic        rst,
+    input  logic              clk,
+    input  logic              rst,
 
-    input  logic [31:0] IMemAddr,
-    output logic [31:0] RD_instr,
-    output logic        IMemStall,
+    input  logic [XLEN-1:0]   IMemAddr,
+    output logic [31:0]       RD_instr,
+    output logic              IMemStall,
 
-    input  logic        DMemReadE,
-    input  logic        DMemWriteE,
-    input  logic [31:0] DMemAddrE,
-    input  logic [31:0] DMemWDataE,
-    input  logic [3:0]  DMemBEE,
-    input  logic        DMemFenceIE,
-    input  logic        DMemHold,    // the pipeline is stalled elsewhere (the I/O port)
-    output logic [31:0] RD_data,
-    output logic        DMemStall,
+    input  logic              DMemReadE,
+    input  logic              DMemWriteE,
+    input  logic [XLEN-1:0]   DMemAddrE,
+    input  logic [XLEN-1:0]   DMemWDataE,
+    input  logic [XLEN/8-1:0] DMemBEE,
+    input  logic              DMemFenceIE,
+    input  logic              DMemHold,    // the pipeline is stalled elsewhere (the I/O port)
+    output logic [XLEN-1:0]   RD_data,
+    output logic              DMemStall,
 
     // the bus to main memory
-    output logic        m_req_valid,
-    input  logic        m_req_ready,
-    output logic        m_req_write,
-    output logic        m_req_line,
-    output logic        m_req_inst,
-    output logic [31:0] m_req_addr,
-    output logic [31:0] m_req_wdata,
-    output logic [3:0]  m_req_be,
-    input  logic        m_resp_valid,
-    input  logic [31:0] m_resp_data
+    output logic              m_req_valid,
+    input  logic              m_req_ready,
+    output logic              m_req_write,
+    output logic              m_req_line,
+    output logic              m_req_inst,
+    output logic [XLEN-1:0]   m_req_addr,
+    output logic [XLEN-1:0]   m_req_wdata,
+    output logic [XLEN/8-1:0] m_req_be,
+    input  logic              m_resp_valid,
+    input  logic [XLEN-1:0]   m_resp_data
 
 );
 
-    logic        i_req_valid, i_req_ready, i_resp_valid;
-    logic [31:0] i_req_addr;
-    logic        d_req_valid, d_req_ready, d_req_write, d_req_line, d_resp_valid;
-    logic [31:0] d_req_addr, d_req_wdata;
-    logic [3:0]  d_req_be;
-    logic        ic_inval, ic_inval_ack;
+    logic              i_req_valid, i_req_ready, i_resp_valid;
+    logic [XLEN-1:0]   i_req_addr;
+    logic              d_req_valid, d_req_ready, d_req_write, d_req_line, d_resp_valid;
+    logic [XLEN-1:0]   d_req_addr, d_req_wdata;
+    logic [XLEN/8-1:0] d_req_be;
+    logic              ic_inval, ic_inval_ack;
 
-    icache #(.BYTES(ICACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WAYS(ICACHE_WAYS)) ic (
+    icache #(.XLEN(XLEN), .BYTES(ICACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WAYS(ICACHE_WAYS)) ic (
 
         .clk        ( clk          ),
         .rst        ( rst          ),
@@ -71,7 +72,7 @@ module l1 #(
 
     );
 
-    dcache #(.BYTES(DCACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WRITE_BACK(WRITE_BACK), .WB_DEPTH(WB_DEPTH),
+    dcache #(.XLEN(XLEN), .BYTES(DCACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WRITE_BACK(WRITE_BACK), .WB_DEPTH(WB_DEPTH),
              .WAYS(DCACHE_WAYS)) dc (
 
         .clk        ( clk          ),
@@ -99,7 +100,7 @@ module l1 #(
 
     );
 
-    mem_arbiter arb (
+    mem_arbiter #(.XLEN(XLEN)) arb (
 
         .clk          ( clk          ),
         .rst          ( rst          ),

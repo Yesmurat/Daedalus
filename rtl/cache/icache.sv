@@ -7,39 +7,41 @@ fence.i, invalidate drops every line, in a cycle no fill is under way
 */
 module icache #(
 
+    parameter int XLEN       = 32,
     parameter int BYTES      = 4096,
     parameter int LINE_BYTES = 16,
     parameter int WAYS       = 1
 
 ) (
 
-    input  logic        clk,
-    input  logic        rst,
+    input  logic            clk,
+    input  logic            rst,
 
     // core
-    input  logic [31:0] addr,   // IMemAddr
-    output logic [31:0] rdata,  // RD_instr
-    output logic        stall,  // IMemStall
+    input  logic [XLEN-1:0] addr,   // IMemAddr
+    output logic [31:0]     rdata,  // RD_instr
+    output logic            stall,  // IMemStall
 
     // memory bus: line reads
-    output logic        req_valid,
-    input  logic        req_ready,
-    output logic [31:0] req_addr,
-    input  logic        resp_valid,
-    input  logic [31:0] resp_data,
+    output logic            req_valid,
+    input  logic            req_ready,
+    output logic [XLEN-1:0] req_addr,
+    input  logic            resp_valid,
+    input  logic [XLEN-1:0] resp_data,
 
     // fence.i, from the data cache once memory holds its dirty lines
-    input  logic        invalidate,
-    output logic        inv_ack
+    input  logic            invalidate,
+    output logic            inv_ack
 
 );
 
-    localparam int LINE_WORDS = LINE_BYTES / 4;
+    localparam int BOFF       = $clog2(XLEN / 8);   // byte-in-word bits
+    localparam int LINE_WORDS = LINE_BYTES / (XLEN / 8);
     localparam int SETS       = BYTES / (LINE_BYTES * WAYS);
     localparam int OFF        = $clog2(LINE_BYTES); // byte-offset bits
     localparam int IDX        = $clog2(SETS);       // index bits
-    localparam int WOFF       = OFF - 2;            // word-offset bits
-    localparam int TAGW       = 32 - OFF - IDX;
+    localparam int WOFF       = OFF - BOFF;         // word-offset bits
+    localparam int TAGW       = XLEN - OFF - IDX;
     localparam int WW         = WAYS > 1 ? $clog2(WAYS) : 1; // way-number bits
 
     if (SETS < 2) begin : g_bad
@@ -47,13 +49,13 @@ module icache #(
     end
 
     // The arrays, one of each per way
-    logic [31:0]     data_ram [WAYS][SETS*LINE_WORDS];
+    logic [XLEN-1:0] data_ram [WAYS][SETS*LINE_WORDS];
     logic [TAGW-1:0] tag_ram  [WAYS][SETS];
     logic [SETS-1:0] valid    [WAYS];
 
     // Lookup: every way read at the address given, compared the next cycle
-    logic [31:0]     a_q;
-    logic [31:0]     data_q  [WAYS];
+    logic [XLEN-1:0] a_q;
+    logic [XLEN-1:0] data_q  [WAYS];
     logic [TAGW-1:0] tag_q   [WAYS];
     logic [WAYS-1:0] valid_q, hits;
     logic            hit;
@@ -62,7 +64,7 @@ module icache #(
     always_ff @(posedge clk) begin
         a_q <= addr;
         for (int w = 0; w < WAYS; w++) begin
-            data_q[w]  <= data_ram[w][addr[OFF+IDX-1:2]];
+            data_q[w]  <= data_ram[w][addr[OFF+IDX-1:BOFF]];
             tag_q[w]   <= tag_ram[w][addr[OFF+IDX-1:OFF]];
             valid_q[w] <= valid[w][addr[OFF+IDX-1:OFF]];
         end
@@ -71,7 +73,7 @@ module icache #(
     always_comb begin
         hit_way = '0;
         for (int w = 0; w < WAYS; w++) begin
-            hits[w] = valid_q[w] && tag_q[w] == a_q[31:OFF+IDX];
+            hits[w] = valid_q[w] && tag_q[w] == a_q[XLEN-1:OFF+IDX];
             if (hits[w]) hit_way = WW'(w);
         end
     end
@@ -83,22 +85,22 @@ module icache #(
     always_comb begin
         rdata = '0;
         for (int w = 0; w < WAYS; w++)
-            rdata |= {32{hits[w]}} & data_q[w];
+            rdata |= {XLEN{hits[w]}} & data_q[w];
     end
 
     // Line fills
     typedef enum logic [1:0] { LOOKUP, FILL, SETTLE } state_t;
     state_t state;
 
-    logic [31-OFF:0] fill_line; // line address being filled
-    logic [WW-1:0]   fill_way;  // 	and the way it goes into
-    logic [WOFF-1:0] beat;
-    logic            fill_done;
-    logic [WW-1:0]   victim;
+    logic [XLEN-1-OFF:0] fill_line; // line address being filled
+    logic [WW-1:0]       fill_way;  // 	and the way it goes into
+    logic [WOFF-1:0]     beat;
+    logic                fill_done;
+    logic [WW-1:0]       victim;
 
     assign stall     = state != LOOKUP || !hit;
     assign req_valid = state == LOOKUP && !hit && !rst;
-    assign req_addr  = {a_q[31:OFF], {OFF{1'b0}}};
+    assign req_addr  = {a_q[XLEN-1:OFF], {OFF{1'b0}}};
     assign fill_done = state == FILL && resp_valid && beat == WOFF'(LINE_WORDS - 1);
     assign inv_ack   = invalidate && state == LOOKUP;
 
@@ -135,7 +137,7 @@ module icache #(
             case (state)
 
                 LOOKUP: if (req_valid && req_ready) begin
-                    fill_line <= a_q[31:OFF];
+                    fill_line <= a_q[XLEN-1:OFF];
                     fill_way  <= victim;
                     beat      <= '0;
                     state     <= FILL;
@@ -145,7 +147,7 @@ module icache #(
                     data_ram[fill_way][{fill_line[IDX-1:0], beat}] <= resp_data;
                     beat <= beat + 1'b1;
                     if (fill_done) begin
-                        tag_ram[fill_way][fill_line[IDX-1:0]] <= fill_line[31-OFF:IDX];
+                        tag_ram[fill_way][fill_line[IDX-1:0]] <= fill_line[XLEN-1-OFF:IDX];
                         valid[fill_way][fill_line[IDX-1:0]]   <= 1'b1;
                         state <= SETTLE;
                     end

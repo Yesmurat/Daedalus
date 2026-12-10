@@ -9,6 +9,7 @@ instruction cache drop its lines (ic_inval) before it completes.
 */
 module dcache #(
 
+    parameter int XLEN       = 32,
     parameter int BYTES      = 4096,
     parameter int LINE_BYTES = 16,
     parameter bit WRITE_BACK = 1'b1,
@@ -17,44 +18,45 @@ module dcache #(
 
 ) (
 
-    input  logic        clk,
-    input  logic        rst,
+    input  logic              clk,
+    input  logic              rst,
 
     // core: the access in EX
-    input  logic        read,   // DMemReadE
-    input  logic        write,  // DMemWriteE
-    input  logic [31:0] addr,   // DMemAddrE
-    input  logic [31:0] wdata,  // DMemWDataE: the value in its low bits
-    input  logic [3:0]  be,     // DMemBEE
-    input  logic        flush,  // DMemFenceIE: fence.i
-    input  logic        hold,   // the rest of the pipeline is stalled: EX's access waits
+    input  logic              read,   // DMemReadE
+    input  logic              write,  // DMemWriteE
+    input  logic [XLEN-1:0]   addr,   // DMemAddrE
+    input  logic [XLEN-1:0]   wdata,  // DMemWDataE: the value in its low bits
+    input  logic [XLEN/8-1:0] be, // DMemBEE
+    input  logic              flush,  // DMemFenceIE: fence.i
+    input  logic              hold,   // the rest of the pipeline is stalled: EX's access waits
     // the answer for the access in MEM
-    output logic [31:0] rdata,  // RD_data
-    output logic        stall,  // DMemStall
+    output logic [XLEN-1:0]   rdata,  // RD_data
+    output logic              stall,  // DMemStall
 
     // memory bus: line reads; line writes (write-back), word writes (write-through)
-    output logic        req_valid,
-    input  logic        req_ready,
-    output logic        req_write,
-    output logic        req_line,
-    output logic [31:0] req_addr,
-    output logic [31:0] req_wdata,
-    output logic [3:0]  req_be,
-    input  logic        resp_valid,
-    input  logic [31:0] resp_data,
+    output logic              req_valid,
+    input  logic              req_ready,
+    output logic              req_write,
+    output logic              req_line,
+    output logic [XLEN-1:0]   req_addr,
+    output logic [XLEN-1:0]   req_wdata,
+    output logic [XLEN/8-1:0] req_be,
+    input  logic              resp_valid,
+    input  logic [XLEN-1:0]   resp_data,
 
     // fence.i: the instruction cache drops its lines, when idle (acknowledged)
-    output logic        ic_inval,
-    input  logic        ic_inval_ack
+    output logic              ic_inval,
+    input  logic              ic_inval_ack
 
 );
 
-    localparam int LINE_WORDS = LINE_BYTES / 4;
+    localparam int BOFF       = $clog2(XLEN / 8);   // byte-in-word bits
+    localparam int LINE_WORDS = LINE_BYTES / (XLEN / 8);
     localparam int SETS       = BYTES / (LINE_BYTES * WAYS);
     localparam int OFF        = $clog2(LINE_BYTES);
     localparam int IDX        = $clog2(SETS);
-    localparam int WOFF       = OFF - 2;
-    localparam int TAGW       = 32 - OFF - IDX;
+    localparam int WOFF       = OFF - BOFF;
+    localparam int TAGW       = XLEN - OFF - IDX;
     localparam int PW         = WB_DEPTH > 1 ? $clog2(WB_DEPTH) : 1;
     localparam int WW         = WAYS > 1 ? $clog2(WAYS) : 1; // way-number bits
 
@@ -63,18 +65,18 @@ module dcache #(
     end
 
     // A store's value, copied to every byte lane its enables could pick
-    logic [31:0] wrep;
+    logic [XLEN-1:0] wrep;
 
     always_comb begin
         case (be)
-            4'b0001, 4'b0010, 4'b0100, 4'b1000: wrep = {4{wdata[7:0]}};
-            4'b0011, 4'b1100:                   wrep = {2{wdata[15:0]}};
+            4'b0001, 4'b0010, 4'b0100, 4'b1000: wrep = {(XLEN/8){wdata[7:0]}};
+            4'b0011, 4'b1100:                   wrep = {(XLEN/16){wdata[15:0]}};
             default:                            wrep = wdata;
         endcase
     end
 
     // The arrays, one of each per way
-    logic [31:0]     data_ram [WAYS][SETS*LINE_WORDS];
+    logic [XLEN-1:0] data_ram [WAYS][SETS*LINE_WORDS];
     logic [TAGW-1:0] tag_ram  [WAYS][SETS];
     logic [SETS-1:0] valid    [WAYS];
     logic [SETS-1:0] dirty    [WAYS];
@@ -85,16 +87,16 @@ module dcache #(
 
     // The access in MEM and what the arrays held for it (taken when the
     // pipeline moves on: adv)
-    logic            m_read, m_write, m_flush;
-    logic [31:0]     m_addr, m_wdata;
-    logic [3:0]      m_be;
-    logic [31:0]     data_q  [WAYS];
-    logic [TAGW-1:0] tag_q   [WAYS];
-    logic [WAYS-1:0] valid_q, hits;
-    logic            hit;
-    logic [WW-1:0]   hit_way;
-    logic [IDX-1:0]  m_idx;
-    logic [WOFF-1:0] beat;
+    logic              m_read, m_write, m_flush;
+    logic [XLEN-1:0]   m_addr, m_wdata;
+    logic [XLEN/8-1:0] m_be;
+    logic [XLEN-1:0]   data_q  [WAYS];
+    logic [TAGW-1:0]   tag_q   [WAYS];
+    logic [WAYS-1:0]   valid_q, hits;
+    logic              hit;
+    logic [WW-1:0]     hit_way;
+    logic [IDX-1:0]    m_idx;
+    logic [WOFF-1:0]   beat;
 
     // The way a miss replaces: chosen in LOOKUP, kept until the fill is done
     logic [WW-1:0]   victim, way_q, vway;
@@ -125,7 +127,7 @@ module dcache #(
     assign rd_en   = adv || state == WBACK || state == WBURST;
     assign rd_word = state == WBACK  ? {m_idx, {WOFF{1'b0}}}
                    : state == WBURST ? {m_idx, beat + 1'b1}
-                   :                   addr[OFF+IDX-1:2];
+                   :                   addr[OFF+IDX-1:BOFF];
 
     always_ff @(posedge clk) begin
         if (rst) begin
@@ -163,7 +165,7 @@ module dcache #(
     always_comb begin
         hit_way = '0;
         for (int w = 0; w < WAYS; w++) begin
-            hits[w] = valid_q[w] && tag_q[w] == m_addr[31:OFF+IDX];
+            hits[w] = valid_q[w] && tag_q[w] == m_addr[XLEN-1:OFF+IDX];
             if (hits[w]) hit_way = WW'(w);
         end
     end
@@ -172,12 +174,12 @@ module dcache #(
     assign vway = state == LOOKUP ? victim : way_q;
 
     // The write buffer (write-through): a FIFO of word writes
-    logic [WB_DEPTH-1:0] wb_valid;
-    logic [29:0]         wb_word [WB_DEPTH];
-    logic [31:0]         wb_data [WB_DEPTH];
-    logic [3:0]          wb_be   [WB_DEPTH];
-    logic [PW-1:0]       wb_head, wb_tail;
-    logic                wb_full, wb_empty, conflict;
+    logic [WB_DEPTH-1:0]  wb_valid;
+    logic [XLEN-1-BOFF:0] wb_word [WB_DEPTH];
+    logic [XLEN-1:0]      wb_data [WB_DEPTH];
+    logic [XLEN/8-1:0]    wb_be   [WB_DEPTH];
+    logic [PW-1:0]        wb_head, wb_tail;
+    logic                 wb_full, wb_empty, conflict;
 
     assign wb_full  = &wb_valid;
     assign wb_empty = ~|wb_valid;
@@ -186,7 +188,7 @@ module dcache #(
     always_comb begin
         conflict = 1'b0;
         for (int i = 0; i < WB_DEPTH; i++)
-            if (wb_valid[i] && wb_word[i][29:WOFF] == m_addr[31:OFF]) conflict = 1'b1;
+            if (wb_valid[i] && wb_word[i][XLEN-1-BOFF:WOFF] == m_addr[XLEN-1:OFF]) conflict = 1'b1;
     end
 
     function automatic logic [PW-1:0] wb_next(input logic [PW-1:0] p);
@@ -195,12 +197,12 @@ module dcache #(
     endfunction
 
     // Control
-    logic        miss;         // the access in MEM needs its line fetched
-    logic        evict;        // 	and the line it replaces is dirty
-    logic        push;         // a store into the write buffer, now
-    logic        store_now;    // a store into the line, now
-    logic        want_fill, fill_ok, accepted;
-    logic [31:0] ldata;        // the load's word, caught from the fill
+    logic            miss;         // the access in MEM needs its line fetched
+    logic            evict;        // 	and the line it replaces is dirty
+    logic            push;         // a store into the write buffer, now
+    logic            store_now;    // a store into the line, now
+    logic            want_fill, fill_ok, accepted;
+    logic [XLEN-1:0] ldata;        // the load's word, caught from the fill
 
     assign miss      = !hit && (m_read || (WRITE_BACK && m_write));
     assign evict     = WRITE_BACK && valid_q[vway] && dirty[vway][m_idx];
@@ -214,7 +216,7 @@ module dcache #(
         req_valid = 1'b0;
         req_write = 1'b0;
         req_line  = 1'b0;
-        req_addr  = {wb_word[wb_head], 2'b00};
+        req_addr  = {wb_word[wb_head], {BOFF{1'b0}}};
         req_wdata = wb_data[wb_head];
         req_be    = wb_be[wb_head];
         if (state == WBACK) begin            // the dirty line, back to memory
@@ -230,7 +232,7 @@ module dcache #(
 
         else if (fill_ok) begin          // a line fill
             req_valid = !rst;
-            req_addr  = {m_addr[31:OFF], {OFF{1'b0}}};
+            req_addr  = {m_addr[XLEN-1:OFF], {OFF{1'b0}}};
         end
 
         else if (!wb_empty) begin        // a buffered write
@@ -256,35 +258,35 @@ module dcache #(
     assign ic_inval = state == FINV;
 
     // A store's write, kept a cycle for the next access (see the top)
-    logic        fwd_valid;
-    logic [29:0] fwd_word;
-    logic [31:0] fwd_data;
-    logic [3:0]  fwd_be;
+    logic                 fwd_valid;
+    logic [XLEN-1-BOFF:0] fwd_word;
+    logic [XLEN-1:0]      fwd_data;
+    logic [XLEN/8-1:0]    fwd_be;
 
     always_ff @(posedge clk) begin
         if (rst) fwd_valid <= 1'b0;
         else if (adv) begin
             fwd_valid <= store_now;
-            fwd_word  <= m_addr[31:2];
+            fwd_word  <= m_addr[XLEN-1:BOFF];
             fwd_data  <= m_wdata;
             fwd_be    <= m_be;
         end
     end
 
     // The hit's word, picked by the hits themselves (one-hot)
-    logic [31:0] hit_data;
+    logic [XLEN-1:0] hit_data;
 
     always_comb begin
         hit_data = '0;
         for (int w = 0; w < WAYS; w++)
-            hit_data |= {32{hits[w]}} & data_q[w];
+            hit_data |= {XLEN{hits[w]}} & data_q[w];
     end
 
     always_comb begin
         if (state == DONE) rdata = ldata;
         else
-            for (int i = 0; i < 4; i++)
-                rdata[8*i +: 8] = (fwd_valid && fwd_word == m_addr[31:2] && fwd_be[i])
+            for (int i = 0; i < XLEN / 8; i++)
+                rdata[8*i +: 8] = (fwd_valid && fwd_word == m_addr[XLEN-1:BOFF] && fwd_be[i])
                                 ? fwd_data[8*i +: 8] : hit_data[8*i +: 8];
     end
 
@@ -327,13 +329,13 @@ module dcache #(
 
             // stores
             if (store_now) begin
-                for (int i = 0; i < 4; i++)
-                    if (m_be[i]) data_ram[st_way][m_addr[OFF+IDX-1:2]][8*i +: 8] <= m_wdata[8*i +: 8];
+                for (int i = 0; i < XLEN / 8; i++)
+                    if (m_be[i]) data_ram[st_way][m_addr[OFF+IDX-1:BOFF]][8*i +: 8] <= m_wdata[8*i +: 8];
                 if (WRITE_BACK) dirty[st_way][m_idx] <= 1'b1;
             end
             if (push) begin
                 wb_valid[wb_tail] <= 1'b1;
-                wb_word[wb_tail]  <= m_addr[31:2];
+                wb_word[wb_tail]  <= m_addr[XLEN-1:BOFF];
                 wb_data[wb_tail]  <= m_wdata;
                 wb_be[wb_tail]    <= m_be;
                 wb_tail           <= wb_next(wb_tail);
@@ -381,10 +383,10 @@ module dcache #(
 
                 FILL: if (resp_valid) begin
                     data_ram[way_q][{m_idx, beat}] <= resp_data;
-                    if (beat == m_addr[OFF-1:2]) ldata <= resp_data;
+                    if (beat == m_addr[OFF-1:BOFF]) ldata <= resp_data;
                     beat <= beat + 1'b1;
                     if (fill_done) begin
-                        tag_ram[way_q][m_idx] <= m_addr[31:OFF+IDX];
+                        tag_ram[way_q][m_idx] <= m_addr[XLEN-1:OFF+IDX];
                         valid[way_q][m_idx]   <= 1'b1;
                         state          <= DONE;
                     end

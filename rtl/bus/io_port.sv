@@ -6,68 +6,68 @@ on: the word, and whether the slave returned an error - a load or store
 access fault. Only from MEM: nothing can cancel the instruction there any
 more, so a store never reaches a peripheral twice.
 */
-module io_port (
+module io_port #(parameter int XLEN = 32) (
 
-    input  logic        clk,
-    input  logic        rst,
+    input  logic              clk,
+    input  logic              rst,
 
     // the access in EX, taken when the pipeline moves on (advance)
-    input  logic        advance,  // !DMemStall
-    input  logic        read,
-    input  logic        write,
-    input  logic [31:0] addr,
-    input  logic [31:0] wdata,    // the value in its low bits
-    input  logic [3:0]  be,
+    input  logic              advance,  // !DMemStall
+    input  logic              read,
+    input  logic              write,
+    input  logic [XLEN-1:0]   addr,
+    input  logic [XLEN-1:0]   wdata,    // the value in its low bits
+    input  logic [XLEN/8-1:0] be,
 
     // the answer, for the access in MEM
-    output logic        sel,      // the access in MEM is an I/O one...
-    output logic        stall,    // 	not answered yet
-    output logic [31:0] rdata,
-    output logic        fault,    // 	the slave returned an error
+    output logic              sel,      // the access in MEM is an I/O one...
+    output logic              stall,    // 	not answered yet
+    output logic [XLEN-1:0]   rdata,
+    output logic              fault,    // 	the slave returned an error
 
     // AXI4-Lite
-    output logic [31:0] awaddr,
-    output logic [2:0]  awprot,
-    output logic        awvalid,
-    input  logic        awready,
+    output logic [XLEN-1:0]   awaddr,
+    output logic [2:0]        awprot,
+    output logic              awvalid,
+    input  logic              awready,
 
-    output logic [31:0] wdata_o,
-    output logic [3:0]  wstrb,
-    output logic        wvalid,
-    input  logic        wready,
+    output logic [XLEN-1:0]   wdata_o,
+    output logic [XLEN/8-1:0] wstrb,
+    output logic              wvalid,
+    input  logic              wready,
 
     /* verilator lint_off UNUSEDSIGNAL */
-    input  logic [1:0]  bresp,
+    input  logic [1:0]        bresp,
     /* verilator lint_on UNUSEDSIGNAL */
-    input  logic        bvalid,
-    output logic        bready,
+    input  logic              bvalid,
+    output logic              bready,
 
-    output logic [31:0] araddr,
-    output logic [2:0]  arprot,
-    output logic        arvalid,
-    input  logic        arready,
+    output logic [XLEN-1:0]   araddr,
+    output logic [2:0]        arprot,
+    output logic              arvalid,
+    input  logic              arready,
 
-    input  logic [31:0] rdata_i,
+    input  logic [XLEN-1:0]   rdata_i,
     /* verilator lint_off UNUSEDSIGNAL */
-    input  logic [1:0]  rresp,
+    input  logic [1:0]        rresp,
     /* verilator lint_on UNUSEDSIGNAL */
-    input  logic        rvalid,
-    output logic        rready
+    input  logic              rvalid,
+    output logic              rready
 
 );
 
     // The access in MEM
-    logic        m_read, m_write;
-    logic [31:0] m_addr, m_wdata;
-    logic [3:0]  m_be;
+    logic              m_read, m_write;
+    logic [XLEN-1:0]   m_addr, m_wdata;
+    logic [XLEN/8-1:0] m_be;
 
     // A store's value, copied to every byte lane its enables could pick
-    logic [31:0] wrep;
+    logic [XLEN-1:0] wrep;
 
     always_comb begin
         case (be)
-            4'b0001, 4'b0010, 4'b0100, 4'b1000: wrep = {4{wdata[7:0]}};
-            4'b0011, 4'b1100:                   wrep = {2{wdata[15:0]}};
+            4'b0001, 4'b0010, 4'b0100, 4'b1000: wrep = {(XLEN/8){wdata[7:0]}};
+            4'b0011, 4'b1100:                   wrep = {(XLEN/16){wdata[15:0]}};
             default:                            wrep = wdata;
         endcase
     end

@@ -6,40 +6,41 @@ cycle after EX resolves the branch.
 */
 module branch_predict #(
 
+    parameter int XLEN    = 32,
     parameter int ENTRIES = 128 // counters; a power of two
 
 ) (
 
-    input  logic        clk,
+    input  logic            clk,
 
     // Fetch
-    input  logic [31:0] fetch_addr,      // the PC fetch moves to next cycle
-    input  logic [31:0] instr,           // the instruction at pc
-    input  logic [31:0] pc,
-    output logic        taken,           // predicted taken: fetch target next
-    output logic [31:0] target,
-    output logic [1:0]  counter,         // this branch's counter, for the update
+    input  logic [XLEN-1:0] fetch_addr,      // the PC fetch moves to next cycle
+    input  logic [31:0]     instr,           // the instruction at pc
+    input  logic [XLEN-1:0] pc,
+    output logic            taken,           // predicted taken: fetch target next
+    output logic [XLEN-1:0] target,
+    output logic [1:0]      counter,         // this branch's counter, for the update
 
     // Update, from a conditional branch resolved in EX
-    input  logic        update,          // a branch on the right path is in EX
-    input  logic [31:0] update_pc,
-    input  logic        update_backward, // its offset is negative
-    input  logic        update_taken,    // its outcome
-    input  logic [1:0]  update_counter   // its counter as read at fetch
+    input  logic            update,          // a branch on the right path is in EX
+    input  logic [XLEN-1:0] update_pc,
+    input  logic            update_backward, // its offset is negative
+    input  logic            update_taken,    // its outcome
+    input  logic [1:0]      update_counter   // its counter as read at fetch
 
 );
 
     localparam int IW = $clog2(ENTRIES);
 
-    logic        is_branch, is_jal;
-    logic [31:0] imm_b, imm_j, target_b, target_j;
+    logic            is_branch, is_jal;
+    logic [XLEN-1:0] imm_b, imm_j, target_b, target_j;
 
     assign is_branch = (instr[6:0] == 7'b1100011);
     assign is_jal    = (instr[6:0] == 7'b1101111);
 
     // B-type and J-type immediates; a negative one means a backward branch.
-    assign imm_b = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};
-    assign imm_j = {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0};
+    assign imm_b = {{(XLEN-12){instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};
+    assign imm_j = {{(XLEN-20){instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0};
 
     // Both targets are added at once and the decode picks one at the end, off
     // fetch's longest path (instruction in, next fetch address out)

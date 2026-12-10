@@ -14,72 +14,72 @@ is high.
 	zero: mstatush, mhpmcounter/mhpmevent3-31, mvendorid ... mconfigptr
 	any other CSR, PMP's included, is illegal
 */
-module csr (
+module csr #(parameter int XLEN = 32) (
 
-    input  logic        clk,
-    input  logic        rst,
-    input  logic        stall,
+    input  logic            clk,
+    input  logic            rst,
+    input  logic            stall,
 
     // the instruction in MEM
-    input  logic        valid,     //   an instruction, not a bubble
-    input  logic        csr,       //   a CSR instruction...
-    input  logic [11:0] addr,      // 	its CSR
-    input  logic [1:0]  op,        // 	01 write, 10 set, 11 clear (funct3[1:0])
-    input  logic        src_zero,  // 	rs1 / zimm is 0: set and clear write nothing
-    input  logic [31:0] operand,   // 	rs1's value or zimm
-    input  logic        exc,       //   an exception raised on its way here...
-    input  logic [3:0]  exc_cause, // 	its cause
-    input  logic [31:0] exc_tval,  // 	and mtval
-    input  logic        mret,
-    input  logic        fencei,
-    input  logic [31:0] pc,        //   its PC
-    input  logic [31:0] next_pc,   //   the PC it goes on to
+    input  logic            valid,     //   an instruction, not a bubble
+    input  logic            csr,       //   a CSR instruction...
+    input  logic [11:0]     addr,      // 	its CSR
+    input  logic [1:0]      op,        // 	01 write, 10 set, 11 clear (funct3[1:0])
+    input  logic            src_zero,  // 	rs1 / zimm is 0: set and clear write nothing
+    input  logic [XLEN-1:0] operand,   // 	rs1's value or zimm
+    input  logic            exc,       //   an exception raised on its way here...
+    input  logic [3:0]      exc_cause, // 	its cause
+    input  logic [XLEN-1:0] exc_tval,  // 	and mtval
+    input  logic            mret,
+    input  logic            fencei,
+    input  logic [XLEN-1:0] pc,        //   its PC
+    input  logic [XLEN-1:0] next_pc,   //   the PC it goes on to
 
-    input  logic        irq_software,
-    input  logic        irq_timer,
-    input  logic        irq_external,
-    input  logic [63:0] mtime,
+    input  logic            irq_software,
+    input  logic            irq_timer,
+    input  logic            irq_external,
+    input  logic [63:0]     mtime,
 
-    output logic [31:0] rdata,     // a CSR instruction's result
-    output logic        redirect,
-    output logic [31:0] target,
-    output logic        trap,      // the instruction traps: it doesn't commit
-    output logic        intr       // an interrupt is taken after it
+    output logic [XLEN-1:0] rdata,     // a CSR instruction's result
+    output logic            redirect,
+    output logic [XLEN-1:0] target,
+    output logic            trap,      // the instruction traps: it doesn't commit
+    output logic            intr       // an interrupt is taken after it
 
 `ifdef RISCV_FORMAL
     ,
     // Each CSR before and after the instruction in MEM, for RVFI
-    output logic [31:0] rvfi_mstatus_r,  rvfi_mstatus_w,
-    output logic [31:0] rvfi_mie_r,      rvfi_mie_w,
-    output logic [31:0] rvfi_mtvec_r,    rvfi_mtvec_w,
-    output logic [31:0] rvfi_mscratch_r, rvfi_mscratch_w,
-    output logic [31:0] rvfi_mepc_r,     rvfi_mepc_w,
-    output logic [31:0] rvfi_mcause_r,   rvfi_mcause_w,
-    output logic [31:0] rvfi_mtval_r,    rvfi_mtval_w,
-    output logic [31:0] rvfi_mip_r,      rvfi_mip_w,
-    output logic [63:0] rvfi_mcycle_r,   rvfi_mcycle_w,
-    output logic [63:0] rvfi_minstret_r, rvfi_minstret_w
+    output logic [XLEN-1:0] rvfi_mstatus_r,  rvfi_mstatus_w,
+    output logic [XLEN-1:0] rvfi_mie_r,      rvfi_mie_w,
+    output logic [XLEN-1:0] rvfi_mtvec_r,    rvfi_mtvec_w,
+    output logic [XLEN-1:0] rvfi_mscratch_r, rvfi_mscratch_w,
+    output logic [XLEN-1:0] rvfi_mepc_r,     rvfi_mepc_w,
+    output logic [XLEN-1:0] rvfi_mcause_r,   rvfi_mcause_w,
+    output logic [XLEN-1:0] rvfi_mtval_r,    rvfi_mtval_w,
+    output logic [XLEN-1:0] rvfi_mip_r,      rvfi_mip_w,
+    output logic [63:0]     rvfi_mcycle_r,   rvfi_mcycle_w,
+    output logic [63:0]     rvfi_minstret_r, rvfi_minstret_w
 `endif
 
 );
 
-    localparam logic [31:0] MISA = 32'h4000_1100; // MXL = 32, I, M
+    localparam logic [XLEN-1:0] MISA = 32'h4000_1100; // MXL = 32, I, M
 
     // ---------------------------------------------------------------
     // State
-    logic        mstatus_mie, mstatus_mpie;
-    logic        mie_msie, mie_mtie, mie_meie;
-    logic [29:0] mtvec_base;
-    logic        mtvec_mode;
-    logic [31:0] mscratch, mcause, mtval;
-    logic [29:0] mepc;                 // bits 31:2
-    logic [63:0] mcycle, minstret;
+    logic            mstatus_mie, mstatus_mpie;
+    logic            mie_msie, mie_mtie, mie_meie;
+    logic [XLEN-3:0] mtvec_base;
+    logic            mtvec_mode;
+    logic [XLEN-1:0] mscratch, mcause, mtval;
+    logic [XLEN-3:0] mepc;             // the PC but its low bits
+    logic [63:0]     mcycle, minstret;
 
-    logic [31:0] mstatus_v, mie_v, mip_v, mtvec_v, mepc_v;
+    logic [XLEN-1:0] mstatus_v, mie_v, mip_v, mtvec_v, mepc_v;
 
-    assign mstatus_v = {19'b0, 2'b11, 3'b0, mstatus_mpie, 3'b0, mstatus_mie, 3'b0};
-    assign mie_v     = {20'b0, mie_meie, 3'b0, mie_mtie, 3'b0, mie_msie, 3'b0};
-    assign mip_v     = {20'b0, irq_external, 3'b0, irq_timer, 3'b0, irq_software, 3'b0};
+    assign mstatus_v = XLEN'({2'b11, 3'b0, mstatus_mpie, 3'b0, mstatus_mie, 3'b0});
+    assign mie_v     = XLEN'({mie_meie, 3'b0, mie_mtie, 3'b0, mie_msie, 3'b0});
+    assign mip_v     = XLEN'({irq_external, 3'b0, irq_timer, 3'b0, irq_software, 3'b0});
     assign mtvec_v   = {mtvec_base, 1'b0, mtvec_mode};
     assign mepc_v    = {mepc, 2'b00};
 
@@ -89,25 +89,25 @@ module csr (
 
     always_comb begin
         exists = 1'b1;
-        rdata  = 32'b0;
+        rdata  = '0;
         case (addr)
             12'h300: rdata = mstatus_v;
             12'h301: rdata = MISA;
             12'h304: rdata = mie_v;
             12'h305: rdata = mtvec_v;
-            12'h310: rdata = 32'b0;            // mstatush
+            12'h310: rdata = '0;               // mstatush
             12'h340: rdata = mscratch;
             12'h341: rdata = mepc_v;
             12'h342: rdata = mcause;
             12'h343: rdata = mtval;
             12'h344: rdata = mip_v;
-            12'hB00, 12'hC00: rdata = mcycle[31:0];
+            12'hB00, 12'hC00: rdata = mcycle[XLEN-1:0];
             12'hB80, 12'hC80: rdata = mcycle[63:32];
-            12'hB02, 12'hC02: rdata = minstret[31:0];
+            12'hB02, 12'hC02: rdata = minstret[XLEN-1:0];
             12'hB82, 12'hC82: rdata = minstret[63:32];
-            12'hC01: rdata = mtime[31:0];
+            12'hC01: rdata = mtime[XLEN-1:0];
             12'hC81: rdata = mtime[63:32];
-            12'hF11, 12'hF12, 12'hF13, 12'hF14, 12'hF15: rdata = 32'b0; // IDs, mconfigptr
+            12'hF11, 12'hF12, 12'hF13, 12'hF14, 12'hF15: rdata = '0; // IDs, mconfigptr
             default:
                 // mhpmcounter3-31(h), mhpmevent3-31: zero
                 exists = (addr[11:5] == 7'b1011000 || addr[11:5] == 7'b1011100 ||
@@ -117,10 +117,10 @@ module csr (
 
     // ---------------------------------------------------------------
     // The decision
-    logic       writes, illegal, exc_all, do_mret, do_fencei, csr_write;
-    logic [2:0] pending;
-    logic [3:0] icause;
-    logic [31:0] wval;
+    logic            writes, illegal, exc_all, do_mret, do_fencei, csr_write;
+    logic [2:0]      pending;
+    logic [3:0]      icause;
+    logic [XLEN-1:0] wval;
 
     assign writes    = csr && (op == 2'b01 || !src_zero);
     assign illegal   = csr && (!exists || (addr[11:10] == 2'b11 && writes));
@@ -136,7 +136,7 @@ module csr (
     assign redirect  = exc_all || intr || do_mret || do_fencei;
     assign target    = do_mret                ? mepc_v
                      : do_fencei              ? next_pc
-                     : (intr && mtvec_mode)   ? {mtvec_base + 30'(icause), 2'b00}
+                     : (intr && mtvec_mode)   ? {mtvec_base + (XLEN-2)'(icause), 2'b00}
                      :                          {mtvec_base, 2'b00};
 
     always_comb begin
@@ -149,10 +149,10 @@ module csr (
 
     // ---------------------------------------------------------------
     // Next state, written in the cycle MEM moves on
-    logic        mie_n, mpie_n, msie_n, mtie_n, meie_n, mtvec_mode_n;
-    logic [29:0] mtvec_base_n, mepc_n;
-    logic [31:0] mscratch_n, mcause_n, mtval_n;
-    logic [63:0] mcycle_n, minstret_n;
+    logic            mie_n, mpie_n, msie_n, mtie_n, meie_n, mtvec_mode_n;
+    logic [XLEN-3:0] mtvec_base_n, mepc_n;
+    logic [XLEN-1:0] mscratch_n, mcause_n, mtval_n;
+    logic [63:0]     mcycle_n, minstret_n;
 
     always_comb begin
         mie_n        = mstatus_mie;
@@ -170,9 +170,9 @@ module csr (
         minstret_n   = minstret;
 
         if (exc_all || intr) begin
-            mepc_n   = exc_all ? pc[31:2] : next_pc[31:2];
-            mcause_n = exc_all ? (exc ? {28'b0, exc_cause} : 32'd2) : {1'b1, 27'b0, icause};
-            mtval_n  = exc_all && exc ? exc_tval : 32'b0;
+            mepc_n   = exc_all ? pc[XLEN-1:2] : next_pc[XLEN-1:2];
+            mcause_n = exc_all ? (exc ? XLEN'(exc_cause) : XLEN'(2)) : {1'b1, (XLEN-1)'(icause)};
+            mtval_n  = exc_all && exc ? exc_tval : '0;
             mpie_n   = mstatus_mie;
             mie_n    = 1'b0;
         end
@@ -186,9 +186,9 @@ module csr (
             case (addr)
                 12'h300: begin mie_n = wval[3]; mpie_n = wval[7]; end
                 12'h304: begin msie_n = wval[3]; mtie_n = wval[7]; meie_n = wval[11]; end
-                12'h305: begin mtvec_base_n = wval[31:2]; mtvec_mode_n = wval[0]; end
+                12'h305: begin mtvec_base_n = wval[XLEN-1:2]; mtvec_mode_n = wval[0]; end
                 12'h340: mscratch_n = wval;
-                12'h341: mepc_n     = wval[31:2];
+                12'h341: mepc_n     = wval[XLEN-1:2];
                 12'h342: mcause_n   = wval;
                 12'h343: mtval_n    = wval;
                 12'hB00: mcycle_n   = {mcycle[63:32], wval};
@@ -215,9 +215,9 @@ module csr (
             mie_msie     <= 1'b0;
             mie_mtie     <= 1'b0;
             mie_meie     <= 1'b0;
-            mtvec_base   <= 30'b0;
+            mtvec_base   <= '0;
             mtvec_mode   <= 1'b0;
-            mcause       <= 32'b0;
+            mcause       <= '0;
             mcycle       <= 64'b0;
             minstret     <= 64'b0;
 
@@ -251,15 +251,15 @@ module csr (
 `ifdef RISCV_FORMAL
     // A CSR instruction's write is reported raw, before read-only and WARL
     // bits apply (riscv-formal's convention); a trap's or mret's, as stored.
-    function automatic logic [31:0] rvfi_w(input logic [11:0] a, input logic [31:0] next);
+    function automatic logic [XLEN-1:0] rvfi_w(input logic [11:0] a, input logic [XLEN-1:0] next);
         if (csr_write && addr == a) rvfi_w = wval;
         else                        rvfi_w = next;
     endfunction
 
     assign rvfi_mstatus_r  = mstatus_v;
-    assign rvfi_mstatus_w  = rvfi_w(12'h300, {19'b0, 2'b11, 3'b0, mpie_n, 3'b0, mie_n, 3'b0});
+    assign rvfi_mstatus_w  = rvfi_w(12'h300, XLEN'({2'b11, 3'b0, mpie_n, 3'b0, mie_n, 3'b0}));
     assign rvfi_mie_r      = mie_v;
-    assign rvfi_mie_w      = rvfi_w(12'h304, {20'b0, meie_n, 3'b0, mtie_n, 3'b0, msie_n, 3'b0});
+    assign rvfi_mie_w      = rvfi_w(12'h304, XLEN'({meie_n, 3'b0, mtie_n, 3'b0, msie_n, 3'b0}));
     assign rvfi_mtvec_r    = mtvec_v;
     assign rvfi_mtvec_w    = rvfi_w(12'h305, {mtvec_base_n, 1'b0, mtvec_mode_n});
     assign rvfi_mscratch_r = mscratch;

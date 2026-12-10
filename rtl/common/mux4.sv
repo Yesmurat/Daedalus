@@ -1,11 +1,11 @@
-module mux4 (
+module mux4 #(parameter int XLEN = 32) (
 
-    input  logic [31:0] d0,
-    input  logic [31:0] d1,
-    input  logic [31:0] d2,
-    input  logic [31:0] d3,
-    input  logic [1:0]  s,
-    output logic [31:0] y
+    input  logic [XLEN-1:0] d0,
+    input  logic [XLEN-1:0] d1,
+    input  logic [XLEN-1:0] d2,
+    input  logic [XLEN-1:0] d3,
+    input  logic [1:0]      s,
+    output logic [XLEN-1:0] y
 
 );
 
@@ -18,7 +18,7 @@ module mux4 (
             2'b10: y = d2;
             2'b11: y = d3;
 
-            default: y = 32'b0;
+            default: y = '0;
 
         endcase
 
