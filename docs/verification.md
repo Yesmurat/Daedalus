@@ -584,7 +584,8 @@ caches in both write policies, and the peripherals.
 
 `make synth-test` synthesizes the core (`riscv`, no memories) with Yosys,
 technology-independent (`synth/`; gate counts in `synth/build/generic.stat`),
-and runs all the tests on the gate-level netlist, behind
+and runs all the tests on the gate-level netlist (built with `-fno-gate`: CI's
+Verilator 5.020 miscompiles the RV64 multiplier's netlist without it), behind
 `sim/netlist_wrapper.sv`. Cycle counts must match the RTL's exactly. The
 synthesis fails on combinational loops, multiple or missing drivers, or a
 latch. Breaking one XOR gate in the netlist by hand fails every test. It

@@ -114,8 +114,11 @@ $(CHIP_BUILD_DIR)/Vchip_top: $(CHIP_SOURCES) $(if $(NETLIST_CHIP),$(NETLIST_CHIP
 # sees a loop through IMemAddr that isn't one bit by bit - it feeds the
 # branch predictor's table, whose read is registered (Yosys's `check`
 # finds no loop). The warning is about simulation speed, not correctness.
+# -fno-gate: Verilator 5.020 (CI's) miscompiles the RV64 netlist's
+# multiplier with its gate optimization - the same netlist passes without it,
+# with -O0, and with a newer Verilator.
 $(SYNTH_BUILD_DIR)/Vtop: $(NETLIST_SOURCES) sim_main.cpp
-	$(VERILATOR) --cc --exe --build --trace -Wno-UNOPTFLAT $(NETLIST_VFLAGS) \
+	$(VERILATOR) --cc --exe --build --trace -Wno-UNOPTFLAT -fno-gate $(NETLIST_VFLAGS) \
 		--top-module $(TOP) $(XFLAGS) \
 		-Mdir $(SYNTH_BUILD_DIR) \
 		$(NETLIST_SOURCES) \
