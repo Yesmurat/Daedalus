@@ -8,7 +8,8 @@
 #   make drc       KLayout DRC on the final GDS
 #   make lvs       KLayout LVS: the GDS against the routed netlist
 #   make test      riscv-tests on the routed netlist (gate-level simulation);
-#                  the chip's also runs the FreeRTOS demo
+#                  the chip's also runs the FreeRTOS demo, and compares cycle
+#                  counts with the RTL's
 #   make report    the summary again (timing, area, power, DRC/LVS)
 #   make clean
 #
@@ -97,7 +98,7 @@ test: $(NETLIST)
 	@$(MAKE) --no-print-directory -s -C $(ROOT)/sim chip NETLIST_CHIP=$(abspath $(NETLIST)) \
 		CHIP_BUILD_DIR=obj_dir_chip_gate >$(BUILD)/chip_gls_build.log 2>&1 \
 		|| { tail -n 20 $(BUILD)/chip_gls_build.log; exit 1; }
-	@$(MAKE) --no-print-directory -C $(ROOT) chip-run CHIP_SIM=sim/obj_dir_chip_gate/Vchip_top
+	@$(MAKE) --no-print-directory -C $(ROOT) chip-run chip-compare CHIP_SIM=sim/obj_dir_chip_gate/Vchip_top
 
 else
 

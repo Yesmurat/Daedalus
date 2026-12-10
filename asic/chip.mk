@@ -19,10 +19,19 @@ include $(ASIC_DIR)/chip_clock.mk
 # Bytes in each cache
 ICACHE ?= 1024
 DCACHE ?= 1024
-export VERILOG_TOP_PARAMS = CLK_HZ $(CHIP_CLK_HZ) ICACHE_BYTES $(ICACHE) DCACHE_BYTES $(DCACHE)
+IWAYS  ?= 4
+export VERILOG_TOP_PARAMS = CLK_HZ $(CHIP_CLK_HZ) ICACHE_BYTES $(ICACHE) DCACHE_BYTES $(DCACHE) ICACHE_WAYS $(IWAYS)
 
 # The data arrays are bigger than ORFS's limit for memories made of flip-flops
 export SYNTH_MEMORY_MAX_BITS = 65536
 
-export CORE_UTILIZATION ?= 40
+# Looser than the pipeline's: the arrays' read multiplexers crowd the lowest
+# metal, where routing doesn't converge at the platform's density (0.6)
+export CORE_UTILIZATION ?= 35
+export PLACE_DENSITY    ?= 0.45
+
+# NOMUX4=1: no 4:1 multiplexer cells, whose many pins are hard to reach
+ifeq ($(NOMUX4),1)
+export DONT_USE_CELLS += sky130_fd_sc_hd__mux4_1 sky130_fd_sc_hd__mux4_2 sky130_fd_sc_hd__mux4_4
+endif
 export SETUP_SLACK_MARGIN ?= 0.5

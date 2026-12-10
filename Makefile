@@ -176,6 +176,23 @@ chip-run: tests chip-rtos
 		+MEM=$(CHIP_RTOS_DIR)/rtos.hex || fail=1; \
 	exit $$fail
 
+# CHIP_SIM against the RTL: the same verdict after the same number of cycles,
+# test for test and the demo. Both start zeroed: the branch predictor's table
+# isn't reset, and what it holds changes cycle counts (never results).
+.PHONY: chip-compare
+chip-compare: tests chip-rtos
+	@$(MAKE) -s --no-print-directory -C sim chip >/dev/null
+	@fail=0; n=0; \
+	for t in $(TESTS) freertos; do \
+	  args="+MEM=tests/build/$$t.hex +MAX_CYCLES=5000000"; \
+	  if [ $$t = freertos ]; then args="+MEM=$(CHIP_RTOS_DIR)/rtos.hex +UART +MAX_CYCLES=40000000"; fi; \
+	  a=$$($(CHIP_SIM) +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
+	  b=$$(sim/obj_dir_chip/Vchip_top +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
+	  if [ "$$a" = "$$b" ]; then n=$$((n + 1)); else fail=1; echo "netlist: $$a  RTL: $$b"; fi; \
+	done; \
+	echo "cycle counts as the RTL's: $$n/$(words $(TESTS) freertos)"; \
+	exit $$fail
+
 # Technology-independent Yosys synthesis of the core: an area report in
 # synth/build/generic.stat, plus the gate-level netlist synth-test runs.
 synth:
