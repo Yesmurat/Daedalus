@@ -41,20 +41,25 @@ module cache_lru #(
 
         logic [WW-1:0] rank [SETS][WAYS];
 
-        always_ff @(posedge clk) begin
-            if (rst) begin
-                for (int s = 0; s < SETS; s++)
+        // A block per set, so no loop is over every set: Verilator 5.020
+        // can't unroll one that long
+        for (genvar s = 0; s < SETS; s++) begin : g_set
+
+            always_ff @(posedge clk) begin
+                if (rst) begin
                     for (int w = 0; w < WAYS; w++)
                         rank[s][w] <= WW'(w);
+                end
+
+                else if (touch && touch_set == $clog2(SETS)'(s)) begin
+                    for (int w = 0; w < WAYS; w++)
+                        if (WW'(w) == touch_way)
+                            rank[s][w] <= '0;
+                        else if (rank[s][w] < rank[s][touch_way])
+                            rank[s][w] <= rank[s][w] + 1'b1;
+                end
             end
 
-            else if (touch) begin
-                for (int w = 0; w < WAYS; w++)
-                    if (WW'(w) == touch_way)
-                        rank[touch_set][w] <= '0;
-                    else if (rank[touch_set][w] < rank[touch_set][touch_way])
-                        rank[touch_set][w] <= rank[touch_set][w] + 1'b1;
-            end
         end
 
         always_comb begin
