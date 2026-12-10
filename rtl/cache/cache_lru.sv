@@ -19,7 +19,7 @@ module cache_lru #(
     input  logic [(WAYS > 1 ? $clog2(WAYS) - 1 : 0):0] touch_way,
 
     // the way a miss in this set would replace
-    input  logic [$clog2(SETS)-1:0]     set,
+    input  logic [$clog2(SETS)-1:0]     victim_set,
     input  logic [WAYS-1:0]             valid,  // its ways' valid bits
     output logic [(WAYS > 1 ? $clog2(WAYS) - 1 : 0):0] victim
 
@@ -65,7 +65,7 @@ module cache_lru #(
         always_comb begin
             victim = '0;
             for (int w = 0; w < WAYS; w++)
-                if (rank[set][w] == WW'(WAYS - 1)) victim = WW'(w);
+                if (rank[victim_set][w] == WW'(WAYS - 1)) victim = WW'(w);
             for (int w = WAYS - 1; w >= 0; w--)
                 if (!valid[w]) victim = WW'(w);
         end

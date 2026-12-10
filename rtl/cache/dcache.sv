@@ -300,7 +300,7 @@ module dcache #(
         .touch     ( swap || fill_done            ),
         .touch_set ( m_idx                        ),
         .touch_way ( fill_done ? way_q : hit_way  ),
-        .set       ( m_idx                        ),
+        .victim_set ( m_idx                       ),
         .valid     ( valid_q                      ),
         .victim    ( victim                       )
 

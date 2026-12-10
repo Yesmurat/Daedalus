@@ -110,7 +110,7 @@ module icache #(
         .touch     ( (state == LOOKUP && hit) || fill_done     ),
         .touch_set ( fill_done ? fill_line[IDX-1:0] : a_q[OFF+IDX-1:OFF] ),
         .touch_way ( fill_done ? fill_way : hit_way            ),
-        .set       ( a_q[OFF+IDX-1:OFF]                        ),
+        .victim_set ( a_q[OFF+IDX-1:OFF]                       ),
         .valid     ( valid_q                                   ),
         .victim    ( victim                                    )
 

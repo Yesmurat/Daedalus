@@ -64,7 +64,7 @@ int main(int argc, char** argv) {
 	}
 
 	auto tick = [&] { dut.clk = 0; dut.eval(); dut.clk = 1; dut.eval(); };
-	dut.rst = 1; dut.touch = 0; dut.touch_set = 0; dut.touch_way = 0; dut.set = 0; dut.valid = 0;
+	dut.rst = 1; dut.touch = 0; dut.touch_set = 0; dut.touch_way = 0; dut.victim_set = 0; dut.valid = 0;
 	tick(); tick();
 	dut.rst = 0;
 
@@ -75,7 +75,7 @@ int main(int argc, char** argv) {
 		// the victim for a random set, with random valid bits (mostly all valid)
 		uint32_t set   = rnd(SETS);
 		uint32_t valid = rnd(4) ? (1u << WAYS) - 1 : rnd(1u << WAYS);
-		dut.set = set; dut.valid = valid;
+		dut.victim_set = set; dut.valid = valid;
 		dut.touch = rnd(3) != 0;
 		uint32_t ts = rnd(4) ? set : rnd(SETS), tw = rnd(WAYS); // often the same set
 		dut.touch_set = ts; dut.touch_way = tw;
