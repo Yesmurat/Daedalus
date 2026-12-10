@@ -58,3 +58,11 @@ writes instructions with stores, runs `fence.i`, and executes them.
 Left out: `breakpoint` (needs debug triggers, Sdtrig) and `pmpaddr` (needs
 PMP), extensions this core doesn't implement - see `UNSUPPORTED` in the
 Makefiles.
+
+## RV64
+
+`isa/rv64um/`, the RV64-only `isa/rv64ui/` tests (`addw`, `ld`, `sd`, ...)
+and the rest of `isa/rv64mi/` come from the same upstream commit
+(`77a23fc344f6c89305c95d58aa4cf959f7d014b0`), unmodified. `make test
+XLEN=64` runs the `rv64*` directories; `ma_data` is left out, as above.
+

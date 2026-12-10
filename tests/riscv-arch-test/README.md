@@ -1,4 +1,4 @@
-# Vendored riscv-arch-test (rv32i_m/I, rv32i_m/M)
+# Vendored riscv-arch-test (rv32i_m and rv64i_m: I, M)
 
 The `riscv-test-suite/` contents here are files copied unmodified from
 [riscv-non-isa/riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test)
@@ -55,3 +55,11 @@ correctness aren't a coverage gap as a result: `tests/riscv-tests` already
 vendors individual `beq`/`bne`/`blt`/`bge`/`bltu`/`bgeu`/`jal`/`jalr` tests,
 and `spike-check`'s full retirement-trace comparison exercises every taken
 branch, jump, and pipeline flush in every test program regardless.
+
+## `rv64i_m`
+
+The RV64 suites, from the same commit: `I` (with `addw`, `ld`, `sd`, ...)
+and `M`, leaving out the same seven branch and jump tests for the same
+reason. Their programs are bigger, so they link with
+`tests/env/arch_test_link64.ld` (48K of code, 16K of data).
+
