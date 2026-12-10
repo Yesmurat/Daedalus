@@ -3,7 +3,7 @@ sim/obj_dir/
 sim/obj_dir64/
 sim/obj_dir_synth/
 sim/obj_dir_rand*/
-sim/obj_dir_cache_*/
+sim/obj_dir_cache*/
 sim/obj_dir_chip*/
 sim/mdu/obj_dir*/
 sim/mdu/build.log
@@ -13,7 +13,9 @@ synth/build/
 
 # Programs on the simulated SoC: CoreMark, FreeRTOS
 bench/build/
+bench/build64/
 rtos/build/
+rtos/build64/
 
 # Formal verification (riscv-formal checks and their logs)
 formal/build/

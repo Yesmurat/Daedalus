@@ -48,6 +48,10 @@ module icache #(
         $error("icache: BYTES must hold at least two sets of WAYS lines");
     end
 
+    if (LINE_WORDS < 2) begin : g_bad_line
+        $error("icache: LINE_BYTES must be at least two bus words");
+    end
+
     // The arrays, one of each per way
     logic [XLEN-1:0] data_ram [WAYS][SETS*LINE_WORDS];
     logic [TAGW-1:0] tag_ram  [WAYS][SETS];
@@ -82,10 +86,21 @@ module icache #(
 
     // The hit's word, picked by the hits themselves (one-hot): the way
     // number would cost levels on fetch's longest path
+    logic [XLEN-1:0] hit_data;
+
     always_comb begin
-        rdata = '0;
+        hit_data = '0;
         for (int w = 0; w < WAYS; w++)
-            rdata |= {XLEN{hits[w]}} & data_q[w];
+            hit_data |= {XLEN{hits[w]}} & data_q[w];
+    end
+
+    // The instruction: at XLEN 64, one half of the hit's word
+    if (XLEN == 64) begin : g_half
+        assign rdata = a_q[2] ? hit_data[XLEN-1 -: 32] : hit_data[31:0];
+    end
+
+    else begin : g_word
+        assign rdata = hit_data;
     end
 
     // Line fills

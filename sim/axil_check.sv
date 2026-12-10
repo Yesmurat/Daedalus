@@ -7,25 +7,25 @@
 //   - the core's own rule (rtl/bus/io_port.sv): one access at a time.
 //
 // Error responses are allowed: they're how an access fault arrives.
-module axil_check (
+module axil_check #(parameter int XLEN = 32) (
 
     input  logic        clk,
     input  logic        rst,
 
-    input  logic [31:0] awaddr,
+    input  logic [XLEN-1:0] awaddr,
     input  logic        awvalid,
     input  logic        awready,
-    input  logic [31:0] wdata,
-    input  logic [3:0]  wstrb,
+    input  logic [XLEN-1:0] wdata,
+    input  logic [XLEN/8-1:0]  wstrb,
     input  logic        wvalid,
     input  logic        wready,
     input  logic [1:0]  bresp,
     input  logic        bvalid,
     input  logic        bready,
-    input  logic [31:0] araddr,
+    input  logic [XLEN-1:0] araddr,
     input  logic        arvalid,
     input  logic        arready,
-    input  logic [31:0] rdata,
+    input  logic [XLEN-1:0] rdata,
     input  logic [1:0]  rresp,
     input  logic        rvalid,
     input  logic        rready
@@ -33,10 +33,10 @@ module axil_check (
 );
 
     logic        aw_wait, w_wait, b_wait, ar_wait, r_wait;
-    logic [31:0] aw_q, ar_q;
-    logic [35:0] w_q;
-    logic [1:0]  b_q;
-    logic [33:0] r_q;
+    logic [XLEN-1:0]          aw_q, ar_q;
+    logic [XLEN+XLEN/8-1:0]   w_q;
+    logic [1:0]               b_q;
+    logic [XLEN+1:0]          r_q;
 
     logic aw_seen, w_seen, b_owed, r_owed;
 

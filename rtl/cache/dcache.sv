@@ -64,16 +64,14 @@ module dcache #(
         $error("dcache: BYTES must hold at least two sets of WAYS lines");
     end
 
-    // A store's value, copied to every byte lane its enables could pick
+    if (LINE_WORDS < 2) begin : g_bad_line
+        $error("dcache: LINE_BYTES must be at least two bus words");
+    end
+
+    // A store's value on every lane it could land on
     logic [XLEN-1:0] wrep;
 
-    always_comb begin
-        case (be)
-            4'b0001, 4'b0010, 4'b0100, 4'b1000: wrep = {(XLEN/8){wdata[7:0]}};
-            4'b0011, 4'b1100:                   wrep = {(XLEN/16){wdata[15:0]}};
-            default:                            wrep = wdata;
-        endcase
-    end
+    store_lanes #(.XLEN(XLEN)) lanes_in (.wdata(wdata), .be(be), .lanes(wrep));
 
     // The arrays, one of each per way
     logic [XLEN-1:0] data_ram [WAYS][SETS*LINE_WORDS];

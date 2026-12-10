@@ -44,7 +44,7 @@ WB     ?= 4
 IWAYS  ?= $(or $(WAYS),4)
 DWAYS  ?= $(or $(WAYS),2)
 WBACK  ?= 1
-CACHE_BUILD_DIR := obj_dir_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWAYS)_$(DWAYS)
+CACHE_BUILD_DIR := obj_dir_cache$(SUF)_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWAYS)_$(DWAYS)
 CACHE_SOURCES   := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) cache_top.sv axi_mem.sv \
                    axi4_check.sv axil_check.sv ../soc/io_axil.sv $(SOC_IO)
 
@@ -93,7 +93,7 @@ $(RAND_BUILD_DIR)/Vtop: $(RTL_SOURCES) $(SOC_IO) sim_main.cpp
 $(CACHE_BUILD_DIR)/Vtop: $(CACHE_SOURCES) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wall --assert \
 		-Wno-UNUSEDSIGNAL \
-		--top-module cache_top --prefix Vtop \
+		--top-module cache_top --prefix Vtop $(XFLAGS) \
 		-GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) \
 		-GICACHE_WAYS=$(IWAYS) -GDCACHE_WAYS=$(DWAYS) \
 		-GWRITE_BACK="1'b$(WBACK)" -Mdir $(CACHE_BUILD_DIR) \

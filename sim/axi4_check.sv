@@ -7,25 +7,25 @@
 //     read's R beats the same with RLAST; a response only when one is
 //     owed;
 //   - the core's own rules (rtl/bus/axi4_master.sv): one transaction at a
-//     time, 32-bit beats, incrementing bursts, ID 0;
+//     time, XLEN-bit beats, incrementing bursts, ID 0;
 //   - OKAY on every response: the core doesn't act on an error to a line
 //     fill or write-back yet (plan.md, Phase 13), so one is a failure here;
 //   - W taken with or after its address, as by this project's slaves
 //     (AXI4 allows before, which this doesn't track).
-module axi4_check (
+module axi4_check #(parameter int XLEN = 32) (
 
     input  logic        clk,
     input  logic        rst,
 
     input  logic        awid,
-    input  logic [31:0] awaddr,
+    input  logic [XLEN-1:0] awaddr,
     input  logic [7:0]  awlen,
     input  logic [2:0]  awsize,
     input  logic [1:0]  awburst,
     input  logic        awvalid,
     input  logic        awready,
-    input  logic [31:0] wdata,
-    input  logic [3:0]  wstrb,
+    input  logic [XLEN-1:0] wdata,
+    input  logic [XLEN/8-1:0]  wstrb,
     input  logic        wlast,
     input  logic        wvalid,
     input  logic        wready,
@@ -33,13 +33,13 @@ module axi4_check (
     input  logic        bvalid,
     input  logic        bready,
     input  logic        arid,
-    input  logic [31:0] araddr,
+    input  logic [XLEN-1:0] araddr,
     input  logic [7:0]  arlen,
     input  logic [2:0]  arsize,
     input  logic [1:0]  arburst,
     input  logic        arvalid,
     input  logic        arready,
-    input  logic [31:0] rdata,
+    input  logic [XLEN-1:0] rdata,
     input  logic [1:0]  rresp,
     input  logic        rlast,
     input  logic        rvalid,
@@ -49,10 +49,10 @@ module axi4_check (
 
     // Last cycle's view, for stability
     logic        aw_wait, w_wait, b_wait, ar_wait, r_wait;
-    logic [45:0] aw_q, ar_q;
-    logic [36:0] w_q;
-    logic [1:0]  b_q;
-    logic [34:0] r_q;
+    logic [XLEN+13:0]         aw_q, ar_q;
+    logic [XLEN+XLEN/8:0]     w_q;
+    logic [1:0]               b_q;
+    logic [XLEN+2:0]          r_q;
 
     // The transaction under way
     logic       in_write, in_read, w_owed, b_owed;
@@ -102,9 +102,9 @@ module axi4_check (
             r_q     <= {rdata, rresp, rlast};
 
             // The core's requests: one at a time, words, incrementing, ID 0
-            if (awvalid) assert (!in_read && !b_owed && awid == 1'b0 && awsize == 3'b010 && awburst == 2'b01)
+            if (awvalid) assert (!in_read && !b_owed && awid == 1'b0 && awsize == 3'($clog2(XLEN / 8)) && awburst == 2'b01)
                 else $fatal(1, "AXI4: a write address outside the core's rules");
-            if (arvalid) assert (!in_write && !in_read && arid == 1'b0 && arsize == 3'b010 && arburst == 2'b01)
+            if (arvalid) assert (!in_write && !in_read && arid == 1'b0 && arsize == 3'($clog2(XLEN / 8)) && arburst == 2'b01)
                 else $fatal(1, "AXI4: a read address outside the core's rules");
 
             // A write: its address and its data beats, then one response

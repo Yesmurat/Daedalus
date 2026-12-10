@@ -6,7 +6,8 @@
 // cache-test`). Simulation only.
 module cache_top #(
 
-    parameter [31:0] RESET_VECTOR = 32'h80000000,
+    parameter int    XLEN         = 32,
+    parameter [XLEN-1:0] RESET_VECTOR = XLEN'(32'h80000000),
     parameter int    ICACHE_BYTES = 4096,
     parameter int    DCACHE_BYTES = 4096,
     parameter int    LINE_BYTES   = 16,
@@ -24,22 +25,22 @@ module cache_top #(
 
     input  logic        clk,
     input  logic        clr,
-    output logic [31:0] WriteDataM,
-    output logic [31:0] ALUResultM,
+    output logic [XLEN-1:0] WriteDataM,
+    output logic [XLEN-1:0] ALUResultM,
     output logic        MemWriteM,
-    output logic [3:0]  byteEnable,
-    output logic [31:0] PCF,
+    output logic [XLEN/8-1:0]  byteEnable,
+    output logic [XLEN-1:0] PCF,
 
     output logic        RegWriteW,
     output logic [4:0]  RdW,
-    output logic [31:0] ResultW,
-    output logic [31:0] PCPlus4W
+    output logic [XLEN-1:0] ResultW,
+    output logic [XLEN-1:0] PCPlus4W
 
 );
 
     // The core's links: AXI4 to main memory, AXI4-Lite to the peripherals
     logic        m_axi_awid;
-    logic [31:0] m_axi_awaddr;
+    logic [XLEN-1:0] m_axi_awaddr;
     logic [7:0]  m_axi_awlen;
     logic [2:0]  m_axi_awsize;
     logic [1:0]  m_axi_awburst;
@@ -48,8 +49,8 @@ module cache_top #(
     logic [2:0]  m_axi_awprot;
     logic        m_axi_awvalid;
     logic        m_axi_awready;
-    logic [31:0] m_axi_wdata;
-    logic [3:0]  m_axi_wstrb;
+    logic [XLEN-1:0] m_axi_wdata;
+    logic [XLEN/8-1:0]  m_axi_wstrb;
     logic        m_axi_wlast;
     logic        m_axi_wvalid;
     logic        m_axi_wready;
@@ -58,7 +59,7 @@ module cache_top #(
     logic        m_axi_bvalid;
     logic        m_axi_bready;
     logic        m_axi_arid;
-    logic [31:0] m_axi_araddr;
+    logic [XLEN-1:0] m_axi_araddr;
     logic [7:0]  m_axi_arlen;
     logic [2:0]  m_axi_arsize;
     logic [1:0]  m_axi_arburst;
@@ -68,27 +69,27 @@ module cache_top #(
     logic        m_axi_arvalid;
     logic        m_axi_arready;
     logic        m_axi_rid;
-    logic [31:0] m_axi_rdata;
+    logic [XLEN-1:0] m_axi_rdata;
     logic [1:0]  m_axi_rresp;
     logic        m_axi_rlast;
     logic        m_axi_rvalid;
     logic        m_axi_rready;
-    logic [31:0] io_axil_awaddr;
+    logic [XLEN-1:0] io_axil_awaddr;
     logic [2:0]  io_axil_awprot;
     logic        io_axil_awvalid;
     logic        io_axil_awready;
-    logic [31:0] io_axil_wdata;
-    logic [3:0]  io_axil_wstrb;
+    logic [XLEN-1:0] io_axil_wdata;
+    logic [XLEN/8-1:0]  io_axil_wstrb;
     logic        io_axil_wvalid;
     logic        io_axil_wready;
     logic [1:0]  io_axil_bresp;
     logic        io_axil_bvalid;
     logic        io_axil_bready;
-    logic [31:0] io_axil_araddr;
+    logic [XLEN-1:0] io_axil_araddr;
     logic [2:0]  io_axil_arprot;
     logic        io_axil_arvalid;
     logic        io_axil_arready;
-    logic [31:0] io_axil_rdata;
+    logic [XLEN-1:0] io_axil_rdata;
     logic [1:0]  io_axil_rresp;
     logic        io_axil_rvalid;
     logic        io_axil_rready;
@@ -97,6 +98,7 @@ module cache_top #(
 
     core #(
 
+        .XLEN         ( XLEN         ),
         .RESET_VECTOR ( RESET_VECTOR ),
         .ICACHE_BYTES ( ICACHE_BYTES ),
         .DCACHE_BYTES ( DCACHE_BYTES ),
@@ -114,7 +116,7 @@ module cache_top #(
 
     );
 
-    axi_mem #(.DEPTH(MEM_DEPTH), .LATENCY(MEM_LATENCY)) mm (
+    axi_mem #(.XLEN(XLEN), .DEPTH(MEM_DEPTH), .LATENCY(MEM_LATENCY)) mm (
 
         .clk     ( clk ),
         .rst     ( clr ),
@@ -156,7 +158,7 @@ module cache_top #(
 
     );
 
-    io_axil io (
+    io_axil #(.XLEN(XLEN)) io (
 
         .clk          ( clk          ),
         .rst          ( clr          ),
@@ -190,7 +192,7 @@ module cache_top #(
 
     );
 
-    axi4_check mm_check (
+    axi4_check #(.XLEN(XLEN)) mm_check (
 
         .clk     ( clk ),
         .rst     ( clr ),
@@ -224,7 +226,7 @@ module cache_top #(
 
     );
 
-    axil_check io_check (
+    axil_check #(.XLEN(XLEN)) io_check (
 
         .clk     ( clk ),
         .rst     ( clr ),

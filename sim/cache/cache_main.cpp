@@ -9,8 +9,8 @@ plain array model of memory:
 	  random jumps; while stalled it repeats the address, or sometimes
 	  switches to another one, as a mispredict redirecting fetch does.
 	- data side: every cycle the access in EX (a load, a store of a byte,
-	  halfword or word, fence.i, or nothing), taken by the cache unless it
-	  stalls; the next unstalled cycle, a load's word. While stalled, EX
+	  halfword, word or - at XLEN 64 - doubleword, fence.i, or nothing), taken by the cache unless it
+	  stalls; the next unstalled cycle, a load's XLEN-bit word. While stalled, EX
 	  holds the access behind the one being served, as the frozen pipeline
 	  does - so a cache that took it would be caught.
 	- code written as data: some stores go to the instructions just ahead
@@ -36,6 +36,11 @@ Usage: Vmemsys +CYCLES=<n> +SEED=<n> [+MEMLAT=<n> +MEMJITTER=<n>]
 #include <unordered_map>
 #include <vector>
 
+#ifndef XLEN
+#define XLEN 32
+#endif
+
+static constexpr uint32_t XBYTES = XLEN / 8; // the data port's width
 static constexpr uint32_t IBASE = 0x80000000u, IWORDS = 8192; // 32 KB
 static constexpr uint32_t DBASE = 0x80010000u, DWORDS = 4096; // 16 KB
 static constexpr int      HANG  = 2000; // cycles stalled before calling it a deadlock
@@ -70,14 +75,18 @@ struct Stream {
 // A data access, as EX gives it
 struct Access {
 	enum Kind { NONE, LOAD, STORE, FENCEI } kind;
-	uint32_t addr, wdata, be, rep; // rep: the store's bytes in their lanes
+	uint32_t addr;
+	uint64_t wdata;
+	uint32_t be;
+	uint64_t rep; // the store's bytes in their lanes
 };
 
 // The next access; now and then one to the code just ahead of fetch (pcf)
 static Access next_access(Stream& s, uint32_t pcf) {
 
 	uint32_t addr = rnd(100) < 5 ? IBASE + 4 * (((pcf - IBASE) / 4 + rnd(32)) % IWORDS) : s.pick();
-	Access x{Access::NONE, addr, 0, 0xf, 0};
+	addr &= ~(XBYTES - 1);
+	Access x{Access::NONE, addr, 0, (1u << XBYTES) - 1, 0};
 	uint32_t kind = rnd(1000);
 
 	if (kind < 5) {
@@ -90,25 +99,17 @@ static Access next_access(Stream& s, uint32_t pcf) {
 
 	else if (kind < 700) {
 
-		uint32_t v = rng(), size = rnd(3), lane = rnd(4);
+		// 1, 2, 4 (or 8) bytes, at a multiple of that
+		uint64_t v     = static_cast<uint64_t>(rng()) << 32 | rng();
+		uint32_t bytes = 1u << rnd(XLEN == 64 ? 4 : 3);
+		uint32_t lane  = rnd(XBYTES) & ~(bytes - 1);
+		uint64_t keep  = bytes == 8 ? ~0ull : (1ull << (8 * bytes)) - 1;
 
-		if (size == 0) {
-			x.be = 1u << lane;
-			x.rep = (v & 0xff) * 0x01010101u;
-		}
+		for (uint32_t i = 0; i < XBYTES; i += bytes)
+			x.rep |= (v & keep) << (8 * i);
 
-		else if (size == 1) {
-			lane &= 2;
-			x.be = 3u << lane;
-			x.rep = (v & 0xffff) * 0x00010001u;
-		}
-
-		else {
-			lane = 0;
-			x.rep = v;
-		}
-
-		x.kind = Access::STORE;
+		x.be    = ((1u << bytes) - 1) << lane;
+		x.kind  = Access::STORE;
 		x.addr += lane;
 		x.wdata = v;
 
@@ -217,7 +218,8 @@ int main(int argc, char** argv) {
 	uint32_t pcf = IBASE;              // the address whose instruction is due
 	bool     m_load = false;           // the access in MEM is a load...
 	bool     m_fence = false;          //   or fence.i, done once MEM moves on
-	uint32_t m_expect = 0, m_addr = 0; //   expecting this word
+	uint64_t m_expect = 0;             //   expecting this word
+	uint32_t m_addr = 0;
 	uint64_t fetches = 0, loads = 0, stores = 0, fences = 0;
 	Access   ex = next_access(dstream, pcf);  // the access in EX
 
@@ -286,8 +288,8 @@ int main(int argc, char** argv) {
 			if (m_load) {
 
 				if (top.RD_data != m_expect) {
-					std::printf("FAIL: cycle %llu: load at %08x gave %08x, expected %08x\n",
-						(unsigned long long)c, m_addr, top.RD_data, m_expect);
+					std::printf("FAIL: cycle %llu: load at %08x gave %llx, expected %llx\n",
+						(unsigned long long)c, m_addr, (unsigned long long)top.RD_data, (unsigned long long)m_expect);
 					return 1;
 				}
 
@@ -304,25 +306,40 @@ int main(int argc, char** argv) {
 
 			dstalled = 0;
 			// EX's access is taken: it moves to MEM, and memory changes now
-			uint32_t& w = word(ex.addr);
+			uint32_t aligned = ex.addr & ~(XBYTES - 1);
 			m_load  = ex.kind == Access::LOAD;
 			m_fence = ex.kind == Access::FENCEI;
 			m_addr  = ex.addr;
 
 			if (m_load) {
-				m_expect = w;
+
+				m_expect = 0;
+
+				for (uint32_t i = 0; i < XBYTES; i += 4)
+					m_expect |= static_cast<uint64_t>(word(aligned + i)) << (8 * i);
+
 			}
 
 			if (ex.kind == Access::STORE) {
 
-				if (ex.addr < DBASE) {
-					stale[((ex.addr - IBASE) / 4) % IWORDS].push_back(w);
-				}
+				for (uint32_t i = 0; i < XBYTES; i += 4) {
 
-				for (int b = 0; b < 4; b++) {
+					if (!(ex.be >> i & 0xf)) {
+						continue;
+					}
 
-					if (ex.be >> b & 1) {
-						w = (w & ~(0xffu << 8 * b)) | (ex.rep & (0xffu << 8 * b));
+					uint32_t& w = word(aligned + i);
+
+					if (aligned < DBASE) {
+						stale[((aligned + i - IBASE) / 4) % IWORDS].push_back(w);
+					}
+
+					for (int b = 0; b < 4; b++) {
+
+						if (ex.be >> (i + b) & 1) {
+							w = (w & ~(0xffu << 8 * b)) | (static_cast<uint32_t>(ex.rep >> (8 * i)) & (0xffu << 8 * b));
+						}
+
 					}
 
 				}
@@ -330,7 +347,6 @@ int main(int argc, char** argv) {
 				stores++;
 
 			}
-
 
 			present(top, ex);
 			ex = next_access(dstream, pcf); // what EX will hold next

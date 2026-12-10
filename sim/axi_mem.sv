@@ -2,7 +2,8 @@
 //
 // One array for instructions and data, one address map from RAM's base
 // (0x8000_0000), decoding only the low address bits; one transaction at a
-// time, incrementing bursts of 32-bit words:
+// time, incrementing bursts of XLEN-bit beats (the array is of 32-bit
+// words, as the images are):
 //
 //   - a read's first beat comes `latency` cycles after its address is
 //     taken, then one a cycle;
@@ -20,7 +21,8 @@
 // rtl/memory/ram.sv: from INIT, or the +MEM plusarg.
 module axi_mem #(
 
-    parameter int DEPTH   = 32768, // words
+    parameter int XLEN    = 32,
+    parameter int DEPTH   = 32768, // 32-bit words
     parameter int LATENCY = 10,    // cycles to the first word (>= 1)
     parameter     INIT    = ""
 
@@ -30,7 +32,7 @@ module axi_mem #(
     input  logic        rst,
 
     input  logic        awid,
-    input  logic [31:0] awaddr,
+    input  logic [XLEN-1:0] awaddr,
     input  logic [7:0]  awlen,
     /* verilator lint_off UNUSEDSIGNAL */
     input  logic [2:0]  awsize,   // words, incrementing: the checkers see to it
@@ -42,8 +44,8 @@ module axi_mem #(
     input  logic        awvalid,
     output logic        awready,
 
-    input  logic [31:0] wdata,
-    input  logic [3:0]  wstrb,
+    input  logic [XLEN-1:0] wdata,
+    input  logic [XLEN/8-1:0]  wstrb,
     input  logic        wlast,
     input  logic        wvalid,
     output logic        wready,
@@ -54,7 +56,7 @@ module axi_mem #(
     input  logic        bready,
 
     input  logic        arid,
-    input  logic [31:0] araddr,
+    input  logic [XLEN-1:0] araddr,
     input  logic [7:0]  arlen,
     /* verilator lint_off UNUSEDSIGNAL */
     input  logic [2:0]  arsize,
@@ -67,7 +69,7 @@ module axi_mem #(
     output logic        arready,
 
     output logic        rid,
-    output logic [31:0] rdata,
+    output logic [XLEN-1:0] rdata,
     output logic [1:0]  rresp,
     output logic        rlast,
     output logic        rvalid,
@@ -76,6 +78,7 @@ module axi_mem #(
 );
 
     localparam int AW = $clog2(DEPTH);
+    localparam int WB = XLEN / 32; // words a beat
 
     logic [31:0] MEM[DEPTH];
 
@@ -113,6 +116,8 @@ module axi_mem #(
 
     int          count; // waiting cycles left, this one included
     logic [29:0] word;  // the burst's first word
+    logic [29:0] at;    // this beat's first word
+    logic [29:0] aw_word, ar_word; // an address's, aligned to a beat
     logic [7:0]  len, beat;
     logic        id;
 
@@ -122,7 +127,13 @@ module axi_mem #(
     assign wready  = ((state == IDLE && !arvalid && awvalid) || state == WDATA) && !rst && !busy;
 
     assign rvalid = state == RBURST;
-    assign rdata  = MEM[AW'(word + 30'(beat))];
+    assign at      = word + 30'(beat) * 30'(WB);
+    assign aw_word = awaddr[31:2] & ~30'(WB - 1);
+    assign ar_word = araddr[31:2] & ~30'(WB - 1);
+
+    always_comb
+        for (int w = 0; w < WB; w++)
+            rdata[32*w +: 32] = MEM[AW'(at + 30'(w))];
     assign rlast  = beat == len;
     assign rresp  = 2'b00;
     assign rid    = id;
@@ -156,7 +167,7 @@ module axi_mem #(
                 else if (arvalid) begin
                     int d;
                     d = latency + jit();
-                    word  <= araddr[31:2];
+                    word  <= ar_word;
                     len   <= arlen;
                     id    <= arid;
                     beat  <= '0;
@@ -167,14 +178,14 @@ module axi_mem #(
                 else if (awvalid) begin
                     int d;
                     d = bdelay();
-                    word <= awaddr[31:2];
+                    word <= aw_word;
                     len  <= awlen;
                     id   <= awid;
                     beat <= '0;
                     state <= WDATA;
                     if (wvalid) begin
-                        for (int i = 0; i < 4; i++)
-                            if (wstrb[i]) MEM[AW'(awaddr[31:2])][8*i +: 8] <= wdata[8*i +: 8];
+                        for (int i = 0; i < XLEN / 8; i++)
+                            if (wstrb[i]) MEM[AW'(aw_word + 30'(i / 4))][8*(i % 4) +: 8] <= wdata[8*i +: 8];
                         beat <= 8'd1;
                         if (wlast) begin
                             count <= d - 1;
@@ -197,8 +208,8 @@ module axi_mem #(
                 WDATA: if (wvalid && !busy) begin
                     int d;
                     d = bdelay();
-                    for (int i = 0; i < 4; i++)
-                        if (wstrb[i]) MEM[AW'(word + 30'(beat))][8*i +: 8] <= wdata[8*i +: 8];
+                    for (int i = 0; i < XLEN / 8; i++)
+                        if (wstrb[i]) MEM[AW'(at + 30'(i / 4))][8*(i % 4) +: 8] <= wdata[8*i +: 8];
                     beat <= beat + 1'b1;
                     if (wlast) begin
                         count <= d - 1;

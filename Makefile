@@ -125,6 +125,12 @@ CACHE_CONFIGS ?= 4096:4096:16:4:10:0:wb:4:2 4096:4096:16:4:10:0:wt:4:2 1024:1024
                  64:64:16:1:3:20:wb:2:2 128:128:16:2:1:5:wb:4:4 64:64:8:1:20:10:wb:4:4 \
                  4096:4096:16:4:10:0:wt:4:4 128:64:16:1:3:20:wt:2:2
 
+# RV64's bus words are 8 bytes, so its lines are at least 16: the 8-byte-line
+# shapes with longer lines instead
+ifeq ($(XLEN),64)
+CACHE_CONFIGS := $(patsubst 32:32:8:%,32:32:16:%,$(patsubst 64:64:8:%,128:128:16:%,$(CACHE_CONFIGS)))
+endif
+
 cache-test: tests
 	@fail=0; \
 	for c in $(CACHE_CONFIGS); do \
@@ -132,7 +138,7 @@ cache-test: tests
 	  $(MAKE) -s -C sim cache ICACHE=$$1 DCACHE=$$2 LINE=$$3 WB=$$4 WBACK=$$7 IWAYS=$$8 DWAYS=$$9 >/dev/null || exit 1; \
 	  pass=0; \
 	  for t in $(TESTS); do \
-	    if out=$$(sim/obj_dir_cache_$$1_$$2_$$3_$$4_$$7_$$8_$$9/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 +MAX_CYCLES=5000000 \
+	    if out=$$(sim/obj_dir_cache$(SUF)_$$1_$$2_$$3_$$4_$$7_$$8_$$9/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 +MAX_CYCLES=5000000 \
 	              +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
 	    else \
@@ -143,7 +149,7 @@ cache-test: tests
 	    $$1 $$2 $$(echo $$c | sed 's/.*:wb:.*/write-back/; s/.*:wt:.*/write-through/') $$8 $$9 $$3 $$4 $$5 $$6 $$pass $(words $(TESTS)); \
 	done; \
 	echo "Randomized memory-system test (sim/cache):"; \
-	$(MAKE) -s --no-print-directory -C sim/cache || fail=1; \
+	$(MAKE) -s --no-print-directory -C sim/cache XLEN=$(XLEN) || fail=1; \
 	exit $$fail
 
 # The chip (soc/chip.sv: the core, its caches as built for SKY130, the
@@ -290,7 +296,7 @@ rtos-test:
 # liveness consistency, up to a bounded depth. Needs the vendor/riscv-formal
 # and vendor/sby submodules.
 formal:
-	@$(MAKE) --no-print-directory -C formal
+	@$(MAKE) --no-print-directory -C formal XLEN=$(XLEN)
 
 # The core's AXI4 and AXI4-Lite masters (rtl/bus/) proven against the
 # protocol and what they were given, any depth (see formal/axi/).

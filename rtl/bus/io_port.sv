@@ -61,16 +61,10 @@ module io_port #(parameter int XLEN = 32) (
     logic [XLEN-1:0]   m_addr, m_wdata;
     logic [XLEN/8-1:0] m_be;
 
-    // A store's value, copied to every byte lane its enables could pick
+    // A store's value on every lane it could land on
     logic [XLEN-1:0] wrep;
 
-    always_comb begin
-        case (be)
-            4'b0001, 4'b0010, 4'b0100, 4'b1000: wrep = {(XLEN/8){wdata[7:0]}};
-            4'b0011, 4'b1100:                   wrep = {(XLEN/16){wdata[15:0]}};
-            default:                            wrep = wdata;
-        endcase
-    end
+    store_lanes #(.XLEN(XLEN)) lanes_in (.wdata(wdata), .be(be), .lanes(wrep));
 
     always_ff @(posedge clk) begin
 

@@ -4,6 +4,7 @@
 // (sim/axi_mem.sv), with the protocol checker. Simulation only.
 module memsys #(
 
+    parameter int XLEN         = 32,
     parameter int ICACHE_BYTES = 4096,
     parameter int DCACHE_BYTES = 4096,
     parameter int LINE_BYTES   = 16,
@@ -20,27 +21,28 @@ module memsys #(
     input  logic        clk,
     input  logic        rst,
 
-    input  logic [31:0] IMemAddr,
+    input  logic [XLEN-1:0] IMemAddr,
     output logic [31:0] RD_instr,
     output logic        IMemStall,
 
     input  logic        DMemReadE,
     input  logic        DMemWriteE,
-    input  logic [31:0] DMemAddrE,
-    input  logic [31:0] DMemWDataE,
-    input  logic [3:0]  DMemBEE,
+    input  logic [XLEN-1:0] DMemAddrE,
+    input  logic [XLEN-1:0] DMemWDataE,
+    input  logic [XLEN/8-1:0]  DMemBEE,
     input  logic        DMemFenceIE,
-    output logic [31:0] RD_data,
+    output logic [XLEN-1:0] RD_data,
     output logic        DMemStall
 
 );
 
     logic        m_req_valid, m_req_ready, m_req_write, m_req_line, m_req_inst, m_resp_valid;
-    logic [31:0] m_req_addr, m_req_wdata, m_resp_data;
-    logic [3:0]  m_req_be;
+    logic [XLEN-1:0]   m_req_addr, m_req_wdata, m_resp_data;
+    logic [XLEN/8-1:0] m_req_be;
 
     l1 #(
 
+        .XLEN         ( XLEN         ),
         .ICACHE_BYTES ( ICACHE_BYTES ),
         .DCACHE_BYTES ( DCACHE_BYTES ),
         .LINE_BYTES   ( LINE_BYTES   ),
@@ -80,7 +82,7 @@ module memsys #(
 
     // The caches' bus as AXI4
     logic        m_axi_awid;
-    logic [31:0] m_axi_awaddr;
+    logic [XLEN-1:0] m_axi_awaddr;
     logic [7:0]  m_axi_awlen;
     logic [2:0]  m_axi_awsize;
     logic [1:0]  m_axi_awburst;
@@ -89,8 +91,8 @@ module memsys #(
     logic [2:0]  m_axi_awprot;
     logic        m_axi_awvalid;
     logic        m_axi_awready;
-    logic [31:0] m_axi_wdata;
-    logic [3:0]  m_axi_wstrb;
+    logic [XLEN-1:0] m_axi_wdata;
+    logic [XLEN/8-1:0]  m_axi_wstrb;
     logic        m_axi_wlast;
     logic        m_axi_wvalid;
     logic        m_axi_wready;
@@ -99,7 +101,7 @@ module memsys #(
     logic        m_axi_bvalid;
     logic        m_axi_bready;
     logic        m_axi_arid;
-    logic [31:0] m_axi_araddr;
+    logic [XLEN-1:0] m_axi_araddr;
     logic [7:0]  m_axi_arlen;
     logic [2:0]  m_axi_arsize;
     logic [1:0]  m_axi_arburst;
@@ -109,13 +111,13 @@ module memsys #(
     logic        m_axi_arvalid;
     logic        m_axi_arready;
     logic        m_axi_rid;
-    logic [31:0] m_axi_rdata;
+    logic [XLEN-1:0] m_axi_rdata;
     logic [1:0]  m_axi_rresp;
     logic        m_axi_rlast;
     logic        m_axi_rvalid;
     logic        m_axi_rready;
 
-    axi4_master #(.LINE_WORDS(LINE_BYTES / 4)) axi (
+    axi4_master #(.XLEN(XLEN), .LINE_WORDS(LINE_BYTES / (XLEN / 8))) axi (
 
         .clk        ( clk          ),
         .rst        ( rst          ),
@@ -167,7 +169,7 @@ module memsys #(
 
     );
 
-    axi_mem #(.DEPTH(MEM_DEPTH), .LATENCY(MEM_LATENCY), .INIT(MEM_INIT)) mm (
+    axi_mem #(.XLEN(XLEN), .DEPTH(MEM_DEPTH), .LATENCY(MEM_LATENCY), .INIT(MEM_INIT)) mm (
 
         .clk     ( clk ),
         .rst     ( rst ),
@@ -209,7 +211,7 @@ module memsys #(
 
     );
 
-    axi4_check check (
+    axi4_check #(.XLEN(XLEN)) check (
 
         .clk     ( clk ),
         .rst     ( rst ),
