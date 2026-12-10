@@ -183,6 +183,18 @@ wasn't taken (`docs/asic.md#the-chip`).
     of ~290 hard-coded 32-bit widths. `XLEN=32` stays identical, bit for
     bit.
 
+Done: `XLEN` runs from `core` and `riscv` down to every module with
+data-wide signals; instructions stay 32 bits. `XLEN=32` is the same
+hardware: Yosys proves it equivalent to the netlists from before - the
+pipeline (plain, with RVFI, and with riscv-formal's ALTOPS) and the core
+with caches of 32 to 128 bytes, write-back and write-through (bigger arrays
+are too much for the prover). Anything but 32 stops elaboration. Left for
+Phase 6, where an `XLEN=64` lint warns: store byte lanes (pipeline, data
+cache, I/O port), the instruction cache picking from a 64-bit word, `misa`
+and the counters' upper-half CSRs. Also not 64-bit yet, though lint is
+quiet: the load extension's lanes, address alignment checks, the `W`
+instructions.
+
 ## Phase 6: RV64 (1-2 days)
 
 RV64 comes before the structural rewrites: adding width later to a

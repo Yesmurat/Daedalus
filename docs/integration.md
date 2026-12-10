@@ -15,6 +15,7 @@ models for the core alone) goes into a build.
 
 | Parameter | Default | |
 |---|---|---|
+| `XLEN` | 32 | the data and address width; only 32 so far (RV64: Phase 6 of `plan.md`) |
 | `RESET_VECTOR` | `0x8000_0000` | the first instruction fetched |
 | `ICACHE_BYTES`, `DCACHE_BYTES` | 4096 | a power of two, at least two sets |
 | `LINE_BYTES` | 16 | 8, 16 or 32: a burst of 2, 4 or 8 words |
