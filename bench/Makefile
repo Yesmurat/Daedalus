@@ -26,8 +26,12 @@
 VERILATOR    ?= verilator
 RISCV_PREFIX ?= riscv64-unknown-elf-
 
-BUILD := build
+# XLEN=64: the RV64 core and programs, in build64/
+XLEN  ?= 32
+SUF   := $(filter 64,$(XLEN))
+BUILD := build$(SUF)
 ROOT  := ..
+ABI   := $(if $(SUF),-mabi=lp64 -mcmodel=medany,-mabi=ilp32)
 
 # The SoC's configuration (soc.mk). CoreMark runs enough iterations for 10
 # simulated seconds, its minimum for a valid run.
@@ -54,7 +58,7 @@ CACHE_SIM := $(BUILD)/sim_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWA
 # ITERATIONS=0 lets CoreMark pick the count itself, enough for the 10 s
 # (simulated) it requires of a valid run.
 CM_OPT     := -O2
-CM_CFLAGS  := -march=rv32im -mabi=ilp32 $(CM_OPT) -ffreestanding -nostdlib -nostartfiles
+CM_CFLAGS  := -march=rv$(XLEN)im $(ABI) $(CM_OPT) -ffreestanding -nostdlib -nostartfiles
 CM_DEFINES := -DITERATIONS=0 -DFLAGS_STR='"$(CM_OPT)"'
 CM_SOURCES := $(ROOT)/soc/sw/crt0.S $(wildcard coremark/*.c) $(wildcard port/*.c)
 CM_DEPS    := $(CM_SOURCES) $(wildcard coremark/*.h port/*.h) $(ROOT)/soc/sw/soc.h link.ld Makefile soc.mk
@@ -63,7 +67,7 @@ CM_ARGS    := +MEM=$(BUILD)/coremark.hex
 
 # Programs built with picolibc (Ubuntu's picolibc-riscv64-unknown-elf):
 # our startup, linker script and stdio (runtime/), each program's port.
-LIBC_CFLAGS := -march=rv32im_zicsr -mabi=ilp32 -O2 --specs=picolibc.specs -nostartfiles \
+LIBC_CFLAGS := -march=rv$(XLEN)im_zicsr $(ABI) -O2 --specs=picolibc.specs -nostartfiles \
 	-Iruntime -I$(ROOT)/soc/sw -T runtime/link.ld -Wl,--gc-sections
 LIBC_SRC    := runtime/start.S runtime/runtime.c
 LIBC_DEPS   := $(LIBC_SRC) runtime/runtime.h runtime/link.ld $(ROOT)/soc/sw/soc.h Makefile soc.mk
@@ -152,20 +156,20 @@ $(CM_HEX): $(BUILD)/coremark.elf
 
 $(SIM): $(SOURCES) sim_main.cpp Makefile soc.mk | $(BUILD)
 	@$(VERILATOR) --cc --exe --build -O3 -Wall --assert -Wno-UNUSEDSIGNAL --top-module bench_top \
-		-GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GMEM_DEPTH=$(MEM_DEPTH) \
-		-CFLAGS "-O2 -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD)" -Mdir $(BUILD)/sim \
+		-GXLEN=$(XLEN) -GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GMEM_DEPTH=$(MEM_DEPTH) \
+		-CFLAGS "-O2 -DXLEN=$(XLEN) -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD)" -Mdir $(BUILD)/sim \
 		$(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vbench_top > $(BUILD)/sim.log 2>&1 \
 		|| { tail -n 20 $(BUILD)/sim.log; exit 1; }
 
 $(CACHE_SIM)/Vbench_top: $(SOURCES) sim_main.cpp Makefile soc.mk | $(BUILD)
 	@$(VERILATOR) --cc --exe --build -O3 -Wall --assert -Wno-UNUSEDSIGNAL --top-module bench_top \
-		-GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GMEM_DEPTH=$(MEM_DEPTH) \
+		-GXLEN=$(XLEN) -GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GMEM_DEPTH=$(MEM_DEPTH) \
 		-GCACHED="1'b1" -GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) \
 		-GICACHE_WAYS=$(IWAYS) -GDCACHE_WAYS=$(DWAYS) \
 		-GWRITE_BACK="1'b$(WBACK)" \
-		-CFLAGS "-O2 -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD)" -Mdir $(CACHE_SIM) \
+		-CFLAGS "-O2 -DXLEN=$(XLEN) -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD)" -Mdir $(CACHE_SIM) \
 		$(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vbench_top > $(CACHE_SIM).log 2>&1 \
 		|| { tail -n 20 $(CACHE_SIM).log; exit 1; }
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf build build64

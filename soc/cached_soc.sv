@@ -7,6 +7,7 @@ coremark-cache).
 */
 module cached_soc #(
 
+    parameter int XLEN         = 32,
     parameter int CLK_HZ       = 12_000_000,
     parameter int BAUD         = 115_200,
     parameter int LED_BITS     = 7,
@@ -32,7 +33,7 @@ module cached_soc #(
 
     // The core's links: AXI4 to main memory, AXI4-Lite to the peripherals
     logic        m_axi_awid;
-    logic [31:0] m_axi_awaddr;
+    logic [XLEN-1:0] m_axi_awaddr;
     logic [7:0]  m_axi_awlen;
     logic [2:0]  m_axi_awsize;
     logic [1:0]  m_axi_awburst;
@@ -41,8 +42,8 @@ module cached_soc #(
     logic [2:0]  m_axi_awprot;
     logic        m_axi_awvalid;
     logic        m_axi_awready;
-    logic [31:0] m_axi_wdata;
-    logic [3:0]  m_axi_wstrb;
+    logic [XLEN-1:0] m_axi_wdata;
+    logic [XLEN/8-1:0]  m_axi_wstrb;
     logic        m_axi_wlast;
     logic        m_axi_wvalid;
     logic        m_axi_wready;
@@ -51,7 +52,7 @@ module cached_soc #(
     logic        m_axi_bvalid;
     logic        m_axi_bready;
     logic        m_axi_arid;
-    logic [31:0] m_axi_araddr;
+    logic [XLEN-1:0] m_axi_araddr;
     logic [7:0]  m_axi_arlen;
     logic [2:0]  m_axi_arsize;
     logic [1:0]  m_axi_arburst;
@@ -61,27 +62,27 @@ module cached_soc #(
     logic        m_axi_arvalid;
     logic        m_axi_arready;
     logic        m_axi_rid;
-    logic [31:0] m_axi_rdata;
+    logic [XLEN-1:0] m_axi_rdata;
     logic [1:0]  m_axi_rresp;
     logic        m_axi_rlast;
     logic        m_axi_rvalid;
     logic        m_axi_rready;
-    logic [31:0] io_axil_awaddr;
+    logic [XLEN-1:0] io_axil_awaddr;
     logic [2:0]  io_axil_awprot;
     logic        io_axil_awvalid;
     logic        io_axil_awready;
-    logic [31:0] io_axil_wdata;
-    logic [3:0]  io_axil_wstrb;
+    logic [XLEN-1:0] io_axil_wdata;
+    logic [XLEN/8-1:0]  io_axil_wstrb;
     logic        io_axil_wvalid;
     logic        io_axil_wready;
     logic [1:0]  io_axil_bresp;
     logic        io_axil_bvalid;
     logic        io_axil_bready;
-    logic [31:0] io_axil_araddr;
+    logic [XLEN-1:0] io_axil_araddr;
     logic [2:0]  io_axil_arprot;
     logic        io_axil_arvalid;
     logic        io_axil_arready;
-    logic [31:0] io_axil_rdata;
+    logic [XLEN-1:0] io_axil_rdata;
     logic [1:0]  io_axil_rresp;
     logic        io_axil_rvalid;
     logic        io_axil_rready;
@@ -89,13 +90,14 @@ module cached_soc #(
     logic        irq_timer, irq_software, irq_external;
 
     // Observation ports, for the RTL testbench: unused here
-    logic [31:0] PCF, ALUResultM, WriteDataM, ResultW, PCPlus4W;
+    logic [XLEN-1:0]   PCF, ALUResultM, WriteDataM, ResultW, PCPlus4W;
     logic        MemWriteM, RegWriteW;
-    logic [3:0]  byteEnable;
+    logic [XLEN/8-1:0] byteEnable;
     logic [4:0]  RdW;
 
     core #(
 
+        .XLEN         ( XLEN         ),
         .ICACHE_BYTES ( ICACHE_BYTES ),
         .DCACHE_BYTES ( DCACHE_BYTES ),
         .LINE_BYTES   ( LINE_BYTES   ),
@@ -112,7 +114,7 @@ module cached_soc #(
 
     );
 
-    axi_mem #(.DEPTH(MEM_DEPTH), .LATENCY(MEM_LATENCY), .INIT(MEM_INIT)) mm (
+    axi_mem #(.XLEN(XLEN), .DEPTH(MEM_DEPTH), .LATENCY(MEM_LATENCY), .INIT(MEM_INIT)) mm (
 
         .clk     ( clk ),
         .rst     ( rst ),
@@ -154,7 +156,7 @@ module cached_soc #(
 
     );
 
-    io_axil #(.CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
+    io_axil #(.XLEN(XLEN), .CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
 
         .clk          ( clk          ),
         .rst          ( rst          ),
@@ -186,7 +188,7 @@ module cached_soc #(
 
     );
 
-    axi4_check mm_check (
+    axi4_check #(.XLEN(XLEN)) mm_check (
 
         .clk     ( clk ),
         .rst     ( rst ),
@@ -220,7 +222,7 @@ module cached_soc #(
 
     );
 
-    axil_check io_check (
+    axil_check #(.XLEN(XLEN)) io_check (
 
         .clk     ( clk ),
         .rst     ( rst ),

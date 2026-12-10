@@ -4,8 +4,8 @@ Embench-IoT 1.0 on the simulated SoC (`make -C bench embench`).
 
 Usage: embench.py <simulator> [plusargs...]
 
-Runs each of its programs (bench/build/embench/, built with CPU_MHZ=1 by
-bench/Makefile) on the simulator, in parallel, and reads the cycles each
+Runs each of its programs (embench/ in the simulator's build directory,
+bench/build or build64, built with CPU_MHZ=1 by bench/Makefile) on it, in parallel, and reads the cycles each
 spent in benchmark() from its PASS line. Embench's score, as its own
 scripts compute it (vendor/embench-iot/pylib/embench_core.py): each
 program's speed relative to the reference platform (an Arm Cortex-M4,
@@ -26,12 +26,13 @@ from concurrent.futures import ThreadPoolExecutor
 
 BENCH   = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bench")
 EMBENCH = os.path.join(BENCH, "..", "vendor", "embench-iot")
-BUILD   = os.path.join(BENCH, "build", "embench")
 PASS_RE = re.compile(r"^PASS: (\S+): (\d+) cycles$", re.M)
 
 def run(sim, prog, args):
 
-	cmd = [sim, f"+MEM={BUILD}/{prog}.hex", "+MAX_SECONDS=10"] + args
+	# the simulator is <build>/<configuration>/Vbench_top
+	build = os.path.join(os.path.dirname(os.path.dirname(sim)), "embench")
+	cmd   = [sim, f"+MEM={build}/{prog}.hex", "+MAX_SECONDS=10"] + args
 	out = subprocess.run(cmd, cwd=BENCH, capture_output=True, text=True).stdout
 	m   = PASS_RE.search(out)
 

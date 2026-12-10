@@ -15,7 +15,8 @@
 // interrupt or mret (rtl/common/csr.sv); a load-use stall costs
 // 1 cycle (as does an instruction using the result of the multiply, lui,
 // jal or jalr just ahead of it - see rtl/control/hazard.sv - counted with
-// them); a divide holds EX for 34 cycles, 33 of them stalls.
+// them); a divide holds EX for 34 cycles, 33 of them stalls (RV64: 66,
+// and a multiply for 2 - counted with the divides).
 //
 // With caches, a data-cache stall freezes the whole pipeline: those cycles
 // are counted as such and nothing else is (the instruction in EX is held,
@@ -23,6 +24,7 @@
 // each cycle it lasts, unless the pipeline is held up anyway.
 module bench_top #(
 
+    parameter int XLEN       = 32,
     parameter int CLK_HZ     = 16_875_000,
     parameter int BAUD       = 115_200,
     parameter int MEM_DEPTH  = 32768,
@@ -80,6 +82,7 @@ module bench_top #(
 
         cached_soc #(
 
+            .XLEN         ( XLEN         ),
             .CLK_HZ       ( CLK_HZ       ),
             .BAUD         ( BAUD         ),
             .ICACHE_BYTES ( ICACHE_BYTES ),
@@ -115,17 +118,18 @@ module bench_top #(
         assign branch_e    = u_soc.core.cpu.dp.BranchE;
         assign taken_e     = u_soc.core.cpu.dp.branchTakenE;
         assign pred_e      = u_soc.core.cpu.dp.predTakenE;
-        assign imm_msb_e   = u_soc.core.cpu.dp.ImmExtE[31];
+        assign imm_msb_e   = u_soc.core.cpu.dp.ImmExtE[XLEN-1];
         assign jump_e      = u_soc.core.cpu.dp.JumpE;
         assign jumpreg_e   = u_soc.core.cpu.dp.jumpRegE;
         assign lw_stall    = u_soc.core.cpu.hu.lwStall;
-        assign div_busy    = u_soc.core.cpu.hu.DivBusyE;
+        assign div_busy    = u_soc.core.cpu.hu.BusyE;
         assign front_stall = u_soc.core.cpu.hu.frontStall;
 
     end else begin : sys
 
         soc #(
 
+            .XLEN       ( XLEN       ),
             .CLK_HZ     ( CLK_HZ     ),
             .BAUD       ( BAUD       ),
             .MEM_DEPTH  ( MEM_DEPTH  ),
@@ -153,11 +157,11 @@ module bench_top #(
         assign branch_e    = u_soc.core.dp.BranchE;
         assign taken_e     = u_soc.core.dp.branchTakenE;
         assign pred_e      = u_soc.core.dp.predTakenE;
-        assign imm_msb_e   = u_soc.core.dp.ImmExtE[31];
+        assign imm_msb_e   = u_soc.core.dp.ImmExtE[XLEN-1];
         assign jump_e      = u_soc.core.dp.JumpE;
         assign jumpreg_e   = u_soc.core.dp.jumpRegE;
         assign lw_stall    = u_soc.core.hu.lwStall;
-        assign div_busy    = u_soc.core.hu.DivBusyE;
+        assign div_busy    = u_soc.core.hu.BusyE;
         assign front_stall = u_soc.core.hu.frontStall;
 
     end

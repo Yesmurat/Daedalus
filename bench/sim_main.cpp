@@ -21,6 +21,10 @@ default 60) bounds the run.
 #include <verilated.h>
 #include "Vbench_top.h"
 
+#ifndef XLEN
+#define XLEN 32
+#endif
+
 // From the Makefile (-D): the clock rate the SoC is built for, and its baud.
 #ifndef CLK_HZ
 #error "build with -DCLK_HZ=<clock in Hz> (see the Makefile)"
@@ -209,7 +213,7 @@ int main(int argc, char** argv) {
 	}
 
 	row("load-use stalls: 1 cycle each", top.load_use_stalls);
-	row("divides: 33 stall cycles each", top.div_stalls);
+	row(XLEN == 64 ? "multiplies and divides: stalls" : "divides: 33 stall cycles each", top.div_stalls);
 
 	if (mem_stalls) { // with caches
 
