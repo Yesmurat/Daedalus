@@ -247,6 +247,11 @@ Better prediction pays off more once the pipeline is deeper (Phase 8).
     rest of the line arrives. Measured with CoreMark, the FreeRTOS demo and
     Embench, at several memory latencies.
 
+Decided: a feature stays if clock times work per MHz improves in SKY130 and
+it adds at most about 10% to the pipeline's area; all of step 29 is in; the
+phase ends with an RV64 chip built with these, signed off (DRC, LVS) and
+tested at gate level.
+
 ## Phase 8: deeper pipeline (3-6 days, an experiment)
 
 30. ASAP7: the same RTL through ORFS's predictive 7 nm kit, as a second

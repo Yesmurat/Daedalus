@@ -1,5 +1,10 @@
 // EX -> MEM pipeline register
-module EXMEMregister #(parameter int XLEN = 32) (
+module EXMEMregister #(
+
+    parameter int XLEN = 32,
+    parameter int RW   = 2    // the return-address stack's pointer
+
+) (
 
     input  logic            clk,
     input  logic            clr,
@@ -48,13 +53,15 @@ module EXMEMregister #(parameter int XLEN = 32) (
     input  logic [XLEN-1:0] ImmExtE,
     input  logic [XLEN-1:0] PCPlus4E,
     input  logic [XLEN-1:0] PCTargetE,
+    input  logic [RW-1:0]   rasPtrE,
 
     output logic [XLEN-1:0] ALUResultM,
     output logic [XLEN-1:0] WriteDataM,
     output logic [4:0]      RdM,
     output logic [XLEN-1:0] ImmExtM,
     output logic [XLEN-1:0] PCPlus4M,
-    output logic [XLEN-1:0] PCTargetM
+    output logic [XLEN-1:0] PCTargetM,
+    output logic [RW-1:0]   rasPtrM
 
 );
 
@@ -84,6 +91,7 @@ module EXMEMregister #(parameter int XLEN = 32) (
             ImmExtM    <= '0;
             PCPlus4M   <= '0;
             PCTargetM  <= '0;
+            rasPtrM    <= '0;
 
         end
 
@@ -133,6 +141,7 @@ module EXMEMregister #(parameter int XLEN = 32) (
             ImmExtM    <= ImmExtE;
             PCPlus4M   <= PCPlus4E;
             PCTargetM  <= PCTargetE;
+            rasPtrM    <= rasPtrE;
 
         end
 

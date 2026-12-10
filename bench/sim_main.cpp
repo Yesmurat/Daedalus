@@ -13,6 +13,9 @@ without floating point) only prints whole iterations per second.
 
 Exits non-zero unless the program passed. +MAX_SECONDS=<s> (simulated,
 default 60) bounds the run.
+
++BTRACE=<file> writes each branch and jump on the right path, "<pc> <target>
+<taken>" in hex, for scripts/bpred_study.py; +BTRACE_MAX=<n> stops after n.
 */
 #include <cstdio>
 #include <cstdlib>
@@ -94,6 +97,20 @@ int main(int argc, char** argv) {
 
 	Vbench_top top{&contextp};
 
+	FILE*    btrace     = nullptr;
+	uint64_t btrace_max = ~0ull;
+	std::string trace_arg = contextp.commandArgsPlusMatch("BTRACE=");
+
+	if (trace_arg.size() > strlen("+BTRACE=")) {
+		btrace = std::fopen(trace_arg.c_str() + strlen("+BTRACE="), "w");
+	}
+
+	trace_arg = contextp.commandArgsPlusMatch("BTRACE_MAX=");
+
+	if (trace_arg.size() > strlen("+BTRACE_MAX=")) {
+		btrace_max = strtoull(trace_arg.c_str() + strlen("+BTRACE_MAX="), nullptr, 10);
+	}
+
 	top.clk = 0;
 	top.rst = 1;
 	top.eval();
@@ -115,6 +132,15 @@ int main(int argc, char** argv) {
 		top.eval();
 		top.clk = 0;
 		top.eval();
+
+		// what's in EX now leaves it at the next edge
+		if (btrace && !top.rst && top.bt_valid && btrace_max) {
+
+			std::fprintf(btrace, "%llx %llx %d\n", static_cast<unsigned long long>(top.bt_pc),
+				static_cast<unsigned long long>(top.bt_target), top.bt_taken);
+			btrace_max--;
+
+		}
 
 		// UART receiver: on a falling edge from idle, sample each bit in the
 		// middle of its period.
@@ -162,6 +188,10 @@ int main(int argc, char** argv) {
 
 	top.final();
 
+	if (btrace) {
+		std::fclose(btrace);
+	}
+
 	if (!done) {
 		std::printf("\nFAIL: no PASS or FAIL line within %.0f s (%llu cycles)\n", max_seconds,
 			static_cast<unsigned long long>(cycle));
@@ -206,13 +236,14 @@ int main(int argc, char** argv) {
 	std::printf("\nCycles, whole run:                   %12llu\n", static_cast<unsigned long long>(top.cycles));
 	row("instructions (1 cycle each)", instructions);
 	row("mispredicted branches: 3 cycles each", 3 * top.mispredicts);
-	row("jalr: 3 cycles each", 3 * top.jalr_count);
+	row("jalr mispredicted: 3 cycles each", 3 * top.jalr_count);
 
 	if (top.trap_redirects) {
 		row("traps, interrupts, mret: 3 cycles each", 3 * top.trap_redirects);
 	}
 
 	row("load-use stalls: 1 cycle each", top.load_use_stalls);
+	row("  of them waiting on a multiply", top.mul_use_stalls);
 	row(XLEN == 64 ? "multiplies and divides: stalls" : "divides: 33 stall cycles each", top.div_stalls);
 
 	if (mem_stalls) { // with caches

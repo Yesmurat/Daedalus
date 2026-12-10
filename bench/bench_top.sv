@@ -49,10 +49,11 @@ module bench_top #(
 
     output logic [63:0] cycles,          // since reset
     output logic [63:0] load_use_stalls, // cycles
+    output logic [63:0] mul_use_stalls,  //   of them, waiting on a multiply
     output logic [63:0] div_stalls,      // cycles a divide held EX
     output logic [63:0] mispredicts,     // conditional branches predicted wrong
     output logic [63:0] jal_count,       // jal
-    output logic [63:0] jalr_count,      // jalr
+    output logic [63:0] jalr_count,      // jalr that redirected: not a predicted return
     output logic [63:0] br_fwd_taken,    // conditional branches, by direction
     output logic [63:0] br_fwd_not,      //   (forward / backward) and outcome
     output logic [63:0] br_bwd_taken,
@@ -66,7 +67,13 @@ module bench_top #(
     output logic [63:0] io_stalls,       // cycles frozen on I/O accesses (AXI4-Lite)
     output logic [63:0] icache_misses,   // line fills
     output logic [63:0] dcache_misses,
-    output logic [63:0] dcache_writebacks // dirty lines written back (write-back)
+    output logic [63:0] dcache_writebacks, // dirty lines written back (write-back)
+
+    // Each branch and jump on the right path, as it leaves EX (+BTRACE)
+    output logic        bt_valid,
+    output logic [63:0] bt_pc,
+    output logic [63:0] bt_target,
+    output logic        bt_taken
 );
 
     // The memory system's events (none without caches)
@@ -75,7 +82,8 @@ module bench_top #(
     // The pipeline's signals the counters follow (riscv.sv's datapath and
     // hazard unit), from whichever SoC this is
     logic pcsrc_m, redirect_m, branch_e, taken_e, pred_e, imm_msb_e, jump_e, jumpreg_e;
-    logic lw_stall, div_busy, front_stall;
+    logic lw_stall, div_busy, front_stall, pcsrc_e, mul_e;
+    logic [XLEN-1:0] pc_e, target_e;
 
     /* verilator lint_off PINCONNECTEMPTY */
     if (CACHED) begin : sys
@@ -121,9 +129,13 @@ module bench_top #(
         assign imm_msb_e   = u_soc.core.cpu.dp.ImmExtE[XLEN-1];
         assign jump_e      = u_soc.core.cpu.dp.JumpE;
         assign jumpreg_e   = u_soc.core.cpu.dp.jumpRegE;
+        assign pcsrc_e     = u_soc.core.cpu.dp.PCSrcE;
+        assign mul_e       = u_soc.core.cpu.dp.MulE & u_soc.core.cpu.dp.ValidE;
         assign lw_stall    = u_soc.core.cpu.hu.lwStall;
         assign div_busy    = u_soc.core.cpu.hu.BusyE;
         assign front_stall = u_soc.core.cpu.hu.frontStall;
+        assign pc_e        = u_soc.core.cpu.dp.PCE;
+        assign target_e    = u_soc.core.cpu.dp.PCTargetE;
 
     end else begin : sys
 
@@ -160,9 +172,13 @@ module bench_top #(
         assign imm_msb_e   = u_soc.core.dp.ImmExtE[XLEN-1];
         assign jump_e      = u_soc.core.dp.JumpE;
         assign jumpreg_e   = u_soc.core.dp.jumpRegE;
+        assign pcsrc_e     = u_soc.core.dp.PCSrcE;
+        assign mul_e       = u_soc.core.dp.MulE & u_soc.core.dp.ValidE;
         assign lw_stall    = u_soc.core.hu.lwStall;
         assign div_busy    = u_soc.core.hu.BusyE;
         assign front_stall = u_soc.core.hu.frontStall;
+        assign pc_e        = u_soc.core.dp.PCE;
+        assign target_e    = u_soc.core.dp.PCTargetE;
 
     end
     /* verilator lint_on PINCONNECTEMPTY */
@@ -182,11 +198,17 @@ module bench_top #(
     assign div       = div_busy & ~dstall;
     assign ibubble   = istall & ~front_stall & ex_valid; // fetch held up by the cache alone
 
+    assign bt_valid = branch | jump;
+    assign bt_pc    = 64'(pc_e);
+    assign bt_target = 64'(target_e);
+    assign bt_taken = jump | (branch & taken);
+
     always_ff @(posedge clk) begin
 
         if (rst) begin
             cycles          <= '0;
             load_use_stalls <= '0;
+            mul_use_stalls  <= '0;
             div_stalls      <= '0;
             mispredicts     <= '0;
             jal_count       <= '0;
@@ -207,10 +229,11 @@ module bench_top #(
         end else begin
             cycles <= cycles + 1;
             if (stall)                           load_use_stalls <= load_use_stalls + 1;
+            if (stall && mul_e)                  mul_use_stalls  <= mul_use_stalls + 1;
             if (div)                             div_stalls      <= div_stalls + 1;
             if (branch && taken != predicted)    mispredicts     <= mispredicts + 1;
             if (jump && !jump_reg)               jal_count       <= jal_count + 1;
-            if (jump && jump_reg)                jalr_count      <= jalr_count + 1;
+            if (jump && jump_reg && pcsrc_e)     jalr_count      <= jalr_count + 1;
             if (branch && !backward && taken)    br_fwd_taken    <= br_fwd_taken + 1;
             if (branch && !backward && !taken)   br_fwd_not      <= br_fwd_not + 1;
             if (branch && backward && taken)     br_bwd_taken    <= br_bwd_taken + 1;

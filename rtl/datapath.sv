@@ -129,6 +129,8 @@ module datapath #(
 );
 
     localparam int BOFF = $clog2(XLEN / 8); // byte-in-word address bits
+    localparam int RAS_DEPTH = 4;            // return addresses (branch_predict.sv)
+    localparam int RW   = $clog2(RAS_DEPTH);
 
     // A store's byte lanes, from its width (funct3) and address
     function automatic logic [XLEN/8-1:0] store_byte_enable(input logic [2:0]      funct3,
@@ -180,16 +182,25 @@ module datapath #(
     logic            BranchE, branchTakenE;
     logic [XLEN-1:0] PCE, ImmExtE;
     logic [1:0]      predCtrE;
+    logic [XLEN-1:0] predTargetD, predTargetE;
+    logic [RW-1:0]   rasPtrF, rasPtrD, rasPtrE, rasPtrM;
+    logic            FlushedF; // fetch's instruction doesn't go on to ID
 
-    branch_predict #(.XLEN(XLEN)) bp (
+    branch_predict #(.XLEN(XLEN), .RAS_DEPTH(RAS_DEPTH), .RESET_VECTOR(RESET_VECTOR)) bp (
 
         .clk             ( clk              ),
+        .rst             ( clr              ),
         .fetch_addr      ( IMemAddr         ),
         .instr           ( RD_instr         ),
         .pc              ( PCF              ),
         .taken           ( predTakenF       ),
         .target          ( predTargetF      ),
         .counter         ( predCtrF         ),
+        .advance         ( ~FlushedF        ),
+        .pc_plus4        ( PCPlus4F         ),
+        .ras_ptr         ( rasPtrF          ),
+        .restore         ( RedirectM        ),
+        .restore_ptr     ( rasPtrM          ),
         .update          ( BranchE & ~RedirectM ),
         .update_pc       ( PCE              ),
         .update_backward ( ImmExtE[XLEN-1]  ),
@@ -215,6 +226,8 @@ module datapath #(
         .y  ( PCF_new   )
 
     );
+
+    assign FlushedF = StallD | FlushD;
 
     // What PCF will hold next, so a synchronous read is ready when it does
     assign IMemAddr = clr ? RESET_VECTOR : (StallF ? PCF : PCF_new);
@@ -251,7 +264,7 @@ module datapath #(
     assign Rs2D = InstrD[24:20];
     assign RdD  = InstrD[11:7];
 
-    IFIDregister #(.XLEN(XLEN)) ifidreg (
+    IFIDregister #(.XLEN(XLEN), .RW(RW)) ifidreg (
 
         .clk      ( clk          ),
         .clr      ( FlushD | clr ),
@@ -261,11 +274,15 @@ module datapath #(
         .PCPlus4F   ( PCPlus4F     ),
         .predTakenF ( predTakenF   ),
         .predCtrF   ( predCtrF     ),
+        .predTargetF ( predTargetF ),
+        .rasPtrF    ( rasPtrF      ),
         .InstrD     ( InstrD       ),
         .PCD        ( PCD          ),
         .PCPlus4D   ( PCPlus4D     ),
         .predTakenD ( predTakenD   ),
         .predCtrD   ( predCtrD     ),
+        .predTargetD ( predTargetD ),
+        .rasPtrD    ( rasPtrD      ),
         .validD     ( validD       )
 
     );
@@ -314,7 +331,7 @@ module datapath #(
     logic       ValidE, CsrE, MretE, FenceIE, ExcE;
     logic [3:0] ExcCauseE;
 
-    IDEXregister #(.XLEN(XLEN)) idexreg (
+    IDEXregister #(.XLEN(XLEN), .RW(RW)) idexreg (
 
         .clk         ( clk          ),
         .clr         ( FlushE | clr ),
@@ -375,6 +392,8 @@ module datapath #(
         .PCPlus4D    ( PCPlus4D     ),
         .predTakenD  ( predTakenD   ),
         .predCtrD    ( predCtrD     ),
+        .predTargetD ( predTargetD  ),
+        .rasPtrD     ( rasPtrD      ),
 
         .RD1E        ( RD1E         ),
         .RD2E        ( RD2E         ),
@@ -385,15 +404,20 @@ module datapath #(
         .ImmExtE     ( ImmExtE      ),
         .PCPlus4E    ( PCPlus4E     ),
         .predTakenE  ( predTakenE   ),
-        .predCtrE    ( predCtrE     )
+        .predCtrE    ( predCtrE     ),
+        .predTargetE ( predTargetE  ),
+        .rasPtrE     ( rasPtrE      )
 
     );
 
-    // Redirect from MEM: a mispredicted branch (to its target or PC+4) or a
-    // jalr. The target is picked here, after the compare: it routes faster.
+    // Redirect from MEM: a mispredicted branch (to its target or PC+4), or a
+    // jalr that wasn't a return correctly predicted - predicted only with a
+    // zero offset, so rs1 is the target. The target is picked here, after the
+    // compare: it routes faster.
     logic            PCSrcE, PCSrcM;
     logic [XLEN-1:0] RedirectE;
-    assign PCSrcE    = (BranchE & (branchTakenE ^ predTakenE)) | (JumpE & jumpRegE);
+    assign PCSrcE    = (BranchE & (branchTakenE ^ predTakenE)) |
+                       (JumpE & jumpRegE & ~(predTakenE & (SrcAE_input1 == predTargetE)));
     assign RedirectE = (BranchE & ~branchTakenE) ? PCPlus4E : PCTargetE;
 
     // Misaligned accesses (no memory access) and jump targets (a trap only if
@@ -530,7 +554,7 @@ module datapath #(
     logic [XLEN-1:0] load_data;
     logic [XLEN-1:0] ImmExtM;
 
-    EXMEMregister #(.XLEN(XLEN)) exmemreg (
+    EXMEMregister #(.XLEN(XLEN), .RW(RW)) exmemreg (
 
         .clk        ( clk        ),
         .clr        ( clr        ),
@@ -579,13 +603,15 @@ module datapath #(
         .ImmExtE    ( ImmExtE    ),
         .PCPlus4E   ( PCPlus4E   ),
         .PCTargetE  ( RedirectE  ),
+        .rasPtrE    ( rasPtrE    ),
 
         .ALUResultM ( ALUResultM ),
         .WriteDataM ( WriteDataM ),
         .RdM        ( RdM        ),
         .ImmExtM    ( ImmExtM    ),
         .PCPlus4M   ( PCPlus4M   ),
-        .PCTargetM  ( PCTargetM  )
+        .PCTargetM  ( PCTargetM  ),
+        .rasPtrM    ( rasPtrM    )
 
     );
 

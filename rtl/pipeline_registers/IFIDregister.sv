@@ -1,4 +1,9 @@
-module IFIDregister #(parameter int XLEN = 32) (
+module IFIDregister #(
+
+    parameter int XLEN = 32,
+    parameter int RW   = 2    // the return-address stack's pointer
+
+) (
 
     input  logic            clk,
     input  logic            clr,
@@ -8,11 +13,15 @@ module IFIDregister #(parameter int XLEN = 32) (
     input  logic [XLEN-1:0] PCPlus4F,
     input  logic            predTakenF, // IF predicted it taken (branch_predict.sv)
     input  logic [1:0]      predCtrF,   // ... using this counter
+    input  logic [XLEN-1:0] predTargetF, // its predicted target
+    input  logic [RW-1:0]   rasPtrF,
     output logic [31:0]     InstrD,
     output logic [XLEN-1:0] PCD,
     output logic [XLEN-1:0] PCPlus4D,
     output logic            predTakenD,
     output logic [1:0]      predCtrD,
+    output logic [XLEN-1:0] predTargetD,
+    output logic [RW-1:0]   rasPtrD,
     output logic            validD
 
 );
@@ -28,6 +37,8 @@ module IFIDregister #(parameter int XLEN = 32) (
             PCPlus4D   <= PCPlus4F;
             predTakenD <= predTakenF;
             predCtrD   <= predCtrF;
+            predTargetD <= predTargetF;
+            rasPtrD    <= rasPtrF;
 
         end
 
