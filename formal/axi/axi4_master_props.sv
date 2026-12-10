@@ -8,7 +8,7 @@
 //     words in order (each given on req_wdata a cycle apart after it's
 //     taken);
 //   - number a write's W beats AWLEN + 1, WLAST on the last only;
-//   - one transaction at a time, ID 0, 32-bit incrementing bursts; no
+//   - one transaction at a time, ID 0, 32-bit beats, reads wrapping and writes incrementing; no
 //     read until the last write's response;
 //   - hand a read's beats straight back to the bus.
 module axi4_master_formal #(parameter int LINE_WORDS = 4) (input logic clk);
@@ -213,7 +213,7 @@ module axi4_master_formal #(parameter int LINE_WORDS = 4) (input logic clk);
         // Fixed fields
         assert (awid == 1'b0 && arid == 1'b0);
         assert (awsize == 3'b010 && arsize == 3'b010);
-        assert (awburst == 2'b01 && arburst == 2'b01);
+        assert (awburst == 2'b01 && arburst == 2'b10);
 
         // One transaction at a time; reads wait for the last write's response
         if (arvalid) assert ((take && !req_write) || (busy_r && !b_owed && !busy_w));

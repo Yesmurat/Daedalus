@@ -1,8 +1,11 @@
 /*
 Instruction cache: WAYS-way (1, 2 or 4), LRU. Arrays read with IMemAddr,
-tags compared against PCF; a miss stalls fetch and fills the victim way,
-then waits a cycle (SETTLE), as a read during a write sees old data. For
-fence.i, invalidate drops every line, in a cycle no fill is under way
+tags compared against PCF; a miss stalls fetch and fills the victim way, the
+missed word first (the bus wraps). Fetch goes on while the rest arrives:
+a word is served from the array once it's been there a cycle, or from the
+register holding the last one; other lines hit as usual, and another miss
+waits for the fill to end. Then a cycle (SETTLE) while the new tag is read.
+For fence.i, invalidate drops every line, in a cycle no fill is under way
 (acknowledged by inv_ack).
 */
 module icache #(
@@ -62,7 +65,6 @@ module icache #(
     logic [XLEN-1:0] data_q  [WAYS];
     logic [TAGW-1:0] tag_q   [WAYS];
     logic [WAYS-1:0] valid_q, hits;
-    logic            hit;
     logic [WW-1:0]   hit_way;
 
     always_ff @(posedge clk) begin
@@ -82,14 +84,39 @@ module icache #(
         end
     end
 
-    assign hit = |hits;
+    // Line fills
+    typedef enum logic [1:0] { LOOKUP, FILL, SETTLE } state_t;
+    state_t state;
+
+    logic [XLEN-1-OFF:0] fill_line; // line address being filled
+    logic [WW-1:0]       fill_way;  // 	and the way it goes into
+    logic [WOFF-1:0]     beat;      // 	the word arriving next
+    logic [WOFF-1:0]     count;     // 	words taken so far
+    logic                fill_done;
+    logic [WW-1:0]       victim;
+
+    // Early restart: the words in the array when it was read, and the last
+    // one to arrive
+    logic [LINE_WORDS-1:0] got, got_q;
+    logic                  last_v;
+    logic [WOFF-1:0]       last_at;
+    logic [XLEN-1:0]       last_data;
+
+    logic [WOFF-1:0] a_word;
+    logic            in_fill, from_last, from_fill, hit;
+
+    assign a_word    = a_q[OFF-1:BOFF];
+    assign in_fill   = state != LOOKUP && a_q[XLEN-1:OFF] == fill_line;
+    assign from_last = in_fill && last_v && last_at == a_word;
+    assign from_fill = in_fill && got_q[a_word];
+    assign hit       = |hits || from_last || from_fill;
 
     // The hit's word, picked by the hits themselves (one-hot): the way
     // number would cost levels on fetch's longest path
     logic [XLEN-1:0] hit_data;
 
     always_comb begin
-        hit_data = '0;
+        hit_data = ({XLEN{from_last}} & last_data) | ({XLEN{from_fill && !from_last}} & data_q[fill_way]);
         for (int w = 0; w < WAYS; w++)
             hit_data |= {XLEN{hits[w]}} & data_q[w];
     end
@@ -103,33 +130,23 @@ module icache #(
         assign rdata = hit_data;
     end
 
-    // Line fills
-    typedef enum logic [1:0] { LOOKUP, FILL, SETTLE } state_t;
-    state_t state;
-
-    logic [XLEN-1-OFF:0] fill_line; // line address being filled
-    logic [WW-1:0]       fill_way;  // 	and the way it goes into
-    logic [WOFF-1:0]     beat;
-    logic                fill_done;
-    logic [WW-1:0]       victim;
-
-    assign stall     = state != LOOKUP || !hit;
+    assign stall     = !hit;
     assign req_valid = state == LOOKUP && !hit && !rst;
-    assign req_addr  = {a_q[XLEN-1:OFF], {OFF{1'b0}}};
-    assign fill_done = state == FILL && resp_valid && beat == WOFF'(LINE_WORDS - 1);
+    assign req_addr  = {a_q[XLEN-1:BOFF], {BOFF{1'b0}}}; // the word wanted
+    assign fill_done = state == FILL && resp_valid && count == WOFF'(LINE_WORDS - 1);
     assign inv_ack   = invalidate && state == LOOKUP;
 
     // Replacement: a hit, or the line just filled, becomes the most recent
     cache_lru #(.SETS(SETS), .WAYS(WAYS)) lru (
 
-        .clk       ( clk                                       ),
-        .rst       ( rst                                       ),
-        .touch     ( (state == LOOKUP && hit) || fill_done     ),
-        .touch_set ( fill_done ? fill_line[IDX-1:0] : a_q[OFF+IDX-1:OFF] ),
-        .touch_way ( fill_done ? fill_way : hit_way            ),
-        .victim_set ( a_q[OFF+IDX-1:OFF]                       ),
-        .valid     ( valid_q                                   ),
-        .victim    ( victim                                    )
+        .clk        ( clk                                              ),
+        .rst        ( rst                                              ),
+        .touch      ( (state == LOOKUP && |hits) || fill_done          ),
+        .touch_set  ( fill_done ? fill_line[IDX-1:0] : a_q[OFF+IDX-1:OFF] ),
+        .touch_way  ( fill_done ? fill_way : hit_way                   ),
+        .victim_set ( a_q[OFF+IDX-1:OFF]                               ),
+        .valid      ( valid_q                                          ),
+        .victim     ( victim                                           )
 
     );
 
@@ -154,13 +171,19 @@ module icache #(
                 LOOKUP: if (req_valid && req_ready) begin
                     fill_line <= a_q[XLEN-1:OFF];
                     fill_way  <= victim;
-                    beat      <= '0;
+                    beat      <= a_word;
+                    count     <= '0;
+                    got       <= '0;
+                    // the victim's old line is going: no more hits on it
+                    valid[victim][a_q[OFF+IDX-1:OFF]] <= 1'b0;
                     state     <= FILL;
                 end
 
                 FILL: if (resp_valid) begin
                     data_ram[fill_way][{fill_line[IDX-1:0], beat}] <= resp_data;
-                    beat <= beat + 1'b1;
+                    got[beat] <= 1'b1;
+                    beat      <= beat + 1'b1;
+                    count     <= count + 1'b1;
                     if (fill_done) begin
                         tag_ram[fill_way][fill_line[IDX-1:0]] <= fill_line[XLEN-1-OFF:IDX];
                         valid[fill_way][fill_line[IDX-1:0]]   <= 1'b1;
@@ -173,6 +196,12 @@ module icache #(
             endcase
 
         end
+
+        // read alongside the arrays: what they held of the fill at that edge
+        got_q     <= state == FILL ? got : '0;
+        last_v    <= state == FILL && resp_valid;
+        last_at   <= beat;
+        last_data <= resp_data;
 
     end
 

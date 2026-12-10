@@ -1,6 +1,6 @@
 /*
 The caches' memory bus (cache/README.md) as an AXI4 master: line fills and
-line write-backs as INCR bursts, word writes (write-through) as single
+line write-backs as bursts (reads wrapping, writes INCR), word writes (write-through) as single
 beats; 32-bit data, ID 0, one transaction at a time. The bus takes a
 request whenever this is idle; its channel's VALID rises in that same
 cycle, and the request, registered, holds it until the handshake. A line
@@ -105,7 +105,7 @@ module axi4_master #(
     assign awsize  = 3'($clog2(XLEN / 8));
     assign arsize  = 3'($clog2(XLEN / 8));
     assign awburst = 2'b01;
-    assign arburst = 2'b01;
+    assign arburst = 2'b10; // reads wrap: a fill's first word is the one wanted
     assign awlock  = 1'b0;
     assign arlock  = 1'b0;
     assign awcache = 4'b0011;

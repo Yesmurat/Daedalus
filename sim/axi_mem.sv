@@ -60,7 +60,9 @@ module axi_mem #(
     input  logic [7:0]  arlen,
     /* verilator lint_off UNUSEDSIGNAL */
     input  logic [2:0]  arsize,
-    input  logic [1:0]  arburst,
+    /* verilator lint_on UNUSEDSIGNAL */
+    input  logic [1:0]  arburst, // INCR, or WRAP
+    /* verilator lint_off UNUSEDSIGNAL */
     input  logic        arlock,
     input  logic [3:0]  arcache,
     input  logic [2:0]  arprot,
@@ -117,6 +119,7 @@ module axi_mem #(
     int          count; // waiting cycles left, this one included
     logic [29:0] word;  // the burst's first word
     logic [29:0] at;    // this beat's first word
+    logic [29:0] wrap;  // a wrapping read's offset bits, else 0
     logic [29:0] aw_word, ar_word; // an address's, aligned to a beat
     logic [7:0]  len, beat;
     logic        id;
@@ -127,7 +130,8 @@ module axi_mem #(
     assign wready  = ((state == IDLE && !arvalid && awvalid) || state == WDATA) && !rst && !busy;
 
     assign rvalid = state == RBURST;
-    assign at      = word + 30'(beat) * 30'(WB);
+    assign at      = (wrap == 30'b0) ? word + 30'(beat) * 30'(WB)
+                   : (word & ~wrap) | ((word + 30'(beat) * 30'(WB)) & wrap);
     assign aw_word = awaddr[31:2] & ~30'(WB - 1);
     assign ar_word = araddr[31:2] & ~30'(WB - 1);
 
@@ -168,6 +172,7 @@ module axi_mem #(
                     int d;
                     d = latency + jit();
                     word  <= ar_word;
+                    wrap  <= arburst == 2'b10 ? 30'(arlen) * 30'(WB) + 30'(WB - 1) : 30'b0;
                     len   <= arlen;
                     id    <= arid;
                     beat  <= '0;
@@ -179,6 +184,7 @@ module axi_mem #(
                     int d;
                     d = bdelay();
                     word <= aw_word;
+                    wrap <= 30'b0;
                     len  <= awlen;
                     id   <= awid;
                     beat <= '0;

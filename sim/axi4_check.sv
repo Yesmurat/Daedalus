@@ -7,7 +7,8 @@
 //     read's R beats the same with RLAST; a response only when one is
 //     owed;
 //   - the core's own rules (rtl/bus/axi4_master.sv): one transaction at a
-//     time, XLEN-bit beats, incrementing bursts, ID 0;
+//     time, XLEN-bit beats, reads wrapping from an aligned word, writes
+//     incrementing, ID 0;
 //   - OKAY on every response: the core doesn't act on an error to a line
 //     fill or write-back yet (plan.md, Phase 13), so one is a failure here;
 //   - W taken with or after its address, as by this project's slaves
@@ -104,7 +105,9 @@ module axi4_check #(parameter int XLEN = 32) (
             // The core's requests: one at a time, words, incrementing, ID 0
             if (awvalid) assert (!in_read && !b_owed && awid == 1'b0 && awsize == 3'($clog2(XLEN / 8)) && awburst == 2'b01)
                 else $fatal(1, "AXI4: a write address outside the core's rules");
-            if (arvalid) assert (!in_write && !in_read && arid == 1'b0 && arsize == 3'($clog2(XLEN / 8)) && arburst == 2'b01)
+            if (arvalid) assert (!in_write && !in_read && arid == 1'b0 && arsize == 3'($clog2(XLEN / 8)) && arburst == 2'b10
+                && (arlen == 8'd1 || arlen == 8'd3 || arlen == 8'd7 || arlen == 8'd15)
+                && araddr[$clog2(XLEN / 8)-1:0] == '0)
                 else $fatal(1, "AXI4: a read address outside the core's rules");
 
             // A write: its address and its data beats, then one response
