@@ -14,6 +14,9 @@ export VERILOG_FILES = $(filter-out %/rtl/top.sv %/memory/ram.sv,\
                        $(addprefix $(ROOT_DIR)/soc/,chip.sv io_axil.sv soc_io.sv uart_tx.sv)
 export SDC_FILE      = $(ASIC_DIR)/constraint.sdc
 
+# ORFS's LVS deck, its slow netlist clean-up replaced (lvs.py)
+export KLAYOUT_LVS_FILE = $(ASIC_DIR)/lvs.py
+
 include $(ASIC_DIR)/chip_clock.mk
 
 # Bytes in each cache

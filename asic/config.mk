@@ -17,6 +17,9 @@ export VERILOG_FILES = $(filter-out %/rtl/top.sv %/memory/ram.sv %/rtl/core.sv \
                        $(sort $(wildcard $(ROOT_DIR)/rtl/*.sv $(ROOT_DIR)/rtl/*/*.sv)))
 export SDC_FILE      = $(ASIC_DIR)/constraint.sdc
 
+# ORFS's LVS deck, its slow netlist clean-up replaced (lvs.py)
+export KLAYOUT_LVS_FILE = $(ASIC_DIR)/lvs.py
+
 export CORE_UTILIZATION = 40
 
 # Timing repair aims 0.5 ns past zero slack: detailed routing takes back
