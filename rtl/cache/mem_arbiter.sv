@@ -1,7 +1,7 @@
 /*
 Shares the memory bus (see README.md) between the caches, one request at a
 time: data fills and line writes, then instruction fills, then buffered
-word writes. Nothing starves: the core is in order. Read data goes back to
+word writes, then instruction prefetches. Nothing starves: the core is in order. Read data goes back to
 the cache that asked.
 */
 module mem_arbiter #(parameter int XLEN = 32) (
@@ -13,6 +13,7 @@ module mem_arbiter #(parameter int XLEN = 32) (
     input  logic              i_req_valid,
     output logic              i_req_ready,
     input  logic [XLEN-1:0]   i_req_addr,
+    input  logic              i_req_prefetch,
     output logic              i_resp_valid,
 
     // data cache: reads and writes
@@ -41,7 +42,7 @@ module mem_arbiter #(parameter int XLEN = 32) (
     logic pick_d;  // this cycle's request is the data cache's
     logic owner_d; // the read in progress is the data cache's
 
-    assign pick_d = d_req_valid && (!d_req_write || d_req_line || !i_req_valid);
+    assign pick_d = d_req_valid && (!d_req_write || d_req_line || !i_req_valid || i_req_prefetch);
 
     assign m_req_valid = d_req_valid | i_req_valid;
     assign m_req_write = pick_d & d_req_write;

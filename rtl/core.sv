@@ -15,7 +15,9 @@ module core #(
     parameter bit        WRITE_BACK   = 1'b1, // data cache policy; else write-through
     parameter int        WB_DEPTH     = 4,    // 	with this write buffer
     parameter int        ICACHE_WAYS  = 4,    // 1, 2 or 4
-    parameter int        DCACHE_WAYS  = 2
+    parameter int        DCACHE_WAYS  = 2,
+    parameter bit        EARLY_RESTART = 1'b1, // the instruction cache's
+    parameter bit        PREFETCH      = 1'b1
 
 ) (
 
@@ -155,7 +157,9 @@ module core #(
         .WRITE_BACK   ( WRITE_BACK   ),
         .WB_DEPTH     ( WB_DEPTH     ),
         .ICACHE_WAYS  ( ICACHE_WAYS  ),
-        .DCACHE_WAYS  ( DCACHE_WAYS  )
+        .DCACHE_WAYS  ( DCACHE_WAYS  ),
+        .EARLY_RESTART ( EARLY_RESTART ),
+        .PREFETCH     ( PREFETCH     )
 
     ) mem (
 

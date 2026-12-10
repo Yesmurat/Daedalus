@@ -16,6 +16,9 @@ plain array model of memory:
 	- code written as data: some stores go to the instructions just ahead
 	  of fetch. Until the next fence.i, a fetch there may return any value
 	  the word has had since the last one; after it, only the newest.
+	- now and then, code rewritten just ahead: fetch jumps to a line and
+	  stays there while the next one is prefetched, that next line is stored
+	  to, fence.i, and fetch runs on into it.
 
 Addresses mostly fall in a small window that wanders, with jumps
 anywhere in 32 KB (instructions) or 16 KB (data), so every cache size
@@ -223,6 +226,10 @@ int main(int argc, char** argv) {
 	uint64_t fetches = 0, loads = 0, stores = 0, fences = 0;
 	Access   ex = next_access(dstream, pcf);  // the access in EX
 
+	// The scripted rewrite of the line ahead: where it is, and its progress
+	enum { IDLE, WAIT, STORE, FENCE, DONE } script = IDLE;
+	uint32_t script_at = 0, script_wait = 0;
+
 	// Memory, both regions
 	auto word = [&](uint32_t a) -> uint32_t& {
 
@@ -262,6 +269,28 @@ int main(int argc, char** argv) {
 			istalled = 0;
 			next = rnd(100) < 85 ? IBASE + (pcf - IBASE + 4) % (4 * IWORDS) : istream.pick();
 
+			if (script == IDLE && rnd(3000) == 0) {
+
+				script      = WAIT;
+				script_at   = IBASE + 64 * rnd(IWORDS / 16 - 2); // a line, any size
+				script_wait = 80;
+
+			}
+
+			if (script == WAIT || script == STORE || script == FENCE) {
+				next = script_at; // stay: the next line gets prefetched
+			}
+
+			else if (script == DONE) {
+
+				next = IBASE + (pcf - IBASE + 4) % (4 * IWORDS); // run on into it
+
+				if (next >= script_at + 64) {
+					script = IDLE;
+				}
+
+			}
+
 		}
 
 		else {
@@ -275,7 +304,7 @@ int main(int argc, char** argv) {
 				return 1;
 			}
 
-			next = rnd(100) < 5 ? istream.pick() : pcf; // a redirect, or hold
+			next = rnd(100) < 5 && script == IDLE ? istream.pick() : pcf; // a redirect, or hold
 
 		}
 
@@ -350,6 +379,30 @@ int main(int argc, char** argv) {
 
 			present(top, ex);
 			ex = next_access(dstream, pcf); // what EX will hold next
+
+			if (script == WAIT && script_wait-- == 0) {
+
+				// a word of the line after, in any line size
+				uint32_t a = script_at + (rnd(2) ? 16 : 32) + 4 * rnd(4);
+				uint64_t v = static_cast<uint64_t>(rng()) << 32 | rng();
+				ex = Access{Access::STORE, a & ~(XBYTES - 1), v, (1u << XBYTES) - 1, v};
+
+				if (XLEN == 32) {
+					ex.rep = static_cast<uint32_t>(v);
+				}
+
+				script = STORE;
+
+			}
+
+			else if (script == STORE) {
+				ex     = Access{Access::FENCEI, 0x80010000u, 0, (1u << XBYTES) - 1, 0};
+				script = FENCE;
+			}
+
+			else if (script == FENCE && m_fence) {
+				script = DONE; // the fence.i is in MEM; fetch moves on after it
+			}
 
 		}
 

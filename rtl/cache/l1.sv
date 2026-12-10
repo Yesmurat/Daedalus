@@ -13,7 +13,9 @@ module l1 #(
     parameter bit WRITE_BACK   = 1'b1, // data cache policy; else write-through
     parameter int WB_DEPTH     = 4,    // 	with this write buffer
     parameter int ICACHE_WAYS  = 4,    // 1, 2 or 4
-    parameter int DCACHE_WAYS  = 2
+    parameter int DCACHE_WAYS  = 2,
+    parameter bit EARLY_RESTART = 1'b1, // the instruction cache's (icache.sv)
+    parameter bit PREFETCH      = 1'b1
 
 ) (
 
@@ -48,14 +50,15 @@ module l1 #(
 
 );
 
-    logic              i_req_valid, i_req_ready, i_resp_valid;
+    logic              i_req_valid, i_req_ready, i_resp_valid, i_req_prefetch;
     logic [XLEN-1:0]   i_req_addr;
     logic              d_req_valid, d_req_ready, d_req_write, d_req_line, d_resp_valid;
     logic [XLEN-1:0]   d_req_addr, d_req_wdata;
     logic [XLEN/8-1:0] d_req_be;
     logic              ic_inval, ic_inval_ack;
 
-    icache #(.XLEN(XLEN), .BYTES(ICACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WAYS(ICACHE_WAYS)) ic (
+    icache #(.XLEN(XLEN), .BYTES(ICACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WAYS(ICACHE_WAYS),
+             .EARLY_RESTART(EARLY_RESTART), .PREFETCH(PREFETCH)) ic (
 
         .clk        ( clk          ),
         .rst        ( rst          ),
@@ -64,6 +67,7 @@ module l1 #(
         .stall      ( IMemStall    ),
         .req_valid  ( i_req_valid  ),
         .req_ready  ( i_req_ready  ),
+        .req_prefetch ( i_req_prefetch ),
         .req_addr   ( i_req_addr   ),
         .resp_valid ( i_resp_valid ),
         .resp_data  ( m_resp_data  ),
@@ -107,6 +111,7 @@ module l1 #(
         .i_req_valid  ( i_req_valid  ),
         .i_req_ready  ( i_req_ready  ),
         .i_req_addr   ( i_req_addr   ),
+        .i_req_prefetch ( i_req_prefetch ),
         .i_resp_valid ( i_resp_valid ),
         .d_req_valid  ( d_req_valid  ),
         .d_req_ready  ( d_req_ready  ),

@@ -8,6 +8,8 @@ coremark-cache).
 module cached_soc #(
 
     parameter int XLEN         = 32,
+    parameter bit EARLY_RESTART = 1'b1,
+    parameter bit PREFETCH      = 1'b1,
     parameter int CLK_HZ       = 12_000_000,
     parameter int BAUD         = 115_200,
     parameter int LED_BITS     = 7,
@@ -98,6 +100,8 @@ module cached_soc #(
     core #(
 
         .XLEN         ( XLEN         ),
+        .EARLY_RESTART ( EARLY_RESTART ),
+        .PREFETCH     ( PREFETCH     ),
         .ICACHE_BYTES ( ICACHE_BYTES ),
         .DCACHE_BYTES ( DCACHE_BYTES ),
         .LINE_BYTES   ( LINE_BYTES   ),

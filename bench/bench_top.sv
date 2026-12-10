@@ -25,6 +25,8 @@
 module bench_top #(
 
     parameter int XLEN       = 32,
+    parameter bit EARLY_RESTART = 1'b1, // the instruction cache's, with CACHED
+    parameter bit PREFETCH      = 1'b1,
     parameter int CLK_HZ     = 16_875_000,
     parameter int BAUD       = 115_200,
     parameter int MEM_DEPTH  = 32768,
@@ -73,7 +75,13 @@ module bench_top #(
     output logic        bt_valid,
     output logic [63:0] bt_pc,
     output logic [63:0] bt_target,
-    output logic        bt_taken
+    output logic        bt_taken,
+
+    // Each load and store the data memory takes (+DTRACE)
+    output logic        dt_valid,
+    output logic [63:0] dt_pc,
+    output logic [63:0] dt_addr,
+    output logic        dt_load
 );
 
     // The memory system's events (none without caches)
@@ -83,7 +91,8 @@ module bench_top #(
     // hazard unit), from whichever SoC this is
     logic pcsrc_m, redirect_m, branch_e, taken_e, pred_e, imm_msb_e, jump_e, jumpreg_e;
     logic lw_stall, div_busy, front_stall, pcsrc_e, mul_e;
-    logic [XLEN-1:0] pc_e, target_e;
+    logic [XLEN-1:0] pc_e, target_e, daddr_e;
+    logic            dread_e, dwrite_e;
 
     /* verilator lint_off PINCONNECTEMPTY */
     if (CACHED) begin : sys
@@ -91,6 +100,8 @@ module bench_top #(
         cached_soc #(
 
             .XLEN         ( XLEN         ),
+            .EARLY_RESTART ( EARLY_RESTART ),
+            .PREFETCH     ( PREFETCH     ),
             .CLK_HZ       ( CLK_HZ       ),
             .BAUD         ( BAUD         ),
             .ICACHE_BYTES ( ICACHE_BYTES ),
@@ -136,6 +147,9 @@ module bench_top #(
         assign front_stall = u_soc.core.cpu.hu.frontStall;
         assign pc_e        = u_soc.core.cpu.dp.PCE;
         assign target_e    = u_soc.core.cpu.dp.PCTargetE;
+        assign daddr_e     = u_soc.core.cpu.dp.DMemAddrE;
+        assign dread_e     = u_soc.core.cpu.dp.DMemReadE;
+        assign dwrite_e    = u_soc.core.cpu.dp.DMemWriteE;
 
     end else begin : sys
 
@@ -179,6 +193,9 @@ module bench_top #(
         assign front_stall = u_soc.core.hu.frontStall;
         assign pc_e        = u_soc.core.dp.PCE;
         assign target_e    = u_soc.core.dp.PCTargetE;
+        assign daddr_e     = u_soc.core.dp.DMemAddrE;
+        assign dread_e     = u_soc.core.dp.DMemReadE;
+        assign dwrite_e    = u_soc.core.dp.DMemWriteE;
 
     end
     /* verilator lint_on PINCONNECTEMPTY */
@@ -202,6 +219,12 @@ module bench_top #(
     assign bt_pc    = 64'(pc_e);
     assign bt_target = 64'(target_e);
     assign bt_taken = jump | (branch & taken);
+
+    // an access in EX is taken by the memory in a cycle it doesn't stall
+    assign dt_valid = (dread_e | dwrite_e) & ~dstall;
+    assign dt_pc    = 64'(pc_e);
+    assign dt_addr  = 64'(daddr_e);
+    assign dt_load  = dread_e;
 
     always_ff @(posedge clk) begin
 

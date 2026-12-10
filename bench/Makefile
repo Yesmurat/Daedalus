@@ -51,8 +51,10 @@ IWAYS  ?= $(or $(WAYS),4)
 DWAYS  ?= $(or $(WAYS),2)
 WBACK  ?= 1
 MEMLAT ?= 10
+EARLY    ?= 1
+PREFETCH ?= 1
 SIM       := $(BUILD)/sim/Vbench_top
-CACHE_SIM := $(BUILD)/sim_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWAYS)_$(DWAYS)
+CACHE_SIM := $(BUILD)/sim_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWAYS)_$(DWAYS)_$(EARLY)$(PREFETCH)
 
 # CoreMark: upstream's sources (coremark/, unmodified) and our port (port/).
 # ITERATIONS=0 lets CoreMark pick the count itself, enough for the 10 s
@@ -166,7 +168,7 @@ $(CACHE_SIM)/Vbench_top: $(SOURCES) sim_main.cpp Makefile soc.mk | $(BUILD)
 		-GXLEN=$(XLEN) -GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GMEM_DEPTH=$(MEM_DEPTH) \
 		-GCACHED="1'b1" -GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) \
 		-GICACHE_WAYS=$(IWAYS) -GDCACHE_WAYS=$(DWAYS) \
-		-GWRITE_BACK="1'b$(WBACK)" \
+		-GWRITE_BACK="1'b$(WBACK)" -GEARLY_RESTART="1'b$(EARLY)" -GPREFETCH="1'b$(PREFETCH)" \
 		-CFLAGS "-O2 -DXLEN=$(XLEN) -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD)" -Mdir $(CACHE_SIM) \
 		$(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vbench_top > $(CACHE_SIM).log 2>&1 \
 		|| { tail -n 20 $(CACHE_SIM).log; exit 1; }

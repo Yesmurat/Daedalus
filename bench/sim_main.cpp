@@ -15,7 +15,9 @@ Exits non-zero unless the program passed. +MAX_SECONDS=<s> (simulated,
 default 60) bounds the run.
 
 +BTRACE=<file> writes each branch and jump on the right path, "<pc> <target>
-<taken>" in hex, for scripts/bpred_study.py; +BTRACE_MAX=<n> stops after n.
+<taken>" in hex, for bench/bpred_study.cpp; +BTRACE_MAX=<n> stops after n.
++DTRACE=<file> likewise each load and store, "<pc> <address> <is a load>",
+for bench/dpref_study.cpp.
 */
 #include <cstdio>
 #include <cstdlib>
@@ -105,6 +107,13 @@ int main(int argc, char** argv) {
 		btrace = std::fopen(trace_arg.c_str() + strlen("+BTRACE="), "w");
 	}
 
+	FILE* dtrace = nullptr;
+	trace_arg    = contextp.commandArgsPlusMatch("DTRACE=");
+
+	if (trace_arg.size() > strlen("+DTRACE=")) {
+		dtrace = std::fopen(trace_arg.c_str() + strlen("+DTRACE="), "w");
+	}
+
 	trace_arg = contextp.commandArgsPlusMatch("BTRACE_MAX=");
 
 	if (trace_arg.size() > strlen("+BTRACE_MAX=")) {
@@ -138,6 +147,14 @@ int main(int argc, char** argv) {
 
 			std::fprintf(btrace, "%llx %llx %d\n", static_cast<unsigned long long>(top.bt_pc),
 				static_cast<unsigned long long>(top.bt_target), top.bt_taken);
+			btrace_max--;
+
+		}
+
+		if (dtrace && !top.rst && top.dt_valid && btrace_max) {
+
+			std::fprintf(dtrace, "%llx %llx %d\n", static_cast<unsigned long long>(top.dt_pc),
+				static_cast<unsigned long long>(top.dt_addr), top.dt_load);
 			btrace_max--;
 
 		}
@@ -190,6 +207,10 @@ int main(int argc, char** argv) {
 
 	if (btrace) {
 		std::fclose(btrace);
+	}
+
+	if (dtrace) {
+		std::fclose(dtrace);
 	}
 
 	if (!done) {
