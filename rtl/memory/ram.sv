@@ -9,7 +9,8 @@ model; not synthesized.
 */
 module ram #(
 
-    parameter int DEPTH     = 16384, // words
+    parameter int XLEN      = 32,    // the data port's width
+    parameter int DEPTH     = 16384, // 32-bit words
     parameter     INIT_FILE = ""
 
 ) (
@@ -17,16 +18,16 @@ module ram #(
     input  logic        clk,
 
     // instructions
-    input  logic [31:0] ia,
-    output logic [31:0] ird,
+    input  logic [XLEN-1:0]   ia,
+    output logic [31:0]       ird,
 
     // data
-    input  logic        en,         // 0 = ignore this cycle's access (the core is stalled)
-    input  logic        we,
-    input  logic [3:0]  byteEnable,
-    input  logic [31:0] a,
-    input  logic [31:0] wd,         // store data, in its low bits (see the datapath)
-    output logic [31:0] rd
+    input  logic              en,         // 0 = ignore this cycle's access (the core is stalled)
+    input  logic              we,
+    input  logic [XLEN/8-1:0] byteEnable,
+    input  logic [XLEN-1:0]   a,
+    input  logic [XLEN-1:0]   wd,         // store data, in its low bits (see the datapath)
+    output logic [XLEN-1:0]   rd
 
 );
 
@@ -48,17 +49,13 @@ module ram #(
 
     end
 
-    logic [31:0] wdata;
+    logic [XLEN-1:0] wdata;
 
-    always_comb begin
+    store_lanes #(.XLEN(XLEN)) replicate (.wdata(wd), .be(byteEnable), .lanes(wdata));
 
-        case (byteEnable)
-            4'b0001, 4'b0010, 4'b0100, 4'b1000: wdata = {4{wd[7:0]}};  // sb
-            4'b0011, 4'b1100:                   wdata = {2{wd[15:0]}}; // sh
-            default:                            wdata = wd;            // sw
-        endcase
-
-    end
+    // The first 32-bit word of the access's XLEN-bit one
+    logic [AWIDTH-1:0] base;
+    assign base = a[AWIDTH+1:2] & ~AWIDTH'(XLEN / 32 - 1);
 
     always_ff @(posedge clk) begin
 
@@ -66,10 +63,11 @@ module ram #(
 
         if (en) begin
 
-            for (int i = 0; i < 4; i++)
-                if (we && byteEnable[i]) RAM[a[AWIDTH+1:2]][8*i +: 8] <= wdata[8*i +: 8];
+            for (int i = 0; i < XLEN / 8; i++)
+                if (we && byteEnable[i]) RAM[base + AWIDTH'(i / 4)][8*(i % 4) +: 8] <= wdata[8*i +: 8];
 
-            rd <= RAM[a[AWIDTH+1:2]];
+            for (int w = 0; w < XLEN / 32; w++)
+                rd[32*w +: 32] <= RAM[base + AWIDTH'(w)];
 
         end
 

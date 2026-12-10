@@ -23,7 +23,7 @@ import subprocess
 import sys
 
 SPIKE        = os.environ.get("SPIKE_BIN", "spike")
-SPIKE_ISA    = "rv32im_zicsr_zicntr_zifencei"
+SPIKE_ISA    = "rv{}im_zicsr_zicntr_zifencei"  # the width, from the ELF
 SPIKE_MEM    = "0x80000000:0x4000"  # must cover tests/env/link.ld's IMEM+DMEM span
 PROGRAM_BASE = 0x80000000           # spike's own boot stub lives below this
 
@@ -46,9 +46,15 @@ UNCOMPARED_CSRS = {0xF11, 0xF12, 0xF13,                       # mvendorid, march
 def reads_uncompared_csr(insn):
 	return (insn & 0x7f) == 0x73 and (insn >> 12) & 3 != 0 and (insn >> 20) in UNCOMPARED_CSRS
 
+def xlen(elf):
+
+	# the ELF's class byte: 1 for 32 bits, 2 for 64
+	with open(elf, "rb") as f:
+		return 64 if f.read(5)[4] == 2 else 32
+
 def run_spike(elf, instructions):
 
-	cmd = [SPIKE, f"--isa={SPIKE_ISA}", "--priv=m", "--pmpregions=0", f"-m{SPIKE_MEM}", "--log-commits",
+	cmd = [SPIKE, f"--isa={SPIKE_ISA.format(xlen(elf))}", "--priv=m", "--pmpregions=0", f"-m{SPIKE_MEM}", "--log-commits",
 	       f"--instructions={instructions}", elf]
 
 	result = subprocess.run(cmd, capture_output=True, text=True)

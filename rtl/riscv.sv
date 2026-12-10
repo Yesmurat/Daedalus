@@ -89,8 +89,8 @@ module riscv #(
 
 );
 
-    if (XLEN != 32) begin : g_xlen
-        $error("riscv: only XLEN = 32 so far; RV64 is plan.md's Phase 6");
+    if (XLEN != 32 && XLEN != 64) begin : g_xlen
+        $error("riscv: XLEN is 32 or 64");
     end
 
     // Control signals
@@ -128,10 +128,10 @@ module riscv #(
     logic [2:0] funct3;
     logic       jumpRegD;
     logic       MulD, DivD;
-    logic       CsrD, EcallD, EbreakD, MretD, FenceID, IllegalD;
-    logic       StallE, StallM, StallW, FlushM, DivBusyE;
+    logic       CsrD, EcallD, EbreakD, MretD, FenceID, IllegalD, WordD;
+    logic       StallE, StallM, StallW, FlushM, BusyE;
 
-    controller c (
+    controller #(.XLEN(XLEN)) c (
 
         .instr       ( InstrD        ),
 
@@ -154,7 +154,8 @@ module riscv #(
         .EbreakD     ( EbreakD       ),
         .MretD       ( MretD         ),
         .FenceID     ( FenceID       ),
-        .IllegalD    ( IllegalD      )
+        .IllegalD    ( IllegalD      ),
+        .WordD       ( WordD         )
 
     );
 
@@ -184,6 +185,7 @@ module riscv #(
         .MretD           ( MretD           ),
         .FenceID         ( FenceID         ),
         .IllegalD        ( IllegalD        ),
+        .WordD           ( WordD           ),
         .irq_software    ( irq_software    ),
         .irq_timer       ( irq_timer       ),
         .irq_external    ( irq_external    ),
@@ -227,7 +229,7 @@ module riscv #(
         .RegWriteE       ( RegWriteE       ),
         .RedirectM       ( RedirectM       ),
         .ResultNotALUE   ( ResultNotALUE   ),
-        .DivBusyE        ( DivBusyE        ),
+        .BusyE           ( BusyE           ),
         .RegWriteM       ( RegWriteM       ),
         .RegWriteW       ( RegWriteWi      ),
         .RdE             ( RdE             ),
@@ -291,7 +293,7 @@ module riscv #(
         .ResultNotALUE   ( ResultNotALUE   ),
         .RdM             ( RdM             ),
         .RegWriteM       ( RegWriteM       ),
-        .DivBusyE        ( DivBusyE        ),
+        .BusyE           ( BusyE           ),
         .IMemStall       ( IMemStall       ),
         .DMemStall       ( DMemStall       ),
 

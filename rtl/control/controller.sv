@@ -3,7 +3,7 @@ Decodes the instruction in ID: maindec.sv by opcode, aludec.sv, and here
 the M extension, system instructions and legality. An illegal instruction
 (IllegalD) has its other controls cleared and traps in MEM.
 */
-module controller (
+module controller #(parameter int XLEN = 32) (
 
     input  logic [31:0] instr,
 
@@ -26,6 +26,7 @@ module controller (
     output logic        EbreakD,
     output logic        MretD,
     output logic        FenceID,  // fence.i (Zifencei): its other fields are ignored
+    output logic        WordD,    // RV64's 32-bit operations (addw, mulw ...)
     output logic        IllegalD
 
 );
@@ -44,7 +45,7 @@ module controller (
     logic [2:0] ImmSrcBase;
     logic       MExt, SystemOp;
 
-    maindec main_decoder (
+    maindec #(.XLEN(XLEN)) main_decoder (
 
         .op         ( op            ),
         .ResultSrcD ( ResultSrcBase ),
@@ -71,9 +72,13 @@ module controller (
 
     );
 
+    localparam bit RV64 = XLEN == 64;
+
+    assign WordD = RV64 && (op == 7'b0011011 || op == 7'b0111011);
+
     // M extension (funct7 0000001): results come in MEM, so it takes the
     // loads' result source (01) - forwarded from WB, a dependent stalls.
-    assign MExt = (op == 7'b0110011) && (funct7 == 7'b0000001);
+    assign MExt = (op == 7'b0110011 || (RV64 && op == 7'b0111011)) && (funct7 == 7'b0000001);
 
     // System: CSR accesses happen in MEM (result source 01); ImmSrc 101 packs
     // the CSR address and zimm. wfi is a no-op.
@@ -89,15 +94,28 @@ module controller (
     // Legality, by opcode
     logic legal;
 
+    // An immediate shift's upper bits: RV64's amounts take funct7's low bit
+    logic shift_zero, shift_arith;
+
+    assign shift_zero  = RV64 ? funct7[6:1] == 6'b000000 : funct7 == 7'b0000000;
+    assign shift_arith = RV64 ? funct7[6:1] == 6'b010000 : funct7 == 7'b0100000;
+
     always_comb begin
         case (op)
-            7'b0000011: legal = funct3 != 3'b011 && funct3 != 3'b110 && funct3 != 3'b111; // loads
-            7'b0100011: legal = funct3[2] == 1'b0 && funct3 != 3'b011;                    // stores
+            7'b0000011: legal = funct3 != 3'b111 && (RV64 || (funct3 != 3'b011 && funct3 != 3'b110)); // loads
+            7'b0100011: legal = funct3[2] == 1'b0 && (RV64 || funct3 != 3'b011);          // stores
             7'b0110011: legal = funct7 == 7'b0000000 || funct7 == 7'b0000001 ||           // R-type
                                 (funct7 == 7'b0100000 && (funct3 == 3'b000 || funct3 == 3'b101));
-            7'b0010011: legal = funct3 == 3'b001 ? funct7 == 7'b0000000 :                 // OP-IMM
-                                funct3 == 3'b101 ? funct7 == 7'b0000000 || funct7 == 7'b0100000 :
+            7'b0010011: legal = funct3 == 3'b001 ? shift_zero :                           // OP-IMM
+                                funct3 == 3'b101 ? shift_zero || shift_arith :
                                 1'b1;
+            7'b0011011: legal = RV64 && (funct3 == 3'b000 ||                              // OP-IMM-32
+                                (funct3 == 3'b001 && funct7 == 7'b0000000) ||
+                                (funct3 == 3'b101 && (funct7 == 7'b0000000 || funct7 == 7'b0100000)));
+            7'b0111011: legal = RV64 && (                                                 // OP-32
+                                (funct7 == 7'b0000000 && (funct3 == 3'b000 || funct3 == 3'b001 || funct3 == 3'b101)) ||
+                                (funct7 == 7'b0100000 && (funct3 == 3'b000 || funct3 == 3'b101)) ||
+                                (funct7 == 7'b0000001 && (funct3 == 3'b000 || funct3[2])));
             7'b1100011: legal = funct3 != 3'b010 && funct3 != 3'b011;                     // branches
             7'b1100111: legal = funct3 == 3'b000;                                         // jalr
             7'b0110111, 7'b0010111, 7'b1101111: legal = 1'b1;                             // lui, auipc, jal

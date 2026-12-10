@@ -6,6 +6,7 @@ in which it's done, then answered: OKAY, or DECERR outside its map.
 */
 module io_axil #(
 
+    parameter int XLEN     = 32,
     parameter int CLK_HZ   = 12_000_000,
     parameter int BAUD     = 115_200,
     parameter int LED_BITS = 7
@@ -16,16 +17,16 @@ module io_axil #(
     input  logic                rst,
 
     // AXI4-Lite
-    input  logic [31:0]         awaddr,
+    input  logic [XLEN-1:0]     awaddr,
     /* verilator lint_off UNUSEDSIGNAL */
     input  logic [2:0]          awprot,
     input  logic [2:0]          arprot,
-    input  logic [3:0]          wstrb,  // soc_io's registers take whole words
     /* verilator lint_on UNUSEDSIGNAL */
+    input  logic [XLEN/8-1:0]   wstrb,
     input  logic                awvalid,
     output logic                awready,
 
-    input  logic [31:0]         wdata,
+    input  logic [XLEN-1:0]     wdata,
     input  logic                wvalid,
     output logic                wready,
 
@@ -33,11 +34,11 @@ module io_axil #(
     output logic                bvalid,
     input  logic                bready,
 
-    input  logic [31:0]         araddr,
+    input  logic [XLEN-1:0]     araddr,
     input  logic                arvalid,
     output logic                arready,
 
-    output logic [31:0]         rdata,
+    output logic [XLEN-1:0]     rdata,
     output logic [1:0]          rresp,
     output logic                rvalid,
     input  logic                rready,
@@ -55,8 +56,9 @@ module io_axil #(
     typedef enum logic [1:0] { IDLE, TAKE, ACT, RESP } state_t;
     state_t state;
 
-    logic        is_write;
-    logic [31:0] a_q, d_q;
+    logic              is_write;
+    logic [XLEN-1:0]   a_q, d_q;
+    logic [XLEN/8-1:0] be_q;
 
     // A write needs its address and data both; a read goes first
     logic start_r, start_w;
@@ -68,10 +70,10 @@ module io_axil #(
     assign wready  = start_w;
 
     // soc_io: the access (TAKE), then a cycle with nothing new (ACT)
-    logic        io_sel_q, io_err_q;
-    logic [31:0] io_rd;
+    logic            io_sel_q, io_err_q;
+    logic [XLEN-1:0] io_rd;
 
-    soc_io #(.CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
+    soc_io #(.XLEN(XLEN), .CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
 
         .clk          ( clk                      ),
         .rst          ( rst                      ),
@@ -79,6 +81,7 @@ module io_axil #(
         .write        ( state == TAKE && is_write ),
         .addr         ( a_q                      ),
         .wdata        ( d_q                      ),
+        .be           ( be_q                     ),
         .sel_q        ( io_sel_q                 ),
         .err_q        ( io_err_q                 ),
         .rd           ( io_rd                    ),
@@ -110,6 +113,7 @@ module io_axil #(
                     is_write <= start_w;
                     a_q      <= start_r ? araddr : awaddr;
                     d_q      <= wdata;
+                    be_q     <= wstrb;
                     state    <= TAKE;
                 end
 

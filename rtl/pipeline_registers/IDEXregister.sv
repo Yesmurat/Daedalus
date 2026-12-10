@@ -19,6 +19,7 @@ module IDEXregister #(parameter int XLEN = 32) (
     input  logic            jumpRegD,
     input  logic            MulD,
     input  logic            DivD,
+    input  logic            WordD,      // a W form
     input  logic            CsrD,       // a CSR instruction
     input  logic            MretD,
     input  logic            FenceID,
@@ -39,6 +40,7 @@ module IDEXregister #(parameter int XLEN = 32) (
     output logic            jumpRegE,
     output logic            MulE,
     output logic            DivE,
+    output logic            WordE,
     output logic            ValidE,     // an instruction, not a bubble
     output logic            CsrE,
     output logic            MretE,
@@ -136,6 +138,7 @@ module IDEXregister #(parameter int XLEN = 32) (
             predTakenE <= predTakenD;
             predCtrE   <= predCtrD;
             MulE       <= MulD;
+            WordE      <= WordD;
             ExcCauseE  <= ExcCauseD;
 
         end

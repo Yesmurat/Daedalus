@@ -3,10 +3,13 @@ The SoC's peripherals (map in soc.sv), in banks of four registers 64 KB
 apart, 0x4000_0000-0x4002_FFFF: an access elsewhere does nothing and is
 reported (err_q: a load or store access fault). The access is
 registered out of EX when taken. Interrupts: mtime >= mtimecmp (reset to
-all ones), MSIP, and the UART being ready (if IRQ_EN).
+all ones), MSIP, and the UART being ready (if IRQ_EN). The registers are
+32 bits wide; at XLEN 64 an access covers the aligned pair it's in, and
+writes the ones its byte enables reach.
 */
 module soc_io #(
 
+    parameter int XLEN     = 32,
     parameter int CLK_HZ   = 12_000_000,
     parameter int BAUD     = 115_200,
     parameter int LED_BITS = 7
@@ -19,13 +22,16 @@ module soc_io #(
     // the access in EX
     input  logic                take,
     input  logic                write,
-    input  logic [31:0]         addr,
-    input  logic [31:0]         wdata,
+    input  logic [XLEN-1:0]     addr,
+    input  logic [XLEN-1:0]     wdata,  // 	on the byte lanes it's for
+    /* verilator lint_off UNUSEDSIGNAL */
+    input  logic [XLEN/8-1:0]   be,     // 	RV64: which registers of a pair
+    /* verilator lint_on UNUSEDSIGNAL */
 
     // the access in MEM: a peripheral's? and if so, its read data
     output logic                sel_q,
     output logic                err_q,  // 	outside the peripherals' map
-    output logic [31:0]         rd,
+    output logic [XLEN-1:0]     rd,
 
     output logic [LED_BITS-1:0] leds,
     output logic                uart_tx_o,
@@ -45,7 +51,8 @@ module soc_io #(
     logic        mapped_q;    // 	in a bank of the map
     logic [1:0]  bank_q;      // 	which bank of registers
     logic [1:0]  io_reg_q;    // 	which register in it
-    logic [31:0] wdata_q;     // 	store data
+    logic [XLEN-1:0]   wdata_q; // 	store data
+    logic [XLEN/8-1:0] be_q;
 
     always_ff @(posedge clk) begin
 
@@ -58,6 +65,7 @@ module soc_io #(
             bank_q   <= addr[17:16];
             io_reg_q <= addr[3:2];
             wdata_q  <= wdata;
+            be_q     <= be;
         end
 
     end
@@ -65,11 +73,23 @@ module soc_io #(
     assign sel_q = (region_q == 4'h4);
     assign err_q = sel_q && !mapped_q;
 
-    logic wr;
-    logic [3:0] wsel; // {bank, register} written
+    logic       wr;
+    logic [3:0] sel; // {bank, register} accessed
 
-    assign wr   = take && store_q && sel_q && mapped_q;
-    assign wsel = {bank_q, io_reg_q};
+    assign wr  = take && store_q && sel_q && mapped_q;
+    assign sel = {bank_q, io_reg_q};
+
+    // The registers written, and the data for even and odd ones
+    logic [15:0] written;
+    logic [31:0] lo, hi;
+
+    always_comb
+        for (int r = 0; r < 16; r++)
+            if (XLEN == 64) written[r] = wr && 3'(r >> 1) == sel[3:1] && be_q[4 * (r % 2)];
+            else            written[r] = wr && 4'(r) == sel;
+
+    assign lo = wdata_q[31:0];
+    assign hi = wdata_q[XLEN-1 -: 32];
 
     logic        uart_busy;
     logic [63:0] mtimecmp;
@@ -79,8 +99,8 @@ module soc_io #(
 
         .clk   ( clk                    ),
         .rst   ( rst                    ),
-        .start ( wr && wsel == 4'b0001  ),
-        .data  ( wdata_q[7:0]           ),
+        .start ( written[1]             ),
+        .data  ( hi[7:0]                ),
         .busy  ( uart_busy              ),
         .tx    ( uart_tx_o              )
 
@@ -101,16 +121,15 @@ module soc_io #(
 
         else begin
 
-            if (wr && wsel == 4'b0000) leds <= wdata_q[LED_BITS-1:0];
+            if (written[0]) leds <= lo[LED_BITS-1:0];
 
-            if (wr && wsel == 4'b0100)      mtime <= {mtime[63:32], wdata_q};
-            else if (wr && wsel == 4'b0101) mtime <= {wdata_q, mtime[31:0]};
-            else                            mtime <= mtime + 64'd1;
+            if (written[4] || written[5]) mtime <= {written[5] ? hi : mtime[63:32], written[4] ? lo : mtime[31:0]};
+            else                          mtime <= mtime + 64'd1;
 
-            if (wr && wsel == 4'b0110) mtimecmp[31:0]  <= wdata_q;
-            if (wr && wsel == 4'b0111) mtimecmp[63:32] <= wdata_q;
-            if (wr && wsel == 4'b1000) msip            <= wdata_q[0];
-            if (wr && wsel == 4'b1001) uart_irq_en     <= wdata_q[0];
+            if (written[6]) mtimecmp[31:0]  <= lo;
+            if (written[7]) mtimecmp[63:32] <= hi;
+            if (written[8]) msip            <= lo[0];
+            if (written[9]) uart_irq_en     <= hi[0];
 
             // registered, to keep the 64-bit compare off the core's paths
             irq_timer <= mtime >= mtimecmp;
@@ -123,22 +142,31 @@ module soc_io #(
     assign irq_external = uart_irq_en & ~uart_busy;
 
     // Reads, from the registered access; a store just ahead has landed by then
+    logic [31:0] regs [16];
+
     always_comb begin
 
-        case ({bank_q, io_reg_q})
-            4'b0000: rd = 32'(leds);
-            4'b0001: rd = {31'b0, uart_busy};
-            4'b0010: rd = mtime[31:0];
-            4'b0011: rd = CLK_HZ;
-            4'b0100: rd = mtime[31:0];
-            4'b0101: rd = mtime[63:32];
-            4'b0110: rd = mtimecmp[31:0];
-            4'b0111: rd = mtimecmp[63:32];
-            4'b1000: rd = {31'b0, msip};
-            4'b1001: rd = {31'b0, uart_irq_en};
-            default: rd = 32'b0;
-        endcase
+        for (int r = 0; r < 16; r++) regs[r] = 32'b0;
 
+        regs[0] = 32'(leds);
+        regs[1] = {31'b0, uart_busy};
+        regs[2] = mtime[31:0];
+        regs[3] = CLK_HZ;
+        regs[4] = mtime[31:0];
+        regs[5] = mtime[63:32];
+        regs[6] = mtimecmp[31:0];
+        regs[7] = mtimecmp[63:32];
+        regs[8] = {31'b0, msip};
+        regs[9] = {31'b0, uart_irq_en};
+
+    end
+
+    if (XLEN == 64) begin : g_pair
+        assign rd = {regs[{sel[3:1], 1'b1}], regs[{sel[3:1], 1'b0}]};
+    end
+
+    else begin : g_word
+        assign rd = regs[sel];
     end
 
 endmodule // soc_io

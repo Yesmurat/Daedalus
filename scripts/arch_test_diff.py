@@ -22,7 +22,7 @@ import sys
 import tempfile
 
 SPIKE     = os.environ.get("SPIKE_BIN", "spike")
-SPIKE_ISA = "rv32im"
+SPIKE_ISA = "rv{}im"  # the width, from the ELF
 SPIKE_MEM = "0x80000000:0x10000"  # must cover tests/env/arch_test_link.ld's IMEM+DMEM span
 
 # arch-test programs don't use HTIF tohost/fromhost (see tests/env/model_test.h),
@@ -30,11 +30,17 @@ SPIKE_MEM = "0x80000000:0x10000"  # must cover tests/env/arch_test_link.ld's IME
 
 INSTRUCTION_LIMIT = 200000
 
+def xlen(elf):
+
+	# the ELF's class byte: 1 for 32 bits, 2 for 64
+	with open(elf, "rb") as f:
+		return 64 if f.read(5)[4] == 2 else 32
+
 def run_spike(elf):
 
 	with tempfile.NamedTemporaryFile(suffix=".sig") as tmp:
 
-		cmd = [SPIKE, f"--isa={SPIKE_ISA}", f"-m{SPIKE_MEM}",
+		cmd = [SPIKE, f"--isa={SPIKE_ISA.format(xlen(elf))}", f"-m{SPIKE_MEM}",
 		       f"--instructions={INSTRUCTION_LIMIT}",
 		       f"+signature={tmp.name}", "+signature-granularity=4", elf]
 

@@ -10,6 +10,7 @@ simulation.
 */
 module soc #(
 
+    parameter int XLEN      = 32,
     parameter int CLK_HZ     = 12_000_000,
     parameter int BAUD       = 115_200,
     parameter int MEM_DEPTH  = 32768, // words: 128 KB
@@ -27,15 +28,15 @@ module soc #(
 
     // ----------------------------------------------------------------
     // Core
-    logic [31:0] IMemAddr, DMemAddrE, DMemWDataE;
-    logic        DMemWriteE, DMemReadE;
-    logic [3:0]  DMemBEE;
-    logic [31:0] RD_instr, RD_data;
+    logic [XLEN-1:0]   IMemAddr, DMemAddrE, DMemWDataE, RD_data, io_wdata;
+    logic              DMemWriteE, DMemReadE;
+    logic [XLEN/8-1:0] DMemBEE;
+    logic [31:0]       RD_instr;
 
     logic [63:0] mtime;
     logic        irq_timer, irq_software, irq_external;
 
-    riscv core (
+    riscv #(.XLEN(XLEN)) core (
 
         .clk        ( clk        ),
         .clr        ( rst        ),
@@ -73,12 +74,12 @@ module soc #(
 
     // ----------------------------------------------------------------
     // Memory: RAM doesn't take a peripheral's store
-    logic [31:0] ram_rd;
-    logic        io_e;
+    logic [XLEN-1:0] ram_rd;
+    logic            io_e;
 
-    assign io_e = DMemAddrE[31:28] == 4'h4;
+    assign io_e = DMemAddrE[XLEN-1:28] == (XLEN-28)'(4'h4);
 
-    ram #(.DEPTH(MEM_DEPTH), .INIT_FILE(MEM_INIT)) mem (
+    ram #(.XLEN(XLEN), .DEPTH(MEM_DEPTH), .INIT_FILE(MEM_INIT)) mem (
 
         .clk        ( clk                ),
         .ia         ( IMemAddr           ),
@@ -94,17 +95,20 @@ module soc #(
 
     // ----------------------------------------------------------------
     // Peripherals (soc_io.sv); single-cycle memory, so every access is taken
-    logic        io_sel_q, io_err_q, access_q;
-    logic [31:0] io_rd;
+    logic            io_sel_q, io_err_q, access_q;
+    logic [XLEN-1:0] io_rd;
 
-    soc_io #(.CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
+    store_lanes #(.XLEN(XLEN)) io_lanes (.wdata(DMemWDataE), .be(DMemBEE), .lanes(io_wdata));
+
+    soc_io #(.XLEN(XLEN), .CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
 
         .clk       ( clk        ),
         .rst       ( rst        ),
         .take      ( 1'b1       ),
         .write     ( DMemWriteE ),
         .addr      ( DMemAddrE  ),
-        .wdata     ( DMemWDataE ),
+        .wdata     ( io_wdata   ),
+        .be        ( DMemBEE    ),
         .sel_q     ( io_sel_q   ),
         .err_q     ( io_err_q   ),
         .rd        ( io_rd      ),

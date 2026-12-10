@@ -1,10 +1,11 @@
 # Verilator build output
 sim/obj_dir/
+sim/obj_dir64/
 sim/obj_dir_synth/
-sim/obj_dir_rand/
+sim/obj_dir_rand*/
 sim/obj_dir_cache_*/
 sim/obj_dir_chip*/
-sim/mdu/obj_dir/
+sim/mdu/obj_dir*/
 sim/mdu/build.log
 
 # Yosys synthesis output
@@ -23,7 +24,9 @@ sim/obj_dir_asic/
 
 # Generated test artifacts (assembled/linked/hex-converted from tests/)
 tests/build/
+tests/build64/
 tests/build-arch/
+tests/build-arch64/
 
 # Waveforms
 *.vcd

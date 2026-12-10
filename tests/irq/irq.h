@@ -16,9 +16,11 @@ leaves those two alone.
 #define MSIP       0x40020000
 #define IRQ_EN     0x40020004
 
-#define CAUSE_MSI  0x80000003
-#define CAUSE_MTI  0x80000007
-#define CAUSE_MEI  0x8000000b
+// mcause's interrupt bit is its top one
+#define INTERRUPT  (1 << (__riscv_xlen - 1))
+#define CAUSE_MSI  (INTERRUPT | 3)
+#define CAUSE_MTI  (INTERRUPT | 7)
+#define CAUSE_MEI  (INTERRUPT | 11)
 
 // mtimecmp = mtime + delta (delta in a register; mtime's high word assumed
 // zero). The low word goes to its maximum first, so the compare never sees

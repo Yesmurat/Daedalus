@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Turn a linked RV32 ELF into a $readmemh memory image.
+Turn a linked RV32 or RV64 ELF into a $readmemh memory image.
 
 Usage: elf2hex.py <elf> <hex> [base_hex]
 
@@ -23,15 +23,25 @@ def segments(elf):
 
 	data = open(elf, "rb").read()
 
-	if data[:4] != b"\x7fELF" or data[4] != 1 or data[5] != 1:
-		sys.exit(f"{elf}: not a 32-bit little-endian ELF")
+	if data[:4] != b"\x7fELF" or data[4] not in (1, 2) or data[5] != 1:
+		sys.exit(f"{elf}: not a little-endian ELF")
 
-	phoff, 			 = struct.unpack_from("<I", data, 28)
-	phentsize, phnum = struct.unpack_from("<HH", data, 42)
-	out				 = []
+	# where e_phoff and e_phentsize are, and a program header's p_type,
+	# p_offset, p_paddr and p_filesz
+	if data[4] == 1:
+		phoff,           = struct.unpack_from("<I", data, 28)
+		phentsize, phnum = struct.unpack_from("<HH", data, 42)
+		fields           = "<II4xII"
+
+	else:
+		phoff,           = struct.unpack_from("<Q", data, 32)
+		phentsize, phnum = struct.unpack_from("<HH", data, 54)
+		fields           = "<I4xQ8xQQ"
+
+	out = []
 
 	for i in range(phnum):
-		p_type, p_offset, _, p_paddr, p_filesz = struct.unpack_from("<IIIII", data, phoff + i * phentsize)
+		p_type, p_offset, p_paddr, p_filesz = struct.unpack_from(fields, data, phoff + i * phentsize)
 
 		if p_type == PT_LOAD and p_filesz:
 			out.append((p_paddr, data[p_offset:p_offset + p_filesz]))

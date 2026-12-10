@@ -1,4 +1,4 @@
-module maindec (
+module maindec #(parameter int XLEN = 32) (
 
     input  logic [6:0] op,
     output logic [1:0] ResultSrcD,
@@ -118,6 +118,25 @@ module maindec (
                 JumpD      = 1'b1;
                 SrcAsrcD   = 1'b1;
                 jumpRegD   = 1'b1;
+
+            end
+
+            7'b0011011: if (XLEN == 64) begin // addiw, slliw, srliw, sraiw
+
+                RegWriteD = 1'b1;
+                ALUSrcD   = 1'b1;
+                ALUOp     = 2'b10;
+                SrcAsrcD  = 1'b1;
+                jumpRegD  = 1'b1;
+
+            end
+
+            7'b0111011: if (XLEN == 64) begin // addw ... sraw, mulw ... remuw
+
+                RegWriteD = 1'b1;
+                ALUOp     = 2'b10;
+                SrcAsrcD  = 1'b1;
+                jumpRegD  = 1'b1;
 
             end
 

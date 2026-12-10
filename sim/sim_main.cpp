@@ -33,8 +33,14 @@ scripts/arch_test_diff.py to compare against.
 #include <verilated_vcd_c.h>
 #include "Vtop.h"
 
+#ifndef XLEN
+#define XLEN 32 // the netlist builds
+#endif
+
+static constexpr int XBYTES = XLEN / 8; // the data port's width
+
 static constexpr uint32_t SIGNATURE_ADDR = 0x80002ffc;
-static constexpr uint32_t HALT_ADDR      = 0x80009ffc;
+static constexpr uint32_t HALT_ADDR      = XLEN == 64 ? 0x8000fffc : 0x80009ffc;
 static constexpr uint32_t ARCHTEST_MEM_BASE = 0x80000000;
 static constexpr uint32_t ARCHTEST_MEM_SIZE = 0x10000; // covers code (32K) and data (8K), see arch_test_link.ld
 static constexpr vluint64_t MAX_CYCLES = 200000; // default; +MAX_CYCLES=<n> overrides
@@ -213,76 +219,16 @@ int main(int argc, char** argv) {
 			else if (top.ALUResultM >= ARCHTEST_MEM_BASE &&
 				top.ALUResultM < ARCHTEST_MEM_BASE + ARCHTEST_MEM_SIZE) {
 
-				// rtl/memory/ram.sv indexes its RAM with a[AWIDTH+1:2] -
-				// i.e. the word-aligned address, with byteEnable separately
-				// saying which byte lane(s) within that word - ALUResultM
-				// itself is the raw, unaligned byte address (its own low 2
-				// bits already are the lane position), so it has to be
-				// aligned down first or the lane offsets below get added on
-				// top of a byte address that already encodes them.
-				uint32_t off = (top.ALUResultM & ~0x3u) - ARCHTEST_MEM_BASE;
-				uint32_t wd = top.WriteDataM;
+				// ALUResultM is the byte address; byteEnable says which
+				// lanes of the aligned XLEN-bit word are written, and
+				// WriteDataM has the value in its low bits
+				uint32_t off = (top.ALUResultM & ~static_cast<uint32_t>(XBYTES - 1)) - ARCHTEST_MEM_BASE;
+				uint64_t wd  = top.WriteDataM;
 
-				switch (top.byteEnable) {
+				for (int i = 0, n = 0; i < XBYTES; i++) {
 
-					case 0b0001: {
-
-						archtest_mem[off]     = wd & 0xff;
-						break;
-
-					}
-
-					case 0b0010: {
-
-						archtest_mem[off + 1] = wd & 0xff;
-						break;
-
-					}
-
-					case 0b0100: {
-
-						archtest_mem[off + 2] = wd & 0xff;
-						break;
-
-					}
-
-					case 0b1000: {
-
-						archtest_mem[off + 3] = wd & 0xff;
-						break;
-
-					}
-
-					case 0b0011: {
-
-						archtest_mem[off]     = wd & 0xff;
-						archtest_mem[off + 1] = (wd >> 8) & 0xff;
-						break;
-
-					}
-
-					case 0b1100: {
-
-						archtest_mem[off + 2] = wd & 0xff;
-						archtest_mem[off + 3] = (wd >> 8) & 0xff;
-						break;
-
-					}
-
-					case 0b1111: {
-
-						archtest_mem[off]     = wd & 0xff;
-						archtest_mem[off + 1] = (wd >> 8) & 0xff;
-						archtest_mem[off + 2] = (wd >> 16) & 0xff;
-						archtest_mem[off + 3] = (wd >> 24) & 0xff;
-						break;
-
-					}
-
-					default: {
-
-						break; // no write
-
+					if (top.byteEnable & (1u << i)) {
+						archtest_mem[off + i] = (wd >> (8 * n++)) & 0xff;
 					}
 
 				}
@@ -295,8 +241,9 @@ int main(int argc, char** argv) {
 		// means they never change the read value of x0), so they're left
 		// out here to match what a golden model's own commit log will show.
 		if (trace_fp && top.RegWriteW && top.RdW != 0) {
-			uint32_t retired_pc = top.PCPlus4W - 4;
-			std::fprintf(trace_fp, "%08x %02x %08x\n", retired_pc, top.RdW, top.ResultW);
+			unsigned long long retired_pc = top.PCPlus4W - 4;
+			std::fprintf(trace_fp, "%0*llx %02x %0*llx\n", XLEN / 4, retired_pc, top.RdW,
+				XLEN / 4, static_cast<unsigned long long>(top.ResultW));
 		}
 
 	}

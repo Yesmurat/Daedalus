@@ -1,6 +1,10 @@
 VERILATOR ?= verilator
 RTL_DIR    := ../rtl
-BUILD_DIR  := obj_dir
+# XLEN=64 builds into obj_dir*64
+XLEN       ?= 32
+SUF        := $(filter 64,$(XLEN))
+BUILD_DIR  := obj_dir$(SUF)
+XFLAGS     := -GXLEN=$(XLEN) -CFLAGS -DXLEN=$(XLEN)
 TOP        := top
 
 # rtl/ is organized into subfolders by role (control/, pipeline_registers/,
@@ -28,7 +32,7 @@ NETLIST_VFLAGS  ?=
 # instead of Verilator's default of zero, so the core must reach a known
 # state through its reset alone. That matters since the register file and
 # most pipeline datapath fields deliberately aren't reset.
-RAND_BUILD_DIR := obj_dir_rand
+RAND_BUILD_DIR := obj_dir_rand$(SUF)
 
 # Cached variant (`make cache-test`): the core behind instruction and data
 # caches (rtl/core.sv) and a latency-model main memory, one build per cache
@@ -70,7 +74,7 @@ chip: $(CHIP_BUILD_DIR)/Vchip_top
 $(BUILD_DIR)/Vtop: $(RTL_SOURCES) $(SOC_IO) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wall \
 		-Wno-UNUSEDSIGNAL \
-		--top-module $(TOP) \
+		--top-module $(TOP) $(XFLAGS) \
 		-Mdir $(BUILD_DIR) \
 		$(addprefix -I,$(RTL_INCDIRS)) $(RTL_SOURCES) $(SOC_IO) \
 		--exe sim_main.cpp \
@@ -80,7 +84,7 @@ $(RAND_BUILD_DIR)/Vtop: $(RTL_SOURCES) $(SOC_IO) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wall \
 		-Wno-UNUSEDSIGNAL \
 		--x-assign unique --x-initial unique \
-		--top-module $(TOP) \
+		--top-module $(TOP) $(XFLAGS) \
 		-Mdir $(RAND_BUILD_DIR) \
 		$(addprefix -I,$(RTL_INCDIRS)) $(RTL_SOURCES) $(SOC_IO) \
 		--exe sim_main.cpp \
@@ -119,4 +123,4 @@ $(SYNTH_BUILD_DIR)/Vtop: $(NETLIST_SOURCES) sim_main.cpp
 		-o Vtop
 
 clean:
-	rm -rf $(BUILD_DIR) $(SYNTH_BUILD_DIR) $(RAND_BUILD_DIR) obj_dir_cache_* obj_dir_chip*
+	rm -rf obj_dir obj_dir64 $(SYNTH_BUILD_DIR) obj_dir_rand obj_dir_rand64 obj_dir_cache_* obj_dir_chip*

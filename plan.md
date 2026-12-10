@@ -214,7 +214,10 @@ the ASIC; RV64 gets its own CI job.
     FreeRTOS for the 64-bit ABI.
 25. A SKY130 run of the RV64 configuration (roughly twice the area).
 
-Decision at the start: the divider's speed (1 or 2 bits a cycle).
+Decided: the divider stays at a quotient bit a cycle (64 steps; 32 for the
+`W` forms); the RV64-only riscv-tests, `rv64um` and the RV64 I and M arch
+tests are vendored at the commits already pinned; step 25 is the pipeline
+alone, the chip staying RV32.
 
 ## Phase 7: scalar polish (2-3 days)
 

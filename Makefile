@@ -5,7 +5,10 @@
 # rv32mi's breakpoint and pmpaddr test optional extensions this core leaves
 # out: debug triggers (Sdtrig) and physical memory protection.
 UNSUPPORTED := breakpoint pmpaddr
-TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard tests/riscv-tests/isa/rv32ui/*.S tests/riscv-tests/isa/rv32um/*.S tests/riscv-tests/isa/rv32mi/*.S tests/irq/*.S tests/fencei/*.S))))
+# XLEN=64 runs the RV64 suites and builds (their directories end in 64)
+XLEN  ?= 32
+SUF   := $(filter 64,$(XLEN))
+TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard $(foreach s,ui um mi,tests/riscv-tests/isa/rv$(XLEN)$(s)/*.S) tests/irq/*.S tests/fencei/*.S))))
 
 # Our interrupt tests (tests/irq/) use the SoC's timer and interrupt
 # registers, which Spike doesn't have: spike-check leaves them out.
@@ -15,7 +18,7 @@ SPIKE_TESTS := $(filter-out $(IRQ_TESTS),$(TESTS))
 # Base rv32i_m/I integer suite vendored under
 # tests/riscv-arch-test/riscv-test-suite/rv32i_m/I/src/ (see
 # tests/riscv-arch-test/README.md for scope/provenance).
-ARCH_TESTS := $(basename $(notdir $(wildcard tests/riscv-arch-test/riscv-test-suite/rv32i_m/I/src/*.S tests/riscv-arch-test/riscv-test-suite/rv32i_m/M/src/*.S)))
+ARCH_TESTS := $(basename $(notdir $(wildcard tests/riscv-arch-test/riscv-test-suite/rv$(XLEN)i_m/I/src/*.S tests/riscv-arch-test/riscv-test-suite/rv$(XLEN)i_m/M/src/*.S)))
 
 SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
@@ -52,13 +55,13 @@ $(SPIKE_BIN):
 define run_riscv_tests
 	@fail=0; \
 	for t in $(TESTS); do \
-	  $(1) +TESTNAME=$$t +MEM=tests/build/$$t.hex || fail=1; \
+	  $(1) +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex || fail=1; \
 	done; \
 	exit $$fail
 endef
 
 test: sim tests
-	$(call run_riscv_tests,sim/obj_dir/Vtop)
+	$(call run_riscv_tests,sim/obj_dir$(SUF)/Vtop)
 
 # riscv-tests again, from randomized initial state: every flip-flop and
 # memory word starts random (a different pattern per seed) rather than zero,
@@ -73,8 +76,8 @@ rand-test: tests
 	for s in $(RAND_SEEDS); do \
 	  pass=0; \
 	  for t in $(TESTS); do \
-	    if out=$$(sim/obj_dir_rand/Vtop +verilator+rand+reset+2 +verilator+seed+$$s \
-	              +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
+	    if out=$$(sim/obj_dir_rand$(SUF)/Vtop +verilator+rand+reset+2 +verilator+seed+$$s \
+	              +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
 	    else \
 	      fail=1; echo "seed $$s: $$out"; \
@@ -95,8 +98,8 @@ stall-test: sim tests
 	for s in $(RAND_SEEDS); do \
 	  pass=0; \
 	  for t in $(TESTS); do \
-	    if out=$$(sim/obj_dir/Vtop +verilator+seed+$$s +ISTALL=$(STALL_PCT) +DSTALL=$(STALL_PCT) +MAX_CYCLES=5000000 \
-	              +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
+	    if out=$$(sim/obj_dir$(SUF)/Vtop +verilator+seed+$$s +ISTALL=$(STALL_PCT) +DSTALL=$(STALL_PCT) +MAX_CYCLES=5000000 \
+	              +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
 	    else \
 	      fail=1; echo "seed $$s: $$out"; \
@@ -130,7 +133,7 @@ cache-test: tests
 	  pass=0; \
 	  for t in $(TESTS); do \
 	    if out=$$(sim/obj_dir_cache_$$1_$$2_$$3_$$4_$$7_$$8_$$9/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 +MAX_CYCLES=5000000 \
-	              +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
+	              +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
 	    else \
 	      fail=1; echo "$$c: $$out"; \
@@ -166,7 +169,7 @@ chip-run: tests chip-rtos
 	@fail=0; pass=0; \
 	for t in $(TESTS); do \
 	  if out=$$($(CHIP_SIM) +verilator+seed+1 +verilator+rand+reset+2 +MAX_CYCLES=5000000 \
-	            +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
+	            +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex 2>&1); then \
 	    pass=$$((pass + 1)); \
 	  else \
 	    fail=1; echo "$$out"; \
@@ -185,7 +188,7 @@ chip-compare: tests chip-rtos
 	@$(MAKE) -s --no-print-directory -C sim chip >/dev/null
 	@fail=0; n=0; \
 	for t in $(TESTS) freertos; do \
-	  args="+MEM=tests/build/$$t.hex +MAX_CYCLES=5000000"; \
+	  args="+MEM=tests/build$(SUF)/$$t.hex +MAX_CYCLES=5000000"; \
 	  if [ $$t = freertos ]; then args="+MEM=$(CHIP_RTOS_DIR)/rtos.hex +UART +MAX_CYCLES=40000000"; fi; \
 	  a=$$($(CHIP_SIM) +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
 	  b=$$(sim/obj_dir_chip/Vchip_top +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
@@ -214,9 +217,9 @@ synth-test: synth tests
 spike-check: sim tests spike
 	@fail=0; \
 	for t in $(SPIKE_TESTS); do \
-	  SIM_TRACE=tests/build/$$t.trace.log \
-	    sim/obj_dir/Vtop +TESTNAME=$$t +MEM=tests/build/$$t.hex >/dev/null; \
-	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/spike_diff.py tests/build/$$t.elf tests/build/$$t.trace.log 2>&1) || fail=1; \
+	  SIM_TRACE=tests/build$(SUF)/$$t.trace.log \
+	    sim/obj_dir$(SUF)/Vtop +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex >/dev/null; \
+	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/spike_diff.py tests/build$(SUF)/$$t.elf tests/build$(SUF)/$$t.trace.log 2>&1) || fail=1; \
 	  printf "%-12s %s\n" $$t "$$result"; \
 	done; \
 	exit $$fail
@@ -231,13 +234,13 @@ spike-check: sim tests spike
 arch-test-check: sim arch-tests spike
 	@fail=0; \
 	for t in $(ARCH_TESTS); do \
-	  elf=tests/build-arch/$$t.elf; \
+	  elf=tests/build-arch$(SUF)/$$t.elf; \
 	  sig_start=$$(riscv64-unknown-elf-nm $$elf | awk '$$3=="begin_signature"{print $$1}'); \
 	  sig_end=$$(riscv64-unknown-elf-nm $$elf | awk '$$3=="end_signature"{print $$1}'); \
-	  SIM_SIG=tests/build-arch/$$t.sig.log \
-	    sim/obj_dir/Vtop +TESTNAME=$$t +MEM=tests/build-arch/$$t.hex \
+	  SIM_SIG=tests/build-arch$(SUF)/$$t.sig.log \
+	    sim/obj_dir$(SUF)/Vtop +TESTNAME=$$t +MEM=tests/build-arch$(SUF)/$$t.hex \
 	    +SIG_START=$$sig_start +SIG_END=$$sig_end >/dev/null; \
-	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/arch_test_diff.py $$elf tests/build-arch/$$t.sig.log 2>&1) || fail=1; \
+	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/arch_test_diff.py $$elf tests/build-arch$(SUF)/$$t.sig.log 2>&1) || fail=1; \
 	  printf "%-12s %s\n" $$t "$$result"; \
 	done; \
 	exit $$fail
@@ -299,6 +302,7 @@ formal-axi:
 # pipeline around them with stand-in arithmetic; this checks the arithmetic.
 mdu-test:
 	@$(MAKE) --no-print-directory -C sim/mdu
+	@$(MAKE) --no-print-directory -C sim/mdu XLEN=64
 
 # RTL to GDSII in SkyWater SKY130 with OpenROAD-flow-scripts, in Docker
 # (see asic/Makefile): the core as a hard macro, then riscv-tests on the

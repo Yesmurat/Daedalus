@@ -22,7 +22,12 @@ test's data can't collide with it.
 #ifndef _COMPLIANCE_MODEL_H
 #define _COMPLIANCE_MODEL_H
 
+// the top of the data region (arch_test_link*.ld)
+#if __riscv_xlen == 64
+#define HALT_ADDR 0x8000fffc
+#else
 #define HALT_ADDR 0x80009ffc
+#endif
 
 #if XLEN == 64
   #define ALIGNMENT 3

@@ -4,36 +4,41 @@ Test top: the core with one RAM for instructions and data (64 KB at
 the timer and interrupts. Simulation only.
 */
 
-module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
+module top #(
+
+    parameter int        XLEN         = 32,
+    parameter [XLEN-1:0] RESET_VECTOR = XLEN'(32'h80000000)
+
+) (
 
     input  logic        clk,
     input  logic        clr,
-    output logic [31:0] WriteDataM,
-    output logic [31:0] ALUResultM,
-    output logic        MemWriteM,
-    output logic [3:0]  byteEnable,
-    output logic [31:0] PCF,
+    output logic [XLEN-1:0]   WriteDataM,
+    output logic [XLEN-1:0]   ALUResultM,
+    output logic              MemWriteM,
+    output logic [XLEN/8-1:0] byteEnable,
+    output logic [XLEN-1:0]   PCF,
 
     // For retirement tracing (e.g. against Spike)
-    output logic        RegWriteW,
-    output logic [4:0]  RdW,
-    output logic [31:0] ResultW,
-    output logic [31:0] PCPlus4W
+    output logic              RegWriteW,
+    output logic [4:0]        RdW,
+    output logic [XLEN-1:0]   ResultW,
+    output logic [XLEN-1:0]   PCPlus4W
 
 );
 
-    logic [31:0] RD_instr;
-    logic [31:0] RD_data;
+    logic [31:0]     RD_instr;
+    logic [XLEN-1:0] RD_data;
 
-    logic [31:0] IMemAddr, DMemAddrE, DMemWDataE;
-    logic        DMemWriteE, DMemReadE;
-    logic [3:0]  DMemBEE;
+    logic [XLEN-1:0]   IMemAddr, DMemAddrE, DMemWDataE, io_wdata;
+    logic              DMemWriteE, DMemReadE;
+    logic [XLEN/8-1:0] DMemBEE;
 
     // +ISTALL=/+DSTALL=<percent> make the memories stall at random, to test
     // the core with slow memory (default 0)
     int unsigned istall_pct = 0, dstall_pct = 0;
     logic        IMemStall, DMemStall;
-    logic [31:0] ram_rd, io_rd;
+    logic [XLEN-1:0] ram_rd, io_rd;
     logic        io_e, io_sel_q, io_err_q, access_q;
     logic [63:0] mtime;
     logic        irq_timer, irq_software, irq_external;
@@ -50,7 +55,7 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
         DMemStall <= ($urandom % 100) < dstall_pct;
     end
 
-    riscv #(.RESET_VECTOR(RESET_VECTOR)) riscv (
+    riscv #(.XLEN(XLEN), .RESET_VECTOR(RESET_VECTOR)) riscv (
 
         .clk        ( clk        ),
         .clr        ( clr        ),
@@ -85,9 +90,9 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
     );
 
     // The access in EX is a peripheral's: RAM doesn't take it
-    assign io_e = DMemAddrE[31:28] == 4'h4;
+    assign io_e = DMemAddrE[XLEN-1:28] == (XLEN-28)'(4'h4);
 
-    ram #(.DEPTH(16384)) mem (
+    ram #(.XLEN(XLEN), .DEPTH(16384)) mem (
 
         .clk        ( clk                 ),
         .ia         ( IMemAddr            ),
@@ -101,15 +106,18 @@ module top #(parameter [31:0] RESET_VECTOR = 32'h80000000) (
 
     );
 
+    store_lanes #(.XLEN(XLEN)) io_lanes (.wdata(DMemWDataE), .be(DMemBEE), .lanes(io_wdata));
+
     /* verilator lint_off PINCONNECTEMPTY */
-    soc_io io (
+    soc_io #(.XLEN(XLEN)) io (
 
         .clk          ( clk          ),
         .rst          ( clr          ),
         .take         ( ~DMemStall   ),
         .write        ( DMemWriteE   ),
         .addr         ( DMemAddrE    ),
-        .wdata        ( DMemWDataE   ),
+        .wdata        ( io_wdata     ),
+        .be           ( DMemBEE      ),
         .sel_q        ( io_sel_q     ),
         .err_q        ( io_err_q     ),
         .rd           ( io_rd        ),

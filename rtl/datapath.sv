@@ -29,6 +29,7 @@ module datapath #(
     input  logic              MretD,
     input  logic              FenceID,
     input  logic              IllegalD,
+    input  logic              WordD,
 
     // Inputs from the hazard unit
     input  logic              StallF,
@@ -80,7 +81,7 @@ module datapath #(
     output logic              RegWriteE,
     output logic              RedirectM,  // fetch is redirected from MEM (see csr.sv)
     output logic              ResultNotALUE,
-    output logic              DivBusyE,
+    output logic              BusyE,      // a divide or (RV64) multiply isn't done
     output logic              RegWriteM,
     output logic              RegWriteW,
     output logic [4:0]        RdM,
@@ -127,14 +128,22 @@ module datapath #(
 
 );
 
+    localparam int BOFF = $clog2(XLEN / 8); // byte-in-word address bits
+
     // A store's byte lanes, from its width (funct3) and address
-    function automatic logic [XLEN/8-1:0] store_byte_enable(input logic [2:0] funct3,
-                                                            input logic [1:0] byte_addr);
+    function automatic logic [XLEN/8-1:0] store_byte_enable(input logic [2:0]      funct3,
+                                                            input logic [BOFF-1:0] byte_addr);
+        logic [BOFF-1:0] half, word;
+        half    = byte_addr;
+        half[0] = 1'b0;
+        word    = byte_addr;
+        word[1:0] = 2'b00;
         case (funct3)
-            3'b000:  store_byte_enable = 4'b0001 << byte_addr;             // sb
-            3'b001:  store_byte_enable = byte_addr[1] ? 4'b1100 : 4'b0011; // sh
-            3'b010:  store_byte_enable = 4'b1111;                          // sw
-            default: store_byte_enable = 4'b0000;
+            3'b000:  store_byte_enable = (XLEN/8)'(1)  << byte_addr;           // sb
+            3'b001:  store_byte_enable = (XLEN/8)'(3)  << half;                // sh
+            3'b010:  store_byte_enable = (XLEN/8)'(15) << word;                // sw
+            3'b011:  store_byte_enable = XLEN == 64 ? {(XLEN/8){1'b1}} : '0;   // sd (RV64)
+            default: store_byte_enable = '0;
         endcase
     endfunction
 
@@ -301,7 +310,7 @@ module datapath #(
     logic [2:0] funct3E;
     logic       jumpRegE;
     logic       predTakenE;
-    logic       MulE, DivE;
+    logic       MulE, DivE, WordE;
     logic       ValidE, CsrE, MretE, FenceIE, ExcE;
     logic [3:0] ExcCauseE;
 
@@ -326,6 +335,7 @@ module datapath #(
         .jumpRegD    ( jumpRegD     ),
         .MulD        ( MulD         ),
         .DivD        ( DivD         ),
+        .WordD       ( WordD        ),
         .CsrD        ( CsrD         ),
         .MretD       ( MretD        ),
         .FenceID     ( FenceID      ),
@@ -346,6 +356,7 @@ module datapath #(
         .jumpRegE    ( jumpRegE     ),
         .MulE        ( MulE         ),
         .DivE        ( DivE         ),
+        .WordE       ( WordE        ),
         .ValidE      ( ValidE       ),
         .CsrE        ( CsrE         ),
         .MretE       ( MretE        ),
@@ -388,15 +399,17 @@ module datapath #(
     // Misaligned accesses (no memory access) and jump targets (a trap only if
     // taken, decided in MEM). Only the low two bits matter, added on their own.
     logic       TakenE, misalignedE, targetMisE, ExcOutE;
-    logic [1:0] addr_lo, target_lo;
+    logic [BOFF-1:0] addr_lo;
+    logic [1:0] target_lo;
     logic [3:0] ExcCauseOutE;
 
     assign TakenE       = JumpE | (BranchE & branchTakenE);
-    assign addr_lo      = SrcAE_input1[1:0] + ImmExtE[1:0];
+    assign addr_lo      = SrcAE_input1[BOFF-1:0] + ImmExtE[BOFF-1:0];
     assign target_lo    = (jumpRegE ? SrcAE_input1[1:0] : PCE[1:0]) + ImmExtE[1:0];
     assign misalignedE  = (MemReadE | MemWriteE) &
                           ((funct3E[1:0] == 2'b01 && addr_lo[0]) ||
-                           (funct3E[1:0] == 2'b10 && addr_lo != 2'b00));
+                           (funct3E[1:0] == 2'b10 && addr_lo[1:0] != 2'b00) ||
+                           (XLEN == 64 && funct3E[1:0] == 2'b11 && addr_lo != '0));
     assign targetMisE   = (JumpE | BranchE) & target_lo[1];
     assign ExcOutE      = ExcE | misalignedE;
     assign ExcCauseOutE = ExcE ? ExcCauseE : MemReadE ? 4'd4 : 4'd6;
@@ -452,21 +465,28 @@ module datapath #(
 
         .d0 ( SrcAE       ),
         .d1 ( SrcBE       ),
-        .s  ( ALUControlE ),
-        .y  ( ALUResultE  )
+        .s    ( ALUControlE ),
+        .word ( WordE       ),
+        .y    ( ALUResultE  )
 
     );
 
     // M extension: both units take the forwarded operands; results come in MEM
     logic [XLEN-1:0] MulResultM, DivResult;
+    logic            DivBusyE, MulBusyE;
+
+    assign BusyE = DivBusyE | MulBusyE;
 
     multiplier #(.XLEN(XLEN)) mul (
 
         .clk    ( clk           ),
         .hold   ( DMemStall     ),
+        .start  ( MulE & ValidE & ~RedirectM & ~clr ),
         .a      ( SrcAE_input1  ),
         .b      ( WriteDataE    ),
         .op     ( funct3E[1:0]  ),
+        .word   ( WordE         ),
+        .busy   ( MulBusyE      ),
         .result ( MulResultM    )
 
     );
@@ -480,6 +500,7 @@ module datapath #(
         .a      ( SrcAE_input1            ),
         .b      ( WriteDataE              ),
         .op     ( funct3E[1:0]            ),
+        .word   ( WordE                   ),
         .busy   ( DivBusyE                ),
         .result ( DivResult               )
 
@@ -503,8 +524,8 @@ module datapath #(
     logic            ValidM, CsrM, MretM, FenceIM, ExcM, TakenM, TargetMisM;
     logic [3:0]      ExcCauseM;
 
-    logic [1:0] byteAddrM;
-    assign byteAddrM = ALUResultM[1:0];
+    logic [BOFF-1:0] byteAddrM;
+    assign byteAddrM = ALUResultM[BOFF-1:0];
 
     logic [XLEN-1:0] load_data;
     logic [XLEN-1:0] ImmExtM;
@@ -705,13 +726,10 @@ module datapath #(
     // Squashed instructions never retire.
 
     // Which bytes a load reads, as store_byte_enable does for stores.
-    function automatic logic [XLEN/8-1:0] load_byte_mask(input logic [2:0] funct3,
-                                                         input logic [1:0] byte_addr);
-        case (funct3[1:0])
-            2'b00:   load_byte_mask = 4'b0001 << byte_addr;             // lb, lbu
-            2'b01:   load_byte_mask = byte_addr[1] ? 4'b1100 : 4'b0011; // lh, lhu
-            default: load_byte_mask = 4'b1111;                          // lw
-        endcase
+    function automatic logic [XLEN/8-1:0] load_byte_mask(input logic [2:0]      funct3,
+                                                         input logic [BOFF-1:0] byte_addr);
+        // as a store of the same width: lbu, lhu, lwu as lb, lh, lw
+        load_byte_mask = store_byte_enable({1'b0, funct3[1:0]}, byte_addr);
     endfunction
 
     logic              rvfi_valid_E, rvfi_valid_M, rvfi_valid_W, rvfi_intr_next;
@@ -732,6 +750,7 @@ module datapath #(
         case (funct3E[1:0]) // the store data in every lane it can land in, as memory writes it
             2'b00:   rvfi_mem_wdata_E = {(XLEN/8){WriteDataE[7:0]}};
             2'b01:   rvfi_mem_wdata_E = {(XLEN/16){WriteDataE[15:0]}};
+            2'b10:   rvfi_mem_wdata_E = {(XLEN/32){WriteDataE[31:0]}};
             default: rvfi_mem_wdata_E = WriteDataE;
         endcase
     end
@@ -766,8 +785,8 @@ module datapath #(
             rvfi_pc_wdata_M  <= rvfi_pc_wdata_E;
             rvfi_rs1_rdata_M <= rvfi_rs1_E;
             rvfi_rs2_rdata_M <= rvfi_rs2_E;
-            rvfi_mem_addr_M  <= (is_load_E | MemWriteE) ? {DMemAddrE[XLEN-1:2], 2'b00} : '0;
-            rvfi_mem_rmask_M <= is_load_E ? load_byte_mask(funct3E, DMemAddrE[1:0]) : '0;
+            rvfi_mem_addr_M  <= (is_load_E | MemWriteE) ? {DMemAddrE[XLEN-1:BOFF], {BOFF{1'b0}}} : '0;
+            rvfi_mem_rmask_M <= is_load_E ? load_byte_mask(funct3E, DMemAddrE[BOFF-1:0]) : '0;
             rvfi_mem_wmask_M <= MemWriteE ? DMemBEE : '0;
             rvfi_mem_wdata_M <= MemWriteE ? rvfi_mem_wdata_E : '0;
         end

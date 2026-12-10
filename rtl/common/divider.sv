@@ -1,8 +1,9 @@
 /*
-Divider: a quotient bit a cycle on the magnitudes, signs restored; 34
-cycles in EX, stalling what's behind (busy); dropping start abandons it.
-Gives the ISA's results for x / 0 and -2^31 / -1. With RISCV_FORMAL_ALTOPS,
-riscv-formal's stand-in, in 3 steps.
+Divider: a quotient bit a cycle on the magnitudes, signs restored; XLEN + 2
+cycles in EX (34 for RV64's W forms), stalling what's behind (busy);
+dropping start abandons it. Gives the ISA's results for x / 0 and the most
+negative number / -1. With RISCV_FORMAL_ALTOPS, riscv-formal's stand-in, in
+3 steps.
 */
 module divider #(parameter int XLEN = 32) (
 
@@ -14,6 +15,7 @@ module divider #(parameter int XLEN = 32) (
     input  logic [XLEN-1:0] a,       // rs1: the dividend
     input  logic [XLEN-1:0] b,       // rs2: the divisor
     input  logic [1:0]      op,      // funct3[1:0]: div, divu, rem, remu
+    input  logic            word,    // RV64's divw ... remuw
 
     output logic            busy,    // the divide in EX isn't done: stall
     output logic [XLEN-1:0] result   // the last divide's result, held
@@ -30,15 +32,30 @@ module divider #(parameter int XLEN = 32) (
 
     typedef enum logic [1:0] { IDLE, RUN, DONE } state_t;
 
-    state_t      state;
-    logic [CW-1:0]   count;            // steps left in RUN
+    state_t          state;
+    logic [CW-1:0]   count;              // steps left in RUN
     logic [XLEN-1:0] divisor;            // |b|
     logic [XLEN-1:0] rem, quo;           // partial remainder, quotient bits shifting in
     logic            neg_quo, neg_rem;   // put the signs back
     logic            div_by_zero, want_rem;
+    logic            is_word, word_q;    // a W form: coming in, running
 `ifdef RISCV_FORMAL_ALTOPS
-    logic [XLEN-1:0] a_q, b_q;
+    // riscv-formal's stand-ins (its insns/insn_div*.v)
+    logic [XLEN-1:0] a_q, b_q, alt, mask;
     logic [1:0]      op_q;
+    logic [31:0]     alt_w;
+
+    always_comb begin
+        case (op_q)
+            2'b00:   mask = XLEN'(64'h29bbf66f7f8529ec); // div
+            2'b01:   mask = XLEN'(64'h8c629acb10e8fd70); // divu
+            2'b10:   mask = XLEN'(64'hf5b7d8538da68fa5); // rem
+            default: mask = XLEN'(64'hbc4402413138d0e1); // remu
+        endcase
+    end
+
+    assign alt   = (a_q - b_q) ^ mask;
+    assign alt_w = (a_q[31:0] - b_q[31:0]) ^ mask[31:0];
 `endif
 
     assign busy = start && (state != DONE);
@@ -50,13 +67,43 @@ module divider #(parameter int XLEN = 32) (
     assign diff    = shifted - {1'b0, divisor};
 
     // The result, signs restored.
-    logic [XLEN-1:0] quotient, remainder;
+    logic [XLEN-1:0] quotient, remainder, answer, extended;
 
     assign quotient  = div_by_zero ? '1 : (neg_quo ? -quo : quo);
     assign remainder = neg_rem ? -rem : rem;
+    assign answer    = want_rem ? remainder : quotient;
+
+    if (XLEN == 64) begin : g_word_result
+        assign extended = word_q ? XLEN'($signed(answer[31:0])) : answer;
+    end
+
+    else begin : g_full_result
+        assign extended = answer;
+    end
 
     logic is_signed;
     assign is_signed = !op[0]; // div, rem
+
+    // The operands: a W form's low words, extended by their signedness
+    logic [XLEN-1:0] x, y, x_mag;
+
+    if (XLEN == 64) begin : g_word
+
+        assign is_word = word;
+        assign x       = !word ? a : is_signed ? XLEN'($signed(a[31:0])) : XLEN'(a[31:0]);
+        assign y       = !word ? b : is_signed ? XLEN'($signed(b[31:0])) : XLEN'(b[31:0]);
+
+    end
+
+    else begin : g_full
+
+        assign is_word = 1'b0;
+        assign x       = a;
+        assign y       = b;
+
+    end
+
+    assign x_mag = (is_signed && x[XLEN-1]) ? -x : x;
 
     always_ff @(posedge clk) begin
 
@@ -71,19 +118,23 @@ module divider #(parameter int XLEN = 32) (
             case (state)
 
                 IDLE: begin // a divide just came into EX: set up
-                    divisor     <= (is_signed && b[XLEN-1]) ? -b : b;
-                    quo         <= (is_signed && a[XLEN-1]) ? -a : a;
+                    divisor     <= (is_signed && y[XLEN-1]) ? -y : y;
+                    // a W form's dividend starts at the top: 32 steps
+                    quo         <= is_word ? x_mag << (XLEN - 32) : x_mag;
                     rem         <= '0;
-                    neg_quo     <= is_signed && (a[XLEN-1] ^ b[XLEN-1]);
-                    neg_rem     <= is_signed && a[XLEN-1];
-                    div_by_zero <= (b == '0);
+                    neg_quo     <= is_signed && (x[XLEN-1] ^ y[XLEN-1]);
+                    neg_rem     <= is_signed && x[XLEN-1];
+                    div_by_zero <= (y == '0);
                     want_rem    <= op[1];
+                    word_q      <= is_word;
 `ifdef RISCV_FORMAL_ALTOPS
-                    a_q  <= a;
-                    b_q  <= b;
-                    op_q <= op;
-`endif
+                    a_q   <= a;
+                    b_q   <= b;
+                    op_q  <= op;
                     count <= CW'(STEPS);
+`else
+                    count <= is_word ? CW'(32) : CW'(STEPS);
+`endif
                     state <= RUN;
                 end
 
@@ -103,14 +154,10 @@ module divider #(parameter int XLEN = 32) (
 
                 default: if (!hold) begin // DONE: the divide moves on to MEM, its result with it
 `ifndef RISCV_FORMAL_ALTOPS
-                    result <= want_rem ? remainder : quotient;
+                    result <= extended;
 `else
-                    case (op_q)
-                        2'b00:   result <= (a_q - b_q) ^ 32'h7f8529ec; // div
-                        2'b01:   result <= (a_q - b_q) ^ 32'h10e8fd70; // divu
-                        2'b10:   result <= (a_q - b_q) ^ 32'h8da68fa5; // rem
-                        default: result <= (a_q - b_q) ^ 32'h3138d0e1; // remu
-                    endcase
+                    if (XLEN == 64 && word_q) result <= XLEN'($signed(alt_w));
+                    else                      result <= alt;
 `endif
                     state <= IDLE;
                 end

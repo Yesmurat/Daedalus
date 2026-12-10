@@ -8,7 +8,7 @@ module hazard (
     input  logic       ResultNotALUE,
     input  logic [4:0] RdM,
     input  logic       RegWriteM,
-    input  logic       DivBusyE,  // a divide in EX isn't done yet (divider.sv)
+    input  logic       BusyE,     // a divide or (RV64) multiply in EX isn't done yet
     input  logic       IMemStall, // the instruction at PCF isn't there yet
     input  logic       DMemStall, // the data access in MEM isn't done yet
     output logic       StallF,
@@ -49,18 +49,18 @@ module hazard (
 
     // A redirect from MEM (mispredict, jalr, trap, mret) flushes IF/ID and
     // ID/EX (EXMEMregister squashes EX) and beats a wrong-path load-use
-    // stall. A divide holds IF to EX, bubbles going into MEM. An instruction
+    // stall. A busy unit holds IF to EX, bubbles going into MEM. An instruction
     // stall holds fetch only; a data stall freezes everything and wins.
     logic frontStall;
-    assign frontStall = (lwStall | DivBusyE) & ~RedirectM;
+    assign frontStall = (lwStall | BusyE) & ~RedirectM;
 
     assign StallF = frontStall | (IMemStall & ~RedirectM) | DMemStall;
     assign StallD = frontStall | DMemStall;
-    assign StallE = DivBusyE | DMemStall;
+    assign StallE = BusyE | DMemStall;
     assign StallM = DMemStall;
     assign StallW = DMemStall;
     assign FlushD = (RedirectM | (IMemStall & ~frontStall)) & ~DMemStall;
     assign FlushE = lwStall | RedirectM;
-    assign FlushM = DivBusyE;
+    assign FlushM = BusyE;
 
 endmodule
