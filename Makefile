@@ -150,7 +150,8 @@ cache-test: tests
 # simulator of it: the routed netlist's (asic/Makefile).
 include asic/chip_clock.mk
 CHIP_SIM      ?= sim/obj_dir_chip/Vchip_top
-CHIP_RTOS_DIR := $(CURDIR)/rtos/build/chip
+# One build per clock rate: make wouldn't rebuild for a new one by itself
+CHIP_RTOS_DIR := $(CURDIR)/rtos/build/chip_$(CHIP_CLK_HZ)
 
 chip-rtl-test: tests
 	@$(MAKE) -s --no-print-directory -C sim chip >/dev/null
