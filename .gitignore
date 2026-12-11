@@ -46,4 +46,5 @@ vsim.wlf
 *.swp
 .DS_Store
 sim/cache/obj_dir_*
+sim/ram/obj_dir_*
 sim/cache/*.log

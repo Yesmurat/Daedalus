@@ -33,10 +33,14 @@ module cache_ram #(
 
 `ifdef CACHE_RAM_MACROS
 
-    // the macros built for the chip (asic/ram/Makefile): ram_<words>x<bits>m<mask>
+    // the macros built for the chip (asic/ram/Makefile): ram_<words>x<bits>m<mask>;
+    // q, as Verilator takes the macro's tristate read bus no further
+    logic [BITS-1:0] q;
+    assign rdata = q;
+
     `define CACHE_RAM_MACRO(W_, B_, M_) \
         if (WORDS == W_ && BITS == B_ && MASK == M_) begin : g_``W_``x``B_``m``M_ \
-            ram_``W_``x``B_``m``M_ macro (.clk(clk), .D(wdata), .Q(rdata), .addr_w(addr_w), .addr_r0(addr_r), .we(we)); \
+            ram_``W_``x``B_``m``M_ macro (.clk(clk), .D(wdata), .Q(q), .addr_w(addr_w), .addr_r0(addr_r), .we(we)); \
         end \
         else
 
