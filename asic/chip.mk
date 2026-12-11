@@ -55,6 +55,9 @@ export MACRO_PLACEMENT_TCL  = $(ASIC_DIR)/rams_place.tcl
 export PDN_TCL              = $(ASIC_DIR)/pdn_rams.tcl
 export DIE_AREA            ?= 0 0 1900 1900
 export CORE_AREA           ?= 10 10 1890 1890
+# the timing repair aims 1.2 ns past the clock: detail routing adds that
+# much to long wires that detour around the macros (docs/asic.md, RAM caches)
+export SETUP_SLACK_MARGIN  ?= 1.2
 else
 # Looser than the pipeline's: the arrays' read multiplexers crowd the lowest
 # metal, where routing doesn't converge at the platform's density (0.6)
