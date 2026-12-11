@@ -78,6 +78,30 @@ for {set g 0} {$g < $ng} {incr g} {
   $inst setPlacementStatus PLACED
 }
 puts "clock: $nl loads on $ng buffers"
+
+# A buffer on each read bit, in the fillers' place too: its last gate is of
+# minimum size, and the chip's wire from the pin (0.23 pF) is three times
+# its limit, which added 1 ns to the read there
+set obuf [[ord::get_db] findMaster sky130_fd_sc_hd__buf_4]
+set nq   0
+foreach bterm [$block getBTerms] {
+  if {![string match {Q\[*} [$bterm getName]]} continue
+  set qnet [$bterm getNet]
+  set drv ""
+  foreach it [$qnet getITerms] { if {[$it isOutputSignal]} { set drv $it } }
+  if {$drv eq ""} { error "no driver for [$bterm getName]" }
+  set net [odb::dbNet_create $block q_int$nq]
+  $drv disconnect
+  $drv connect $net
+  set inst [odb::dbInst_create $block $obuf q_buf_$nq]
+  [$inst findITerm A] connect $net
+  [$inst findITerm X] connect $qnet
+  set box [[$drv getInst] getBBox]
+  $inst setLocation [$box xMin] [$box yMin]
+  $inst setPlacementStatus PLACED
+  incr nq
+}
+puts "outputs: $nq buffered"
 detailed_placement
 # reported, not fatal: in 16x56 the generator's own clock gates fail its
 # blocked-layers check (they're DRC clean, and DRC and LVS judge the layout)

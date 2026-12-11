@@ -22,6 +22,9 @@ endmodule
 module sky130_fd_sc_hd__clkinv_4 (input A, output Y);
     assign Y = ~A;
 endmodule
+module sky130_fd_sc_hd__buf_4 (input A, output X);
+    assign X = A;
+endmodule
 module sky130_fd_sc_hd__buf_8 (input A, output X);
     assign X = A;
 endmodule
