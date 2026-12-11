@@ -72,16 +72,16 @@ $(OUT)/%.lib: $(OUT)/%.def timing.tcl
 	@grep -A1 "^== clock to Q" $(OUT)/$*.sta.log >/dev/null
 
 # the layout as GDS: the DEF with the cells' GDS (as ORFS's final merge does),
-# and its nets' names as labels, for LVS (label_nets.py)
+# its nets' names as labels, for LVS, and metal on its pins (label_nets.py)
 $(OUT)/klayout.lyt: | $(OUT)
 	@$(DOCKER) '$(ENV); sed "s#<lef-files>.*</lef-files>#<lef-files>$(PLAT)/lef/sky130_fd_sc_hd.tlef</lef-files><lef-files>$(PLAT)/lef/sky130_fd_sc_hd_merged.lef</lef-files>#" \
 		$(PLAT)/sky130hd.lyt > $(WORK)/klayout.lyt'
 
-$(OUT)/%.gds: $(OUT)/%.def $(OUT)/klayout.lyt
+$(OUT)/%.gds: $(OUT)/%.def $(OUT)/klayout.lyt label_nets.py
 	@$(DOCKER) '$(ENV); cd $(FLOW) && python3 util/def2stream.py --design-name=$* --in-def=$(WORK)/$*.def \
 		--in-files="$$(ls $(PLAT)/gds/*.gds | tr "\n" " ")" --out-file=$(WORK)/$*.gds --tech-file=$(WORK)/klayout.lyt --layer-map=' \
 		> $(OUT)/$*.gds.log 2>&1 || { tail -n 20 $(OUT)/$*.gds.log; exit 1; }
-	@$(DOCKER) '$(ENV); python3 /work/asic/ram/label_nets.py $(WORK)/$*.def $(WORK)/$*.gds $*' \
+	@$(DOCKER) '$(ENV); python3 /work/asic/ram/label_nets.py $(WORK)/$*.def $(WORK)/$*.gds $* $(WORK)/$*.lef' \
 		>> $(OUT)/$*.gds.log 2>&1 || { tail -n 20 $(OUT)/$*.gds.log; exit 1; }
 
 # DRC (ORFS's sky130hd deck) and LVS (asic/lvs.py) on the macro alone
