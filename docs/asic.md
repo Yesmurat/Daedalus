@@ -37,6 +37,10 @@ file and branch predictor are flip-flops.
 ================================================================
 ```
 
+With Phase 7's return-address stack the pipeline is 22,394 cells and
+202,213 µm², and meets 7.4 ns with +0.27 ns (Fmax 140 MHz); DRC and LVS
+weren't rerun on that layout.
+
 The die is 0.65 x 0.65 mm. About 80% of the power is flip-flops and their
 clock tree - half the flip-flops are the register file (992) and the
 predictor's table (256), which a real chip would put in SRAM.
@@ -230,6 +234,47 @@ them, and 2-way costs 3.5% of CoreMark/MHz.
 
 The planted DRC fault above wasn't repeated on the chip: it's the same deck,
 and a run takes half an hour.
+
+## The RV64 chip
+
+`soc/chip.sv` at `XLEN = 64`, with Phase 7's return-address stack and the
+instruction cache's early restart (`make -C asic DESIGN=chip XLEN=64`; `...
+XLEN=64 drc lvs`, `... XLEN=64 test`), 1 KB caches each, at 10.5 ns:
+
+```
+====================================================================
+=  SKY130 (sky130hd), OpenROAD-flow-scripts                        =
+=                                                                  =
+=  Clock target:   10.5 ns (95.2 MHz)                              =
+=  Timing:         setup slack +0.44 ns, hold slack +0.22 ns       =
+=  Fmax:           99.4 MHz                                        =
+=  Cells:          167443 standard cells, 31156 flip-flops         =
+=  Cell area:      1,645,010 um^2 in 4,077,490 um^2 of core (40%)  =
+=  Power:          284.4 mW (default activity)                     =
+=  DRC:            clean                                           =
+=  LVS:            netlists match                                  =
+====================================================================
+```
+
+The die is 2.02 x 2.02 mm. Its checks:
+
+- **DRC**: clean (KLayout, 47 minutes and 20 GB of memory). No routing or
+  antenna violations.
+- **LVS** (`asic/lvs.py`): the layout matches the netlist.
+- **Gate-level simulation**: the routed netlist passes all 90 RV64 tests
+  and the FreeRTOS demo, main memory outside, and 91 of 91 runs take the
+  RTL's cycle counts.
+
+The same chip without the cache features (no early restart) met 10.5 ns
+with +0.56 ns: early restart costs 0.12 ns and 0.3% of cell area, inside the
+flow's run-to-run noise, for 9.6% fewer cycles at these cache sizes. The
+worst path in both is fetch's loop, through the instruction cache's tag
+compare - 56 bits wide at RV64, where fewer stored address bits would do.
+The 1 KB caches in flip-flops are three quarters of the area (31,100
+flip-flops against the pipeline's 4,900) and of the power: SRAM caches
+are next (`plan.md`, Phase 8). The RV32 chip above was built before Phase 7.
+
+![The routed RV64 chip](../asic/chip64_layout.webp)
 
 ## Not covered yet
 

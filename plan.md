@@ -252,6 +252,19 @@ it adds at most about 10% to the pipeline's area; all of step 29 is in; the
 phase ends with an RV64 chip built with these, signed off (DRC, LVS) and
 tested at gate level.
 
+Done (`docs/performance.md#phase-7-what-was-tried`). Kept: a 4-entry
+return-address stack (CoreMark 2.750 to 2.792, Dhrystone 1.392 to 1.490
+DMIPS/MHz, 4% more area, 7.4 ns still met) and critical word first with
+early restart in the instruction cache (+9.6% at 1 KB caches and 10-cycle
+memory). Measured and not built: gshare and a bigger table, a BTB, a shorter
+multiply-to-use (a third of CoreMark's load-use stalls, not most; it can't
+fit the cycle), a data stride prefetcher and data early restart (at most
++2.5% and +1.8%). Built and turned off: the next-line instruction
+prefetcher, slower everywhere while the bus takes one transaction at a time.
+The RV64 chip with these: 10.5 ns (95 MHz), 2.02 mm die, DRC and LVS clean,
+the tests and FreeRTOS passing on its routed netlist with the RTL's cycle
+counts.
+
 ## Phase 8: SRAM caches, then a deeper pipeline (1-2 weeks)
 
 SRAM first (decided after Phase 7): in the RV64 chip the 1 KB caches in

@@ -47,9 +47,17 @@ or a fill completing, makes its way rank 0 and ages the ways that were more
 recent. The data cache picks the victim when it sees the miss and keeps it
 (`way_q`) through the write-back and the fill.
 
-- **Instruction cache.** A miss stalls fetch and reads the line. If a
+- **Instruction cache.** A miss stalls fetch and reads the line, the
+  missed word first: the bus read wraps around the line. Fetch goes on as
+  words arrive (early restart): a word is served from the array once it's
+  been written, or from a register holding the one just arrived; the line
+  in fill counts as a hit for the words it has, and the victim's old line
+  stops hitting at once. A miss elsewhere waits for the fill to end. If a
   mispredict redirects fetch meanwhile, the fill still completes, and the
-  new address is looked up after.
+  new address is looked up after. `EARLY_RESTART=0` waits for the whole
+  line. `PREFETCH=1` adds a next-line prefetcher (a one-line buffer, behind
+  every other request, not across 4 KB, emptied by `fence.i`); it's off,
+  as it measured slower with one bus transaction at a time.
 - **Data cache.** A load miss freezes the pipeline and reads the line.
   Stores depend on `WRITE_BACK`:
   - **write-back** (the default): a store that hits writes the line and

@@ -10,12 +10,12 @@ and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 | | |
 |---|---|
 | **ISA** | RV32IM or RV64IM (`XLEN`) + Zicsr + Zicntr + Zifencei, machine mode: CSRs, exceptions, timer/software/external interrupts |
-| **Pipeline** | IF / ID / EX / MEM / WB with forwarding, branch prediction at fetch, 2-cycle multiplier, 34-cycle divider |
+| **Pipeline** | IF / ID / EX / MEM / WB with forwarding, branch prediction at fetch (and a return-address stack), 2-cycle multiplier, 34-cycle divider |
 | **Memory** | split L1: 4 KB instruction (4-way) and data (2-way) caches, LRU, write-back or write-through with a write buffer; one address space; the core ends at AXI4 (memory) and AXI4-Lite (peripherals); or single-cycle RAM |
-| **Performance** | 2.728 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.17), 2.750 with single-cycle memory; 1.39 DMIPS/MHz (Dhrystone 2.1); Embench-IoT 1.0: 0.97 per MHz (0.77 with the caches); RV64: 2.390, 1.43 and 1.04 |
+| **Performance** | 2.775 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.15), 2.792 with single-cycle memory; 1.49 DMIPS/MHz (Dhrystone 2.1); Embench-IoT 1.0: 0.99 per MHz (0.81 with the caches); RV64: 2.422, 1.53 and 1.06 |
 | **Software** | FreeRTOS V11.3.3 (its generic RISC-V port, unmodified): a self-checking demo of tasks, queues, semaphores, mutexes, software timers, the tick and an interrupt-driven UART |
-| **ASIC** | SKY130: the chip (core, 1 KB flip-flop caches, peripherals) at 117.6 MHz, 2.84 mm², DRC/LVS clean; the pipeline alone at 135 MHz, 0.41 mm² |
-| **Verification** | 63 riscv-tests and 8 of ours (interrupts, an access fault, `fence.i`, reserved encodings), 39 riscv-arch-tests, Spike trace comparison, 184 riscv-formal checks (92 with single-cycle memories, 92 with stalling memory), randomized cache tests, AXI protocol checkers and proofs of both bus masters, gate-level simulation of every netlist; RV64 through the same (89 tests, 56 arch tests, 218 formal checks) |
+| **ASIC** | SKY130: the RV64 chip (core, 1 KB flip-flop caches, peripherals) at 95 MHz on a 2.02 mm die, DRC/LVS clean; the RV32 chip at 117.6 MHz; the pipeline alone at 135 MHz (RV32), 111 MHz (RV64) |
+| **Verification** | 63 riscv-tests and 9 of ours (interrupts, an access fault, `fence.i`, reserved encodings, returns), 39 riscv-arch-tests, Spike trace comparison, 184 riscv-formal checks (92 with single-cycle memories, 92 with stalling memory), randomized cache tests, AXI protocol checkers and proofs of both bus masters, gate-level simulation of every netlist; RV64 through the same (90 tests, 56 arch tests, 218 formal checks) |
 
 ## Architecture
 
@@ -60,7 +60,7 @@ Tested on Ubuntu 24.04, as in CI.
 
 | Command | What it does | Time |
 |---|---|---|
-| `make test` | riscv-tests (63) and ours (8: interrupts, an access fault, `fence.i`, reserved encodings) in Verilator | seconds |
+| `make test` | riscv-tests (63) and ours (9: interrupts, an access fault, `fence.i`, reserved encodings, returns) in Verilator | seconds |
 | `make rand-test` | the same from randomized initial state | seconds |
 | `make stall-test` | the same with both memories stalling at random | seconds |
 | `make cache-test` | the same through caches, in eight configurations; then the caches under random traffic | ~1 min |

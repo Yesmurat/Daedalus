@@ -5,14 +5,35 @@ checking its own result:
 
 | | Single-cycle memory | 4 KB caches, 10-cycle memory |
 |---|---:|---:|
-| [CoreMark](#coremark), CoreMark/MHz | 2.750 | 2.728 |
-| [Dhrystone 2.1](#dhrystone), DMIPS/MHz | 1.392 | 1.391 |
-| [Embench-IoT 1.0](#embench-iot), score per MHz | 0.97 | 0.77 |
+| [CoreMark](#coremark), CoreMark/MHz | 2.792 | 2.775 |
+| [Dhrystone 2.1](#dhrystone), DMIPS/MHz | 1.490 | 1.490 |
+| [Embench-IoT 1.0](#embench-iot), score per MHz | 0.99 | 0.81 |
 
 CoreMark and Dhrystone fit in the caches and barely notice them; Embench,
 with programs up to 54 KB of code, shows what they cost. The caches here
 are 4-way (instructions) and 2-way, write-back (data), 16-byte lines; the
 memory takes 10 cycles to answer.
+
+## Phase 7: what was tried
+
+Each idea was measured before it was kept (`plan.md`): it stays if clock
+times work per MHz improves in SKY130, for at most about 10% more area.
+The figures above are with what was kept. Before, they were 2.750 / 2.728
+CoreMark/MHz, 1.392 DMIPS/MHz and Embench 0.97 / 0.77.
+
+| Idea | Measured | Kept? |
+|---|---|---|
+| 4-entry return-address stack | CoreMark +1.5%, Dhrystone +7% (returns were 6% of its cycles); 4% more cell area, 7.4 ns still met | yes |
+| Bigger counter table, gshare (`bench/bpred_study.cpp`, the benchmarks' branch traces) | at best +1.1% over 21 programs, and CoreMark worse with short histories | no |
+| Branch target buffer for other `jalr` | +0.2%: almost every `jalr` is a return | no |
+| Shorter multiply-to-use | a third of CoreMark's load-use stalls, near none in most of Embench; chaining MEM's multiply sum (0.6 ns spare) into EX (0.9 ns spare) can't fit 7.4 ns | no |
+| Instruction cache: critical word first, early restart | +9.6% with 1 KB caches at 10-cycle memory, +3.4% with 4 KB (21 programs) | yes |
+| Next-line instruction prefetcher | -1% to -9% across cache sizes and latencies, FreeRTOS slower too: the bus takes one transaction at a time, so a wrong prefetch holds up the next real miss | no (off; for Phase 10's non-blocking caches) |
+| Stride prefetcher for data (`bench/dpref_study.cpp`, load traces) | at most +2.5% with 1 KB caches even if free and always in time, half of it one program; ~3,000 flip-flops | no |
+| Data cache early restart | at most +1.8% (1 KB caches, 10-cycle memory) | no |
+
+The step 28 premise was wrong: multiply-to-use is about 31% of CoreMark's
+load-use stalls, not most.
 
 ## RV64
 
@@ -20,9 +41,9 @@ The same benchmarks on the RV64 core (`make coremark XLEN=64` and so on):
 
 | | Single-cycle memory | 4 KB caches, 10-cycle memory |
 |---|---:|---:|
-| CoreMark/MHz | 2.390 | 2.375 |
-| DMIPS/MHz | 1.426 | 1.426 |
-| Embench, score per MHz | 1.04 | 0.83 |
+| CoreMark/MHz | 2.422 | 2.409 |
+| DMIPS/MHz | 1.530 | 1.530 |
+| Embench, score per MHz | 1.06 | 0.87 |
 
 Dhrystone and Embench gain from 64 bits (Embench has 64-bit and
 floating-point arithmetic done in software). CoreMark loses 13%, and not to
@@ -44,8 +65,8 @@ answer, a write keeping it busy as long (~1 min):
 ```
 Correct operation validated. See README.md for run and reporting rules.
 
-PASS: 600 iterations in 219934057 cycles
-CoreMark/MHz: 2.728
+PASS: 600 iterations in 216178772 cycles
+CoreMark/MHz: 2.775
 ```
 
 `make coremark` (~40 s) runs it with single-cycle memory instead - the SoC
@@ -53,8 +74,8 @@ CoreMark/MHz: 2.728
 the bound any memory system approaches:
 
 ```
-PASS: 600 iterations in 218186001 cycles
-CoreMark/MHz: 2.750
+PASS: 600 iterations in 214922127 cycles
+CoreMark/MHz: 2.792
 ```
 
 CoreMark is unmodified (`bench/coremark/`); the port (`bench/port/`) uses
@@ -73,7 +94,7 @@ Where the cycles go:
 | instructions | 85.4% |
 | load-use stalls | 8.2% |
 | mispredicted branches | 3.8% |
-| `jalr` | 1.7% |
+| `jalr` (before the return-address stack: now 0.3%) | 1.7% |
 | instruction-cache misses | 0.8% |
 | data-cache misses | 0.0% |
 
@@ -157,7 +178,7 @@ With single-cycle memory:
 | instructions | 86.1% |
 | load-use stalls (1 cycle) | 8.2% |
 | mispredicted branches (3 cycles) | 3.9% |
-| `jalr` (3 cycles) | 1.8% |
+| `jalr` (3 cycles; before the return-address stack: now 0.3%) | 1.8% |
 | divides (33 cycles) | 0.0% |
 
 CPI 1.16, 92% of branches predicted right. Load-use stalls are mostly
@@ -191,7 +212,7 @@ in SKY130 (about 5% of the core), cost 0.04%; 64 counters would cost 0.8%,
 `make dhrystone-cache` through the caches:
 
 ```
-PASS: Dhrystone 2.1, 50000 runs in 20450113 cycles (409 per run): 1.392 DMIPS/MHz
+PASS: Dhrystone 2.1, 50000 runs in 19100107 cycles (382 per run): 1.490 DMIPS/MHz
 ```
 
 DMIPS/MHz is Dhrystones per second per MHz over 1757, the VAX 11/780's.
@@ -209,7 +230,7 @@ Where its cycles go - divides (one a run, 34 cycles each) and `jalr`
 |---|---|
 | instructions | 79.9% |
 | divides | 7.2% |
-| `jalr`: 3 cycles each | 5.9% |
+| `jalr`: 3 cycles each (before the return-address stack: now 0%) | 5.9% |
 | load-use stalls | 5.6% |
 | mispredicted branches | 1.3% |
 

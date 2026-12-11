@@ -34,16 +34,20 @@ standard interfaces - AXI4 for main memory, AXI4-Lite for the peripherals
 ([integration.md](integration.md)):
 
 - **Instruction cache** (`icache.sv`): 4 KB of 16-byte lines, 4-way
-  set-associative by default. A miss holds fetch while the line is read.
+  set-associative by default. A miss reads the line missed word first (a
+  wrapping burst) and fetch goes on with each word as it arrives (early
+  restart). A next-line prefetcher is there too, off: measured, it slows
+  things down while the bus takes one transaction at a time.
 - **Data cache** (`dcache.sv`): 4 KB, 2-way. Write-back by default:
   a miss that would evict a dirty line writes it back first. Or
   write-through, with stores queued in a write buffer. A miss freezes the
   pipeline.
 - **Arbiter** (`mem_arbiter.sv`): one bus, one transaction at a time - data
   misses and write-backs first, then instruction fills, then write-through
-  stores.
+  stores, then prefetches.
 - **AXI4 master** (`rtl/bus/axi4_master.sv`): that bus as AXI4 - line
-  fills and write-backs as bursts, word writes as single beats - adding no
+  fills as wrapping bursts, write-backs as incrementing ones, word writes
+  as single beats - adding no
   cycles when the memory is ready.
 - **Main memory** (`sim/axi_mem.sv`): one array for code and data, one
   address map, as an AXI4 slave with a latency model, in simulation - the
@@ -70,7 +74,7 @@ in the datapath figure feed them. Or the ports get one single-cycle,
 dual-ported RAM and never stall (`rtl/memory/ram.sv`, in `soc/soc.sv`):
 the core on its own. `make cache-test` and
 `make coremark-cache` use the caches, `make test` and `make coremark` the
-plain RAMs. CoreMark: 2.728 per MHz with the caches, 2.750 without
+plain RAMs. CoreMark: 2.775 per MHz with the caches, 2.792 without
 ([performance.md](performance.md)). Sizes, policy and memory latency are
 parameters; the details are in [rtl/cache/README.md](../rtl/cache/README.md), and
 the figure is drawn by `docs/memory.py`.
@@ -96,6 +100,13 @@ Mostly to get the clock up.
   Branches follow a static rule (backward taken, forward not), corrected per
   branch by 128 2-bit counters in a synchronous-read table. The prediction
   travels with the instruction, and EX checks it.
+- **Returns are predicted too**, from a 4-entry return-address stack in the
+  same module: a call (`jal`/`jalr` writing `x1` or `x5`) pushes PC+4, a
+  return (`jalr` through one of them, offset 0) pops it and fetch goes
+  there. Each instruction carries the stack pointer it left behind; a
+  redirect from MEM puts it back, which undoes what the wrong path pushed
+  and popped. EX checks the target against `rs1`, so the stack's contents
+  can never change results.
 - **Mispredicts and `jalr` resolve in EX and redirect from MEM**, a cycle
   later, to the target or back to PC+4: 3 cycles, flushing IF, ID and EX.
 - **Flushes clear as little as possible**: a valid bit in IF/ID, and only

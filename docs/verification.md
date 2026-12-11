@@ -4,7 +4,7 @@ Independent checks, all open source, all but Spike in CI:
 
 | | What it checks | Command |
 |---|---|---|
-| [riscv-tests](#riscv-tests) | 71 self-checking test programs: 41 base integer (`fence_i` included), 8 M, 14 machine-mode, and 8 of ours - 5 interrupt, an access fault, `fence.i`, reserved encodings | `make test` |
+| [riscv-tests](#riscv-tests) | 72 self-checking test programs: 41 base integer (`fence_i` included), 8 M, 14 machine-mode, and 9 of ours - 5 interrupt, an access fault, `fence.i`, reserved encodings, returns | `make test` |
 | [Randomized initial state](#randomized-initial-state) | the same, with every unreset flop and RAM word random | `make rand-test` |
 | [Slow memory](#slow-memory) | the same, with both memories stalling at random | `make stall-test` |
 | [Caches](#caches) | the same through caches; the caches alone under random traffic; their replacement policy against a model | `make cache-test` |
@@ -151,7 +151,7 @@ cycles, random delays per request, direct-mapped to 4-way, and 2- and
 4-way caches of only two sets, where replacement decides almost every miss:
 
 ```
-I$  4096 B, D$  4096 B write-back, 4/2-way, 16 B lines, 4-entry buffer, latency 10+0 : 71/71 PASS
+I$  4096 B, D$  4096 B write-back, 4/2-way, 16 B lines, 4-entry buffer, latency 10+0 : 72/72 PASS
 I$  4096 B, D$  4096 B write-back, 1/1-way, 16 B lines, 4-entry buffer, latency 10+0 : 67/67 PASS
 ...
 I$   128 B, D$    64 B write-through, 2/2-way, 16 B lines, 1-entry buffer, latency  3+20: 67/67 PASS
@@ -526,13 +526,38 @@ Planted bugs in the chip top, each caught:
 | The reset synchronizer never releasing it | every program times out |
 | The core's `mtime` unconnected | lint, before any test |
 
+## Phase 7's logic
+
+The return-address stack is covered by riscv-formal like any predictor -
+what it predicts must never change results - and by
+`tests/predict/returns.S`: returns the stack gets wrong (nested deeper than
+it, a changed or offset return address, `x5`, coroutines swapping with one
+`jalr`, calls on a mispredicted path), each matched against Spike. The
+instruction cache's early restart and the (off) prefetcher are covered by
+the cache tests, the AXI checkers and the random memory-system test, which
+now also rewrites the line being prefetched, runs `fence.i`, then fetches
+it. Reads are wrapping bursts; `make formal-axi` proves the master's.
+
+Planted bugs, each from a clean build:
+
+| Bug | Caught by |
+|---|---|
+| EX taking any predicted return target as right | `returns` |
+| The stack pointer not restored after a redirect | nothing, as it must: 3 more cycles in 59,000, results unchanged |
+| A word served from the array in the cycle it's written | the random test |
+| The word just arrived also read from the array | the random test |
+| The victim's old line left valid during the fill | the random test |
+| The memory asked for the line, not the missed word | the random test |
+| Prefetch buffer kept across `fence.i` | the random test's rewrite of the prefetched line (it passed before that was added) |
+| Prefetch buffer words taken before they arrive | the random test |
+
 ## RV64
 
 `XLEN=64` runs the same checks on the RV64 core (CI has a job for it):
 
 | Check | RV64 |
 |---|---|
-| `make test XLEN=64` (and `rand-test`, `stall-test`, `cache-test`) | the `rv64ui`, `rv64um` and `rv64mi` riscv-tests and ours: 89 |
+| `make test XLEN=64` (and `rand-test`, `stall-test`, `cache-test`) | the `rv64ui`, `rv64um` and `rv64mi` riscv-tests and ours: 90 |
 | `make spike-check XLEN=64` | traces match Spike at `rv64im` |
 | `make arch-test-check XLEN=64` | the 56 `rv64i_m` I and M tests |
 | `make mdu-test` | multiplies and divides, the 32-bit forms too, against a 128-bit model, frozen at random |
