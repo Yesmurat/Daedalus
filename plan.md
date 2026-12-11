@@ -296,6 +296,15 @@ Decisions at the start: for step 30, efabless's OpenRAM macros or DFFRAM
 (both third-party downloads); for step 32, the target stage count, from a
 timing study.
 
+Decided (step 30): the L1 caches in standard-cell RAM from OpenROAD's
+`generate_ram` (in the ORFS image; DFFRAM's approach: a flop or latch per
+bit, tristate read lines, clock-gated words, regular placement), each array
+hardened as a macro of its own. Not OpenRAM SRAM for L1: the macros
+(`vendor/sky130_sram_macros`, efabless's, added) are characterized only by
+an analytical model (1.8 ns), and measured on silicon they work only below
+34 MHz (OpenRAM's SKY130 test chip; the chip runs at 95). They're kept for
+the L2 (Phase 14), where a slow multi-cycle memory is normal.
+
 ## Phase 9: dual-issue in-order (a week or more)
 
 33. Trace study first: replay the benchmarks' instruction streams through a

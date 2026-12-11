@@ -18,3 +18,7 @@
 	path = vendor/embench-iot
 	url = https://github.com/embench/embench-iot.git
 	shallow = true
+[submodule "vendor/sky130_sram_macros"]
+	path = vendor/sky130_sram_macros
+	url = https://github.com/efabless/sky130_sram_macros.git
+	shallow = true
