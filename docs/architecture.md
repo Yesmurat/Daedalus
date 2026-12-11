@@ -73,7 +73,7 @@ in the datapath figure feed them. Or the ports get one single-cycle,
 dual-ported RAM and never stall (`rtl/memory/ram.sv`, in `soc/soc.sv`):
 the core on its own. `make cache-test` and
 `make coremark-cache` use the caches, `make test` and `make coremark` the
-plain RAMs. CoreMark: 2.775 per MHz with the caches, 2.792 without
+plain RAMs. CoreMark: 2.774 per MHz with the caches, 2.792 without
 ([performance.md](performance.md)). Sizes, policy and memory latency are
 parameters; the details are in [rtl/cache/README.md](../rtl/cache/README.md), and
 the figure is drawn by `docs/memory.py`.

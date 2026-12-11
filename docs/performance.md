@@ -5,9 +5,9 @@ checking its own result:
 
 | | Single-cycle memory | 4 KB caches, 10-cycle memory |
 |---|---:|---:|
-| [CoreMark](#coremark), CoreMark/MHz | 2.792 | 2.775 |
+| [CoreMark](#coremark), CoreMark/MHz | 2.792 | 2.774 |
 | [Dhrystone 2.1](#dhrystone), DMIPS/MHz | 1.490 | 1.490 |
-| [Embench-IoT 1.0](#embench-iot), score per MHz | 0.99 | 0.81 |
+| [Embench-IoT 1.0](#embench-iot), score per MHz | 0.99 | 0.80 |
 
 CoreMark and Dhrystone fit in the caches and barely notice them; Embench,
 with programs up to 54 KB of code, shows what they cost. The caches here
@@ -41,9 +41,9 @@ The same benchmarks on the RV64 core (`make coremark XLEN=64` and so on):
 
 | | Single-cycle memory | 4 KB caches, 10-cycle memory |
 |---|---:|---:|
-| CoreMark/MHz | 2.422 | 2.409 |
+| CoreMark/MHz | 2.422 | 2.408 |
 | DMIPS/MHz | 1.530 | 1.530 |
-| Embench, score per MHz | 1.06 | 0.87 |
+| Embench, score per MHz | 1.06 | 0.86 |
 
 Dhrystone and Embench gain from 64 bits (Embench has 64-bit and
 floating-point arithmetic done in software). CoreMark loses 13%, and not to
@@ -65,8 +65,8 @@ answer, a write keeping it busy as long (~1 min):
 ```
 Correct operation validated. See README.md for run and reporting rules.
 
-PASS: 600 iterations in 216178772 cycles
-CoreMark/MHz: 2.775
+PASS: 600 iterations in 216292466 cycles
+CoreMark/MHz: 2.774
 ```
 
 `make coremark` (~40 s) runs it with single-cycle memory instead - the SoC
@@ -253,25 +253,25 @@ reference's speed runs are: `-O2`, function sections, unused ones dropped,
 | Program | Single-cycle memory | 4 KB caches, 10-cycle memory |
 |---|---:|---:|
 | aha-mont64 | 0.84 | 0.84 |
-| crc32 | 0.79 | 0.79 |
-| cubic | 0.47 | 0.22 |
+| crc32 | 0.89 | 0.89 |
+| cubic | 0.48 | 0.25 |
 | edn | 1.06 | 1.06 |
 | huffbench | 1.35 | 1.25 |
-| matmult-int | 1.10 | 0.98 |
-| minver | 0.58 | 0.48 |
-| nbody | 0.77 | 0.52 |
-| nettle-aes | 0.85 | 0.59 |
-| nettle-sha256 | 0.93 | 0.40 |
-| nsichneu | 1.16 | 0.28 |
-| picojpeg | 1.00 | 0.93 |
+| matmult-int | 1.10 | 0.97 |
+| minver | 0.60 | 0.52 |
+| nbody | 0.78 | 0.56 |
+| nettle-aes | 0.85 | 0.58 |
+| nettle-sha256 | 0.94 | 0.45 |
+| nsichneu | 1.16 | 0.32 |
+| picojpeg | 1.01 | 0.96 |
 | qrduino | 1.33 | 1.31 |
-| sglib-combined | 1.15 | 1.10 |
-| slre | 1.39 | 1.39 |
-| st | 0.81 | 0.74 |
-| statemate | 1.70 | 1.70 |
-| ud | 0.80 | 0.80 |
-| wikisort | 1.29 | 1.06 |
-| **Score per MHz** | **0.97** (geometric SD 1.36) | **0.77** (geometric SD 1.70) |
+| sglib-combined | 1.18 | 1.13 |
+| slre | 1.44 | 1.44 |
+| st | 0.83 | 0.77 |
+| statemate | 1.74 | 1.74 |
+| ud | 0.82 | 0.82 |
+| wikisort | 1.36 | 1.14 |
+| **Score per MHz** | **0.99** (geometric SD 1.36) | **0.80** (geometric SD 1.65) |
 
 With single-cycle memory the core matches the Cortex-M4 per clock overall:
 ahead on branchy integer code (statemate, slre, huffbench), behind on
