@@ -1,6 +1,7 @@
 # OpenROAD-flow-scripts design config: the chip (soc/chip.sv) - the core, its
 # L1 caches and the peripherals - in SkyWater SKY130 (sky130hd standard
-# cells). The caches' arrays are flip-flops, like the register file.
+# cells). The caches' arrays are flip-flops, like the register file, or
+# RAM macros (RAMS=1).
 
 ASIC_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 ROOT_DIR := $(patsubst %/,%,$(dir $(ASIC_DIR)))
@@ -23,9 +24,10 @@ export KLAYOUT_LVS_FILE = $(ASIC_DIR)/lvs.py
 
 include $(ASIC_DIR)/chip_clock.mk
 
-# Bytes in each cache
-ICACHE ?= 1024
-DCACHE ?= 1024
+# Bytes in each cache: KB kilobytes
+KB     ?= 1
+ICACHE ?= $(word $(KB),1024 2048 3072 4096)
+DCACHE ?= $(ICACHE)
 IWAYS  ?= 4
 # The instruction cache's early restart and next-line prefetch, 1 or 0
 EARLY    ?= 1
@@ -35,9 +37,29 @@ export VERILOG_TOP_PARAMS = XLEN $(XLEN) EARLY_RESTART $(EARLY) PREFETCH $(PREFE
 # The data arrays are bigger than ORFS's limit for memories made of flip-flops
 export SYNTH_MEMORY_MAX_BITS = 65536
 
+# RAMS=1: the caches' arrays as RAM macros (asic/ram: make XLEN=64 KB=1
+# first), one column of them in the middle of the die (rams_place.tcl),
+# each with met4 stripes onto its met3 supply straps (pdn_rams.tcl)
+RAMS ?= 0
+ifeq ($(RAMS),1)
+include $(ASIC_DIR)/ram/shapes.mk
+RAM_DIR := $(ASIC_DIR)/build/ram
+export VERILOG_DEFINES     += -DCACHE_RAM_MACROS
+export ADDITIONAL_LEFS     += $(foreach m,$(RAM_MACROS),$(RAM_DIR)/$(m).lef)
+export ADDITIONAL_LIBS     += $(foreach m,$(RAM_MACROS),$(RAM_DIR)/$(m).lib)
+export ADDITIONAL_GDS      += $(foreach m,$(RAM_MACROS),$(RAM_DIR)/$(m).gds)
+# override: the platform's config, read after this one, sets its own
+override export CDL_FILE    = $(RAM_DIR)/sky130hd_rams_$(XLEN)_$(KB).cdl
+export RAM_MACRO_NAMES      = $(RAM_MACROS)
+export MACRO_PLACEMENT_TCL  = $(ASIC_DIR)/rams_place.tcl
+export PDN_TCL              = $(ASIC_DIR)/pdn_rams.tcl
+export DIE_AREA            ?= 0 0 1900 1900
+export CORE_AREA           ?= 10 10 1890 1890
+else
 # Looser than the pipeline's: the arrays' read multiplexers crowd the lowest
 # metal, where routing doesn't converge at the platform's density (0.6)
 export CORE_UTILIZATION ?= 35
+endif
 export PLACE_DENSITY    ?= 0.45
 
 # NOMUX4=1: no 4:1 multiplexer cells, whose many pins are hard to reach

@@ -37,6 +37,13 @@ DESIGN ?= pipeline
 # its own variant
 EARLY    ?= 1
 PREFETCH ?= 0
+# RAMS=1: the caches' arrays as RAM macros of KB-byte caches (asic/ram,
+# chip.mk), a variant of its own
+RAMS ?= 0
+KB   ?= 1
+include ram/shapes.mk
+# TAG=<name>: a variant of that name, for a trial
+TAG  ?=
 
 ifeq ($(DESIGN),chip)
 NICKNAME       := daedalus_chip$(SUF)
@@ -51,13 +58,13 @@ LOG            := $(BUILD)/$(if $(filter 64,$(XLEN)),rv64_)
 endif
 
 CLOCK_PERIOD ?= $(DEFAULT_PERIOD)
-VARIANT      := $(if $(filter $(DEFAULT_PERIOD),$(CLOCK_PERIOD)),base,p$(CLOCK_PERIOD))$(if $(filter 0,$(EARLY)),_noer)$(if $(filter 1,$(PREFETCH)),_pf)
+VARIANT      := $(if $(filter $(DEFAULT_PERIOD),$(CLOCK_PERIOD)),base,p$(CLOCK_PERIOD))$(if $(filter 0,$(EARLY)),_noer)$(if $(filter 1,$(PREFETCH)),_pf)$(if $(filter 1,$(RAMS)),_ram$(KB)k)$(if $(TAG),_$(TAG))
 RESULTS      := $(BUILD)/results/sky130hd/$(NICKNAME)/$(VARIANT)
 
 # The repo is mounted at /work; ORFS runs as you, not root, so what it
 # writes under build/ stays yours.
 DOCKER_RUN := docker run --rm --user $(shell id -u):$(shell id -g) -e HOME=/tmp \
-              -e CLOCK_PERIOD=$(CLOCK_PERIOD) -e XLEN=$(XLEN) -e EARLY=$(EARLY) -e PREFETCH=$(PREFETCH) -v $(ROOT):/work \
+              -e CLOCK_PERIOD=$(CLOCK_PERIOD) -e XLEN=$(XLEN) -e EARLY=$(EARLY) -e PREFETCH=$(PREFETCH) -e RAMS=$(RAMS) -e KB=$(KB) -e SETUP_SLACK_MARGIN -v $(ROOT):/work \
               -w /OpenROAD-flow-scripts/flow $(IMAGE)
 ORFS = $(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && make DESIGN_CONFIG=/work/asic/$(CONFIG) \
        WORK_HOME=/work/asic/$(BUILD) FLOW_VARIANT=$(VARIANT) $(1)' > $(LOG)$(VARIANT)_$(1).log 2>&1 \
@@ -92,11 +99,17 @@ NETLIST := $(BUILD)/riscv$(SUF)_netlist_$(VARIANT).v
 TOPCMD  := hierarchy -top riscv; rename riscv riscv_netlist
 endif
 
+# With RAMS=1 the macros are cache_ram's model (sim/ram/ram_models.sv),
+# which sim/ram checks each macro's netlist against.
 $(NETLIST): $(RESULTS)/6_final.v
 	@$(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && yosys -q -l /work/asic/$(BUILD)/gls_$(VARIANT).log -p "\
 		read_liberty -ignore_miss_func $(LIBERTY); \
+		$(if $(filter 1,$(RAMS)),$(foreach m,$(RAM_MACROS),read_liberty -lib /work/asic/build/ram/$(m).lib;)) \
 		read_verilog /work/asic/$<; $(TOPCMD); \
 		write_verilog -noattr /work/asic/$@"'
+ifeq ($(RAMS),1)
+	@cat $(ROOT)/sim/ram/ram_models.sv $(ROOT)/rtl/cache/cache_ram.sv >> $@
+endif
 
 # The chip's netlist runs in the chip's testbench: riscv-tests and the
 # FreeRTOS demo, main memory outside (make chip-run at the top level)
