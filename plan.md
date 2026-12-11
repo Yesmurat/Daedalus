@@ -305,6 +305,21 @@ an analytical model (1.8 ns), and measured on silicon they work only below
 34 MHz (OpenRAM's SKY130 test chip; the chip runs at 95). They're kept for
 the L2 (Phase 14), where a slow multi-cycle memory is normal.
 
+Done (step 30, 1 KB caches): each cache array a macro (`asic/ram`,
+`rtl/cache/cache_ram.sv`), the chip with them (`RAMS=1`) signed off at
+10.5 ns like the flip-flop chip, at 13% less area and 69% less power
+(docs/asic.md, RAM caches). Along the way the generator's read was changed
+from tristate lines (5.9 ns) to and-or trees with stronger cells, the AXI4
+master's outputs registered (a cycle per bus request, under 1% of every
+benchmark), and the chip built with a 1.2 ns setup margin, the gap measured
+between the timing repair's wire estimate and detail routing. Still open:
+4 KB caches in macros, and the cache access in its own stage if they need
+it.
+
+Decided (2026-12-11): RV32 goes. After this phase merges, on its own branch:
+the last commit with it tagged (`rv32-final`), 64-bit fixed, CI, tests and
+docs for RV64 alone. The RV32 chip was not rebuilt after the AXI4 change.
+
 ## Phase 9: dual-issue in-order (a week or more)
 
 33. Trace study first: replay the benchmarks' instruction streams through a

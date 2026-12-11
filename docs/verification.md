@@ -14,6 +14,7 @@ Independent checks, all open source, all but Spike in CI:
 | [Multiplier/divider](#multiplier-and-divider) | the M arithmetic against a C++ model | `make mdu-test` |
 | [AXI](#axi) | the core's AXI4 and AXI4-Lite masters: checkers on both links in every cached simulation; proofs of both, any depth | `make formal-axi` |
 | [FreeRTOS](#freertos) | a real-time OS on the SoC: context switches, the tick, interrupts in and out of critical sections, with and without caches | `make rtos-test` |
+| [RAM macros](#ram-macros) | each cache RAM macro's netlist against `cache_ram.sv`'s model; DRC and LVS on each macro and on the chip with them | `make -C sim/ram`, `make -C asic/ram check` |
 | [The chip](#the-chip) | the tests and FreeRTOS on `soc/chip.sv`, judged from its pins, main memory outside - RTL, and the routed netlist | `make chip-rtl-test`, `chip-test` |
 
 Plus gate-level simulation of synthesized netlists - see
@@ -281,9 +282,13 @@ Formally, `make formal-axi` proves each master against its properties
 input sequence and any number of cycles, not to a depth - the slave
 assumed to keep the protocol. The AXI4 master, at 2-, 4- and 8-word
 lines: the VALID rules, the fixed fields, one transaction at a time and
-no read before the last write's response, and that what it sends is what
+no read before the last write's response, that what it sends is what
 the bus handed it - each address, length and word, a line write's words
-in order. The I/O port: the VALID rules; that each access taken into MEM
+in order - and that no VALID is up in the cycle a request is taken: every
+output comes from a flip-flop (Phase 8). Three bugs planted in that change
+each fail the proof: a VALID raised in the request's cycle, a line write's
+word sent before it's buffered, and a word write's data taken from the bus
+rather than the register. The I/O port: the VALID rules; that each access taken into MEM
 becomes exactly one AXI4-Lite access carrying it - a store reaches a
 peripheral once, never twice, never unasked; and that MEM is held until
 the answer, then given its word and its error. The three master bugs above
@@ -525,6 +530,32 @@ Planted bugs in the chip top, each caught:
 | The reset synchronizer never asserting reset | every program times out |
 | The reset synchronizer never releasing it | every program times out |
 | The core's `mtime` unconnected | lint, before any test |
+
+## RAM macros
+
+With `RAMS=1` the chip's cache arrays are RAM macros from OpenROAD's
+`generate_ram` ([asic.md](asic.md#ram-caches)); in every other build they
+are `rtl/cache/cache_ram.sv`'s model. Three things tie the two together:
+
+- `make -C sim/ram` runs each macro's gate netlist, with functional models
+  of its cells (`sim/ram/cells.v`), beside the model for 200,000 random
+  cycles of reads and masked writes, comparing every read.
+- `make -C sim/cache RAMS="<netlists>"` runs the random memory-system test
+  with the macros' netlists in place of the model.
+- The chip with the macros passes DRC, LVS and the gate-level tests, with
+  the macros' netlists inside (`sim/ram/ram_models.sv` wraps them for the
+  testbench).
+
+Planted, each caught:
+
+| Bug | Caught by |
+|---|---|
+| The model returns the old word on a read of a word being written | `sim/ram` |
+| A store's byte mask loses a bit | the random memory-system test |
+| The data cache's tag read address not held during a miss | the random memory-system test (at cycle 1,184) |
+| An instruction fill writes every way | the random memory-system test |
+| Two data nets swapped in a macro's netlist (CDL) | the macro's LVS |
+| Two read nets swapped on one macro in the chip's netlist | the chip's LVS |
 
 ## Phase 7's logic
 

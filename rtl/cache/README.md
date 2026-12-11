@@ -14,6 +14,7 @@ outside it.
 | `icache.sv` | set-associative instruction cache |
 | `dcache.sv` | set-associative data cache: write-back, or write-through with a write buffer |
 | `cache_lru.sv` | least-recently-used replacement, for both |
+| `cache_ram.sv` | one way's data or tag array: a synchronous-read model, or a RAM macro (`CACHE_RAM_MACROS`) |
 | `mem_arbiter.sv` | shares the memory bus between the two |
 | `l1.sv` | both caches and the arbiter: the core's side of the memory bus |
 | `../bus/axi4_master.sv` | the memory bus as an AXI4 master |
@@ -28,6 +29,7 @@ And for simulation, outside `rtl/`:
 | `sim/cache_top.sv` | the core, main memory and the peripherals: runs the test programs (`make cache-test`) |
 | `soc/cached_soc.sv` | the SoC with caches: runs the benchmarks (`make -C bench cached`) |
 | `sim/cache/memsys.sv` | `l1.sv`, the AXI4 master and main memory, for the randomized test |
+| `sim/ram/` | each RAM macro's netlist against `cache_ram.sv`'s model |
 
 ## The caches
 
@@ -35,11 +37,14 @@ Both are set-associative, sized by parameters: `BYTES` (a power of two),
 in lines of `LINE_BYTES` (8 or more), in `WAYS` ways (1, 2 or 4; 1 is
 direct-mapped). The SoC's are 4 KB, the instruction cache 4-way and the
 data cache 2-way (`ICACHE_WAYS`, `DCACHE_WAYS`); the chip's in SKY130
-(`soc/chip.sv`) are 1 KB each, their arrays in flip-flops. They keep the
-memories' timing: every way's data, tag and valid arrays are read with the
-address the core gives a cycle ahead, synchronously, and the tags are
-compared the next cycle, the hits selecting their way's word (one-hot) - so
-the arrays can be SRAM.
+(`soc/chip.sv`) are 1 KB each. They keep the memories' timing: every way's
+data, tag and valid arrays are read with the address the core gives a cycle
+ahead, synchronously, and the tags are compared the next cycle, the hits
+selecting their way's word (one-hot) - so the arrays can be RAM. Each way's
+data and tags are a `cache_ram.sv`: a model with that timing, or with
+`CACHE_RAM_MACROS` defined, a RAM macro of its shape - in the chip with
+`RAMS=1` (docs/asic.md, RAM caches); the valid and dirty bits stay
+flip-flops.
 
 A miss fills the least recently used way (`cache_lru.sv`), or an invalid
 one if the set has one. Each set ranks its ways, 0 the most recent; a hit,

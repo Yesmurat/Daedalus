@@ -14,7 +14,7 @@ and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 | **Memory** | split L1: 4 KB instruction (4-way) and data (2-way) caches, LRU, write-back or write-through with a write buffer; one address space; the core ends at AXI4 (memory) and AXI4-Lite (peripherals); or single-cycle RAM |
 | **Performance** | 2.774 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.15), 2.792 with single-cycle memory; 1.49 DMIPS/MHz (Dhrystone 2.1); Embench-IoT 1.0: 0.99 per MHz (0.80 with the caches); RV64: 2.422, 1.53 and 1.06 |
 | **Software** | FreeRTOS V11.3.3 (its generic RISC-V port, unmodified): a self-checking demo of tasks, queues, semaphores, mutexes, software timers, the tick and an interrupt-driven UART |
-| **ASIC** | SKY130: the RV64 chip (core, 1 KB flip-flop caches, peripherals) at 95 MHz on a 2.02 mm die, DRC/LVS clean; the RV32 chip at 117.6 MHz; the pipeline alone at 135 MHz (RV32), 111 MHz (RV64) |
+| **ASIC** | SKY130: the RV64 chip (core, 1 KB caches, peripherals) at 95 MHz, DRC/LVS clean - its caches in RAM macros (`generate_ram`), 1.40 mm² and 82 mW, or in flip-flops, 1.61 mm² and 269 mW; the RV32 chip at 117.6 MHz; the pipeline alone at 135 MHz (RV32), 111 MHz (RV64) |
 | **Verification** | 63 riscv-tests and 9 of ours (interrupts, an access fault, `fence.i`, reserved encodings, returns), 39 riscv-arch-tests, Spike trace comparison, 184 riscv-formal checks (92 with single-cycle memories, 92 with stalling memory), randomized cache tests, AXI protocol checkers and proofs of both bus masters, gate-level simulation of every netlist; RV64 through the same (90 tests, 56 arch tests, 218 formal checks) |
 
 ## Architecture

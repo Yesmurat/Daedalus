@@ -246,19 +246,19 @@ XLEN=64 drc lvs`, `... XLEN=64 test`), 1 KB caches each, at 10.5 ns:
 =  SKY130 (sky130hd), OpenROAD-flow-scripts                        =
 =                                                                  =
 =  Clock target:   10.5 ns (95.2 MHz)                              =
-=  Timing:         setup slack +0.44 ns, hold slack +0.22 ns       =
-=  Fmax:           99.4 MHz                                        =
-=  Cells:          167443 standard cells, 31156 flip-flops         =
-=  Cell area:      1,645,010 um^2 in 4,077,490 um^2 of core (40%)  =
-=  Power:          284.4 mW (default activity)                     =
+=  Timing:         setup slack +0.44 ns, hold slack +0.29 ns       =
+=  Fmax:           99.5 MHz                                        =
+=  Cells:          142627 standard cells, 30449 flip-flops         =
+=  Cell area:      1,604,760 um^2 in 3,967,590 um^2 of core (40%)  =
+=  Power:          268.6 mW (default activity)                     =
 =  DRC:            clean                                           =
 =  LVS:            netlists match                                  =
 ====================================================================
 ```
 
-The die is 2.02 x 2.02 mm. Its checks:
+The die is 2.00 x 2.00 mm. Its checks:
 
-- **DRC**: clean (KLayout, 47 minutes and 20 GB of memory). No routing or
+- **DRC**: clean (KLayout, 36 minutes and 19 GB of memory). No routing or
   antenna violations.
 - **LVS** (`asic/lvs.py`): the layout matches the netlist.
 - **Gate-level simulation**: the routed netlist passes all 90 RV64 tests
@@ -270,17 +270,118 @@ with +0.56 ns: early restart costs 0.12 ns and 0.3% of cell area, inside the
 flow's run-to-run noise, for 9.6% fewer cycles at these cache sizes. The
 worst path in both is fetch's loop, through the instruction cache's tag
 compare - 56 bits wide at RV64, where fewer stored address bits would do.
-The 1 KB caches in flip-flops are three quarters of the area (31,100
-flip-flops against the pipeline's 4,900) and of the power: SRAM caches
-are next (`plan.md`, Phase 8). The RV32 chip above was built before Phase 7.
+The 1 KB caches in flip-flops are three quarters of the area (30,400
+flip-flops against the pipeline's 4,900) and of the power; with RAM macros
+instead, below, the chip keeps its clock at 13% less area and 69% less
+power. The RV32 chip above was built before Phase 7, and before the AXI4
+master's outputs were registered (Phase 8); it is being retired.
 
 ![The routed RV64 chip](../asic/chip64_layout.webp)
+
+## RAM caches
+
+The same RV64 chip with each cache array in a RAM macro of its own
+(`RAMS=1`, Phase 8): `rtl/cache/cache_ram.sv` is one way's data or tags -
+a behavioral model in simulation, a macro in the chip. The macros come from
+OpenROAD's `generate_ram` (in the ORFS image): a flip-flop per bit, words
+clock-gated, read through and-or trees, placed in a regular array - so the
+standard cells' DRC and LVS work on them, unlike SRAM bit cells.
+
+```
+make -C asic/ram XLEN=64 KB=1         # the four macros
+make -C asic/ram check                # DRC and LVS on each
+make -C sim/ram                       # each netlist against cache_ram's model
+make -C asic DESIGN=chip XLEN=64 RAMS=1             # the chip (~55 min)
+make -C asic DESIGN=chip XLEN=64 RAMS=1 drc lvs test
+```
+
+| Macro | Array (one way) | Size | Read, clock to Q |
+|---|---|---|---|
+| `ram_32x64m64` | instruction data | 758 x 90 µm | 2.46 ns |
+| `ram_16x56m56` | instruction tags | 640 x 46 µm | 1.97 ns |
+| `ram_64x64m8` | data, byte writes | 809 x 177 µm | 2.95 ns |
+| `ram_32x55m55` | data tags | 659 x 90 µm | 2.37 ns |
+
+Reads are at a 0.054 pF load, from each macro's extracted parasitics
+(`asic/ram/timing.tcl`). `asic/ram/gen.tcl` adds what the generator
+doesn't do:
+
+- an and-or read with stronger cells (its tristate read lines took 5.9 ns);
+- a clock buffer per 64 clock gates (one pin drove 2.9 pF);
+- a buffer on every read bit, so the read doesn't depend on the chip's
+  wiring;
+- side pins with their own wiring to the edge, reachable from outside;
+- well connections and net labels, for LVS (`label_nets.py`);
+- a fix for pin vias the router leaves 5 nm off their pin (`fix_vias.py`).
+
+Every macro is DRC-clean, matches its netlist (LVS), and reads back what
+cache_ram's model does over 200,000 random cycles (`sim/ram`).
+
+```
+==================================================================
+=  SKY130 (sky130hd), OpenROAD-flow-scripts                      =
+=                                                                =
+=  Clock target:   10.5 ns (95.2 MHz)                            =
+=  Timing:         setup slack +0.18 ns, hold slack +0.18 ns     =
+=  Fmax:           96.9 MHz                                      =
+=  Cells:          82641 standard cells, 6950 flip-flops         =
+=  Cell area:      601,965 um^2 in 3,527,560 um^2 of core (40%)  =
+=  Power:          69.1 mW (default activity)                    =
+=  DRC:            clean                                         =
+=  LVS:            netlists match                                =
+==================================================================
+```
+
+Cell area is the standard cells outside the macros; with the 12 macros,
+1.397 mm². The power leaves the macros out, as their timing models carry
+none; timed alone with the same default activity they add 13.3 mW.
+
+| RV64, 1 KB caches | Flip-flops | RAM macros |
+|---|---|---|
+| Flip-flops | 30,449 | 6,950 (23,488 bits in the macros) |
+| Area, cells and macros | 1.605 mm² | 1.397 mm² |
+| Power (default activity) | 268.6 mW | 82 mW |
+| Clock | 10.5 ns, +0.44 | 10.5 ns, +0.18 |
+
+The die is 1.90 x 1.90 mm, set by hand and not yet shrunk. The macros sit
+in pairs along the core's left edge, pins facing a routing channel
+(`asic/rams_place.tcl`), with their own power stripes
+(`asic/pdn_rams.tcl`). Its checks:
+
+- **DRC**: clean (KLayout, 33 minutes and 12 GB of memory). No routing or
+  antenna violations.
+- **LVS**: the layout matches the netlist, each macro's cells included
+  (`asic/lvs.py` joins a macro's substrate to its ground).
+- **Gate-level simulation**: the routed netlist, the macros' gate netlists
+  inside it, passes all 90 RV64 tests and the FreeRTOS demo, and 91 of 91
+  runs take the RTL's cycle counts.
+
+Two things it took to meet the clock:
+
+- **The AXI4 master's outputs registered.** A miss's address went from
+  the data cache's tag RAM through the hit logic to the chip's pins in one
+  cycle (-1.34 ns at 11 ns). Now every AXI4 output comes from a flip-flop,
+  for a cycle per bus request: 0.05% of CoreMark, 1% of Embench.
+- **A 1.2 ns setup margin** (`SETUP_SLACK_MARGIN`; the flow's default is
+  0.5). The worst path, a data-cache tag RAM through the hit logic into the
+  load result, met by 0.38 ns after global routing and missed by 0.84 after
+  detail routing: a few of its long wires detour around the macros and
+  pick up 25-50% more capacitance than the estimate the timing repair
+  works from, though over all wires the estimate is within 5%. The flow
+  doesn't repair timing after detail routing, so the margin is the gap
+  measured; area and power didn't change.
+
+![The routed RV64 chip with RAM caches](../asic/chip64_ram_layout.webp)
+
+Not done yet: 4 KB caches in macros (their shapes are in
+`asic/ram/shapes.mk`), and a die fitted to the design.
 
 ## Not covered yet
 
 Timing at the typical corner only (25 °C, 1.8 V); power at ORFS's default
 switching activity; ORFS's KLayout decks rather than the full SKY130
-sign-off (Magic and Netgen on the complete PDK); memories as SRAM macros.
+sign-off (Magic and Netgen on the complete PDK); true SRAM bit cells (the
+caches' macros are standard cells).
 For a chip that's actually made: pads, a main memory over few pins (QSPI
 PSRAM or HyperRAM behind a controller on the chip), and a programmable UART
 divider - its bit time is fixed at synthesis. Not in CI: the image is 7 GB,
