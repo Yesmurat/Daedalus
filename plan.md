@@ -151,7 +151,7 @@ Decided (after Phase 0): the caches' arrays in flip-flops, standard cells
 only, 1 KB each by default (CoreMark 2.564 at 10-cycle memory, against 2.728
 with 4 KB); peripherals on chip; if 135 MHz doesn't hold, cheap fixes first
 (e.g. a 2-way I-cache), then step the clock down. SRAM macros come back
-in Phase 8 (step 32).
+in Phase 8 (step 30), first thing after Phase 7.
 
 13. Area and timing of the cache arrays in flip-flops at 1 and 2 KB each
     (2 KB: CoreMark 2.657); pick the size. Cycle counts must not change.
@@ -252,16 +252,15 @@ it adds at most about 10% to the pipeline's area; all of step 29 is in; the
 phase ends with an RV64 chip built with these, signed off (DRC, LVS) and
 tested at gate level.
 
-## Phase 8: deeper pipeline (3-6 days, an experiment)
+## Phase 8: SRAM caches, then a deeper pipeline (1-2 weeks)
 
-30. ASAP7: the same RTL through ORFS's predictive 7 nm kit, as a second
-    measuring stick for clock speed on a modern node (not manufacturable;
-    SKY130 stays the real target). Reported from here on.
-31. Split the stages that limit the clock (forwarding, ALU, data access)
-    into a 7-8 stage pipeline. Keep it only if performance (clock times
-    CoreMark/MHz, and the other benchmarks) improves in SKY130; else
-    document why and revert.
-32. SRAM caches, revisited (the bundled macros failed in Phase 0, see
+SRAM first (decided after Phase 7): in the RV64 chip the 1 KB caches in
+flip-flops are three quarters of its area and power (31,100 flip-flops
+against the pipeline's 4,900; 1.64 mm² of cells against 0.44; 273 mW
+against 72) and part of what sets its clock. The deeper pipeline's timing
+study needs the real cache access time, so it comes after.
+
+30. SRAM caches (the bundled macros failed in Phase 0, see
     `asic/sram_probe/`), with one of:
     - efabless's OpenRAM SKY130 macros: used in real tape-outs on shuttle
       runs, with abstracts that were actually signed off; real SRAM bit
@@ -269,11 +268,20 @@ tested at gate level.
     - the DFFRAM generator: RAMs from standard cells, densely placed - no
       custom bit cells, so the standard DRC/LVS works; denser than
       synthesized flip-flops, less than real SRAM.
-    Cache access in its own pipeline stage(s), sized by the RAM's real
-    access time. Back to 4 KB caches or more if it closes.
+    Both caches' data and tag arrays in it; cache access in its own
+    pipeline stage(s) if the RAM's access time needs it. Back to 4 KB
+    caches or more. The chip rebuilt and signed off (DRC, LVS, gate-level).
+31. ASAP7: the same RTL through ORFS's predictive 7 nm kit, as a second
+    measuring stick for clock speed on a modern node (not manufacturable;
+    SKY130 stays the real target). Reported from here on.
+32. Split the stages that limit the clock (forwarding, ALU, data access)
+    into a 7-8 stage pipeline. Keep it only if performance (clock times
+    CoreMark/MHz, and the other benchmarks) improves in SKY130; else
+    document why and revert.
 
-Decisions at the start: the target stage count, from a timing study; for
-step 32, efabless's OpenRAM macros or DFFRAM (both third-party downloads).
+Decisions at the start: for step 30, efabless's OpenRAM macros or DFFRAM
+(both third-party downloads); for step 32, the target stage count, from a
+timing study.
 
 ## Phase 9: dual-issue in-order (a week or more)
 
