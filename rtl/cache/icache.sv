@@ -67,8 +67,8 @@ module icache #(
     end
 
     // The arrays, one of each per way
-    logic [XLEN-1:0] data_ram [WAYS][SETS*LINE_WORDS];
-    logic [TAGW-1:0] tag_ram  [WAYS][SETS];
+    // The data and tag arrays: RAMs, every way side by side (cache_ram.sv);
+    // the valid bits flops, as fence.i clears them all at once
     logic [SETS-1:0] valid    [WAYS];
 
     // Lookup: every way read at the address given, compared the next cycle
@@ -78,13 +78,41 @@ module icache #(
     logic [WAYS-1:0] valid_q, hits;
     logic [WW-1:0]   hit_way;
 
+    logic [WAYS-1:0] data_we, tag_we;
+    logic [XLEN-1:0] data_wd;
+    logic [TAGW-1:0] tag_wd;
+
+    // a RAM per way, each array's ways stacked in the chip
+    for (genvar w = 0; w < WAYS; w++) begin : g_way
+
+        cache_ram #(.WORDS(SETS*LINE_WORDS), .BITS(XLEN), .MASK(XLEN)) data_ram (
+
+            .clk    ( clk                         ),
+            .we     ( data_we[w]                  ),
+            .addr_w ( {fill_line[IDX-1:0], beat}  ),
+            .wdata  ( data_wd                     ),
+            .addr_r ( addr[OFF+IDX-1:BOFF]        ),
+            .rdata  ( data_q[w]                   )
+
+        );
+
+        cache_ram #(.WORDS(SETS), .BITS(TAGW), .MASK(TAGW)) tag_ram (
+
+            .clk    ( clk                         ),
+            .we     ( tag_we[w]                   ),
+            .addr_w ( fill_line[IDX-1:0]          ),
+            .wdata  ( tag_wd                      ),
+            .addr_r ( addr[OFF+IDX-1:OFF]         ),
+            .rdata  ( tag_q[w]                    )
+
+        );
+
+    end
+
     always_ff @(posedge clk) begin
         a_q <= addr;
-        for (int w = 0; w < WAYS; w++) begin
-            data_q[w]  <= data_ram[w][addr[OFF+IDX-1:BOFF]];
-            tag_q[w]   <= tag_ram[w][addr[OFF+IDX-1:OFF]];
+        for (int w = 0; w < WAYS; w++)
             valid_q[w] <= valid[w][addr[OFF+IDX-1:OFF]];
-        end
     end
 
     always_comb begin
@@ -184,6 +212,16 @@ module icache #(
     assign after    = (miss ? a_q[XLEN-1:OFF] : fill_line) + 1'b1;
     assign after_ok = after[11-OFF:0] != '0;
 
+    // The fill's word into its way, and at the end its tag
+    always_comb
+        for (int w = 0; w < WAYS; w++) begin
+            data_we[w] = take && fill_way == WW'(w);
+            tag_we[w]  = fill_done && fill_way == WW'(w);
+        end
+
+    assign data_wd = take_data;
+    assign tag_wd  = fill_line[XLEN-1-OFF:IDX];
+
     // Replacement: a hit, or the line just filled, becomes the most recent
     cache_lru #(.SETS(SETS), .WAYS(WAYS)) lru (
 
@@ -229,12 +267,10 @@ module icache #(
                 end
 
                 FILL: if (take) begin
-                    data_ram[fill_way][{fill_line[IDX-1:0], beat}] <= take_data;
                     got[beat] <= 1'b1;
                     beat      <= beat + 1'b1;
                     count     <= count + 1'b1;
                     if (fill_done) begin
-                        tag_ram[fill_way][fill_line[IDX-1:0]] <= fill_line[XLEN-1-OFF:IDX];
                         valid[fill_way][fill_line[IDX-1:0]]   <= 1'b1;
                         state <= SETTLE;
                     end

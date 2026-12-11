@@ -74,8 +74,9 @@ module dcache #(
     store_lanes #(.XLEN(XLEN)) lanes_in (.wdata(wdata), .be(be), .lanes(wrep));
 
     // The arrays, one of each per way
-    logic [XLEN-1:0] data_ram [WAYS][SETS*LINE_WORDS];
-    logic [TAGW-1:0] tag_ram  [WAYS][SETS];
+    // The data and tag arrays: RAMs, every way side by side (cache_ram.sv),
+    // instanced below; valid and dirty flops, as fence.i's walk reads them
+    // at once and reset clears them
     logic [SETS-1:0] valid    [WAYS];
     logic [SETS-1:0] dirty    [WAYS];
 
@@ -143,21 +144,52 @@ module dcache #(
             m_addr  <= addr;
             m_wdata <= wrep;
             m_be    <= be;
-            for (int w = 0; w < WAYS; w++) begin
-                tag_q[w]   <= tag_ram[w][addr[OFF+IDX-1:OFF]];
+            for (int w = 0; w < WAYS; w++)
                 valid_q[w] <= valid[w][addr[OFF+IDX-1:OFF]];
-            end
         end
 
         // fence.i's walk: from set 0, a set's tags read before it's scanned
         else if (state == LOOKUP && m_flush)
             m_addr[OFF+IDX-1:OFF] <= '0;
-        else if (state == FREAD)
-            for (int w = 0; w < WAYS; w++) tag_q[w] <= tag_ram[w][m_idx];
         else if (state == FSCAN && !f_found)
             m_addr[OFF+IDX-1:OFF] <= m_idx + 1'b1;
-        if (rd_en)
-            for (int w = 0; w < WAYS; w++) data_q[w] <= data_ram[w][rd_word];
+    end
+
+    // The arrays' reads. The RAM registers the address at each edge, so it's
+    // held here as the arrays were: the tags of EX's set as the pipeline moves
+    // on, else of MEM's (fence.i's walk steps m_idx); the data at rd_word,
+    // else MEM's word
+    logic [XLEN-1:0]        data_wd;
+    logic [TAGW-1:0]        tag_wd;
+    logic [WAYS*XLEN/8-1:0] data_we;
+    logic [WAYS-1:0]        tag_we;
+    logic [IDX+WOFF-1:0]    data_aw;
+
+    // a RAM per way, each array's ways stacked in the chip
+    for (genvar w = 0; w < WAYS; w++) begin : g_way
+
+        cache_ram #(.WORDS(SETS*LINE_WORDS), .BITS(XLEN), .MASK(8)) data_ram (
+
+            .clk    ( clk                                        ),
+            .we     ( data_we[w*(XLEN/8) +: XLEN/8]              ),
+            .addr_w ( data_aw                                    ),
+            .wdata  ( data_wd                                    ),
+            .addr_r ( rd_en ? rd_word : m_addr[OFF+IDX-1:BOFF]   ),
+            .rdata  ( data_q[w]                                  )
+
+        );
+
+        cache_ram #(.WORDS(SETS), .BITS(TAGW), .MASK(TAGW)) tag_ram (
+
+            .clk    ( clk                                        ),
+            .we     ( tag_we[w]                                  ),
+            .addr_w ( m_idx                                      ),
+            .wdata  ( tag_wd                                     ),
+            .addr_r ( adv ? addr[OFF+IDX-1:OFF] : m_idx          ),
+            .rdata  ( tag_q[w]                                   )
+
+        );
+
     end
 
     always_comb begin
@@ -310,6 +342,24 @@ module dcache #(
     logic [WW-1:0] st_way;
     assign st_way = state == LOOKUP ? hit_way : way_q;
 
+    // The arrays' writes: a store's bytes into its way, a fill's words, and
+    // at the fill's end its tag
+    logic filling;
+    assign filling = state == FILL && resp_valid;
+
+    always_comb begin
+        for (int w = 0; w < WAYS; w++) begin
+            for (int i = 0; i < XLEN / 8; i++)
+                data_we[w*(XLEN/8) + i] = (store_now && st_way == WW'(w) && m_be[i]) ||
+                                          (filling && way_q == WW'(w));
+            tag_we[w] = fill_done && way_q == WW'(w);
+        end
+    end
+
+    assign data_aw = filling ? {m_idx, beat} : m_addr[OFF+IDX-1:BOFF];
+    assign data_wd = filling ? resp_data : m_wdata;
+    assign tag_wd  = m_addr[XLEN-1:OFF+IDX];
+
     always_ff @(posedge clk) begin
 
         if (rst) begin
@@ -327,8 +377,6 @@ module dcache #(
 
             // stores
             if (store_now) begin
-                for (int i = 0; i < XLEN / 8; i++)
-                    if (m_be[i]) data_ram[st_way][m_addr[OFF+IDX-1:BOFF]][8*i +: 8] <= m_wdata[8*i +: 8];
                 if (WRITE_BACK) dirty[st_way][m_idx] <= 1'b1;
             end
             if (push) begin
@@ -380,11 +428,9 @@ module dcache #(
                 end
 
                 FILL: if (resp_valid) begin
-                    data_ram[way_q][{m_idx, beat}] <= resp_data;
                     if (beat == m_addr[OFF-1:BOFF]) ldata <= resp_data;
                     beat <= beat + 1'b1;
                     if (fill_done) begin
-                        tag_ram[way_q][m_idx] <= m_addr[XLEN-1:OFF+IDX];
                         valid[way_q][m_idx]   <= 1'b1;
                         state          <= DONE;
                     end
