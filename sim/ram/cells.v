@@ -25,6 +25,11 @@ endmodule
 module sky130_fd_sc_hd__buf_8 (input A, output X);
     assign X = A;
 endmodule
+module sky130_fd_sc_hd__clkbuf_4 (input A, output X);
+    assign X = A;
+endmodule
+module sky130_fd_sc_hd__diode_2 (input DIODE);
+endmodule
 module sky130_fd_sc_hd__nand2_1 (input A, input B, output Y);
     assign Y = ~(A & B);
 endmodule

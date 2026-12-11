@@ -30,9 +30,72 @@ if {$::env(FOLDS) > 1} { lappend args -bit_folds $::env(FOLDS) }
 if {[info exists ::env(EXTRA)]} { lappend args {*}$::env(EXTRA) }
 generate_ram {*}$args
 
+set block [ord::get_db_block]
+
+# A clock buffer for each 64 clock gates: the generator puts the clock pin
+# on every one (512, 2.9 pF, in the data cache's 64x64m8), which the chip's
+# clock tree can't split. The address flops stay on the pin, as the read
+# starts there. Gates grouped by x, the buffer amid its group, in the fillers' place (the
+# generator's cells stay put: not all are on its rows); then all of it
+# routed again in met1-met3, as the chip's power stripes are on met4 over
+# the macro, with diodes where the antenna rules want them.
+set fills [list sky130_fd_sc_hd__fill_1 sky130_fd_sc_hd__fill_2 sky130_fd_sc_hd__fill_4 sky130_fd_sc_hd__fill_8]
+foreach inst [$block getInsts] {
+  if {[[$inst getMaster] getName] in $fills} {
+    odb::dbInst_destroy $inst
+  } else {
+    $inst setPlacementStatus FIRM
+  }
+}
+set clk   [$block findNet clk]
+set loads {}
+foreach it [$clk getITerms] {
+  if {[[[$it getInst] getMaster] getName] ne "sky130_fd_sc_hd__dlclkp_4"} continue
+  set box [[$it getInst] getBBox]
+  lappend loads [list [expr {([$box xMin] + [$box xMax]) / 2}] [expr {([$box yMin] + [$box yMax]) / 2}] $it]
+}
+set loads [lsort -integer -index 0 $loads]
+set nl    [llength $loads]
+set ng    [expr {max(1, ($nl + 63) / 64)}]
+set cbuf  [[ord::get_db] findMaster sky130_fd_sc_hd__clkbuf_4]
+for {set g 0} {$g < $ng} {incr g} {
+  set part [lrange $loads [expr {$g * $nl / $ng}] [expr {($g + 1) * $nl / $ng - 1}]]
+  set net  [odb::dbNet_create $block clk_g$g]
+  $net setSigType CLOCK
+  set sx 0
+  set sy 0
+  foreach l $part {
+    lassign $l x y it
+    set sx [expr {$sx + $x}]
+    set sy [expr {$sy + $y}]
+    $it disconnect
+    $it connect $net
+  }
+  set inst [odb::dbInst_create $block $cbuf clk_buf_$g]
+  [$inst findITerm A] connect $clk
+  [$inst findITerm X] connect $net
+  $inst setLocation [expr {$sx / [llength $part]}] [expr {$sy / [llength $part]}]
+  $inst setPlacementStatus PLACED
+}
+puts "clock: $nl loads on $ng buffers"
+detailed_placement
+# reported, not fatal: in 16x56 the generator's own clock gates fail its
+# blocked-layers check (they're DRC clean, and DRC and LVS judge the layout)
+if {[catch check_placement msg]} { puts "check_placement: $msg" }
+foreach net [$block getNets] {
+  if {[$net isSpecial]} continue
+  set wire [$net getWire]
+  if {$wire ne "NULL"} { odb::dbWire_destroy $wire }
+}
+set_routing_layers -signal met1-met3 -clock met1-met3
+global_route -congestion_iterations 50
+detailed_route -droute_end_iter 64 -verbose 0
+for {set i 0} {$i < 5 && [repair_antennas]} {incr i} {
+  detailed_route -droute_end_iter 64 -verbose 0
+}
+filler_placement $fills
 check_antennas
 
-set block [ord::get_db_block]
 set dbu   [[ord::get_db_tech] getDbUnitsPerMicron]
 set die   [$block getDieArea]
 puts [format "MACRO %s: %.1f x %.1f um" $n [expr {double([$die dx])/$dbu}] [expr {double([$die dy])/$dbu}]]
