@@ -2,6 +2,8 @@
 // proven with SymbiYosys (axi4_master.sby). Every input is free each cycle,
 // except that the slave keeps the AXI4 rules (assumed); the master must:
 //
+//   - raise no VALID in the cycle a request is taken: every output comes
+//     from the registered request;
 //   - hold each VALID, and what it carries, until READY;
 //   - send what the caches' bus gave it: a request's address, kind and
 //     length, a word write's data and byte enables, and a line write's
@@ -129,14 +131,8 @@ module axi4_master_formal #(parameter int LINE_WORDS = 4) (input logic clk);
                 given   <= '0;
                 sent    <= '0;
                 r_beats <= '0;
-                aw_sent <= awvalid && awready;
-                ar_sent <= arvalid && arready;
-                if (req_write && !req_line && wvalid && wready) sent <= 4'd1;
-                // a word write handed over whole at once: its response is owed
-                if (req_write && !req_line && awvalid && awready && wvalid && wready) begin
-                    busy_w <= 1'b0;
-                    b_owed <= 1'b1;
-                end
+                aw_sent <= 1'b0;
+                ar_sent <= 1'b0;
             end
 
             // a line write's words, on the bus the cycles after it's taken
@@ -145,9 +141,9 @@ module axi4_master_formal #(parameter int LINE_WORDS = 4) (input logic clk);
                 given <= given + 1'b1;
             end
 
-            if (!take && awvalid && awready) aw_sent <= 1'b1;
-            if (!take && arvalid && arready) ar_sent <= 1'b1;
-            if (!take && wvalid && wready)   sent    <= sent + 1'b1;
+            if (awvalid && awready) aw_sent <= 1'b1;
+            if (arvalid && arready) ar_sent <= 1'b1;
+            if (wvalid && wready)   sent    <= sent + 1'b1;
 
             if (busy_w && (aw_sent || (awvalid && awready))
                 && ((sent == 4'(t_line ? LINE_WORDS : 1)) || (wvalid && wready && wlast))) begin
@@ -215,25 +211,24 @@ module axi4_master_formal #(parameter int LINE_WORDS = 4) (input logic clk);
         assert (awsize == 3'b010 && arsize == 3'b010);
         assert (awburst == 2'b01 && arburst == 2'b10);
 
+        // Nothing up in the cycle a request is taken
+        if (take) assert (!arvalid && !awvalid && !wvalid);
+
         // One transaction at a time; reads wait for the last write's response
-        if (arvalid) assert ((take && !req_write) || (busy_r && !b_owed && !busy_w));
-        if (awvalid) assert ((take && req_write) || (busy_w && !b_owed && !busy_r));
-        if (wvalid)  assert ((take && req_write && !req_line) || busy_w);
+        if (arvalid) assert (busy_r && !b_owed && !busy_w);
+        if (awvalid) assert (busy_w && !b_owed && !busy_r);
+        if (wvalid)  assert (busy_w);
         if (!take && (busy_r || busy_w || b_owed)) assert (!req_ready);
 
         // What was handed over: a read's address and length...
-        if (arvalid && take)  assert (araddr == req_addr && arlen == 8'(LINE_WORDS - 1) && arprot[2] == req_inst);
-        if (arvalid && !take) assert (araddr == t_addr && arlen == 8'(LINE_WORDS - 1) && arprot[2] == t_inst);
+        if (arvalid) assert (araddr == t_addr && arlen == 8'(LINE_WORDS - 1) && arprot[2] == t_inst);
 
         // ...a write's address, length, and data
-        if (awvalid && take)  assert (awaddr == req_addr && awlen == (req_line ? 8'(LINE_WORDS - 1) : 8'd0));
-        if (awvalid && !take) assert (awaddr == t_addr && awlen == (t_line ? 8'(LINE_WORDS - 1) : 8'd0));
-        if (wvalid && take)   assert (wdata == req_wdata && wstrb == req_be && wlast);
-        if (wvalid && !take && !t_line) assert (wdata == t_wdata && wstrb == t_be && wlast && sent == 4'd0);
-        if (wvalid && !take && t_line) begin
+        if (awvalid) assert (awaddr == t_addr && awlen == (t_line ? 8'(LINE_WORDS - 1) : 8'd0));
+        if (wvalid && !t_line) assert (wdata == t_wdata && wstrb == t_be && wlast && sent == 4'd0);
+        if (wvalid && t_line) begin
             assert (sent < 4'(LINE_WORDS) && wstrb == 4'hf && wlast == (sent == 4'(LINE_WORDS - 1)));
-            assert (sent < given ? wdata == line_words[sent[$clog2(LINE_WORDS)-1:0]]
-                                 : sent == given && wdata == req_wdata);
+            assert (sent < given && wdata == line_words[sent[$clog2(LINE_WORDS)-1:0]]);
         end
 
         // A read's beats go straight back

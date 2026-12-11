@@ -111,12 +111,13 @@ code, and is dropped with the rest; one begun after reads the new.
 
 `../bus/axi4_master.sv` turns the bus into AXI4: line fills and
 write-backs as incrementing bursts, word writes as single beats, one
-transaction at a time. It takes a request whenever idle, and the request's
-channel goes up in that same cycle, so a memory that's ready adds nothing
-to a miss; registered, the request holds it until the handshake (the bus
-may change its request before it's taken, AXI4 may not). A line write's
-words, which follow the request a cycle apart whatever the memory does,
-are buffered for W. A write ends with its B response, so whatever the bus
+transaction at a time. It takes a request whenever idle and registers it;
+the request's channel goes up the next cycle and holds until the
+handshake (the bus may change its request before it's taken, AXI4 may
+not). Every AXI4 output comes from a flip-flop, so the caches' RAMs and
+hit logic don't reach the chip's pins in one cycle; that costs a cycle per
+request. A line write's words, which follow the request a cycle apart
+whatever the memory does, are buffered, and W sends them from the buffer. A write ends with its B response, so whatever the bus
 takes next sees it. See [docs/integration.md](../../docs/integration.md).
 
 ## Main memory

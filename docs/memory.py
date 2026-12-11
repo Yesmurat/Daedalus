@@ -103,7 +103,7 @@ box(*IOP, "I/O port", "bus/io_port.sv: AXI4-Lite\nmaster, from MEM; stalls\nunti
 ARB = (640, 90, 110, 280)
 box(*ARB, "Arbiter", "mem_arbiter.sv:\none at a time:\nD misses, line\nwrites, then\nI fills, then\nD word writes")
 AXB = (800, 90, 115, 280)
-box(*AXB, "AXI4 master", "bus/axi4_master.sv:\nbursts; VALID up\nthe cycle a request\nis taken; buffers a\nline write's words;\nwaits for B")
+box(*AXB, "AXI4 master", "bus/axi4_master.sv:\nbursts; outputs\nfrom flip-flops,\nVALID the cycle\nafter; buffers a\nline write's words;\nwaits for B")
 MM = (1060, 90, 200, 200)
 box(*MM, "Main memory", "axi_mem.sv: AXI4 slave;\nfirst word MEM_LATENCY\ncycles after the address\n"
     "(+MEMLAT), then one a\ncycle; one array, one\naddress map", dashed=True)

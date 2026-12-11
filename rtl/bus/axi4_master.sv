@@ -2,11 +2,13 @@
 The caches' memory bus (cache/README.md) as an AXI4 master: line fills and
 line write-backs as bursts (reads wrapping, writes INCR), word writes (write-through) as single
 beats; 32-bit data, ID 0, one transaction at a time. The bus takes a
-request whenever this is idle; its channel's VALID rises in that same
-cycle, and the request, registered, holds it until the handshake. A line
-write's words, which follow on req_wdata a cycle apart, are buffered for
-the W channel. A write ends with its B response, so the next request sees
-it. ARPROT[2] marks instruction fills. Error responses aren't acted on
+request whenever this is idle and registers it; its channel's VALID rises
+the next cycle and holds until the handshake. Every AXI4 output comes from
+a flip-flop, so the caches' RAMs and hit logic never reach the pins in the
+cycle a request is taken (a cycle per request). A line write's words,
+which follow on req_wdata a cycle apart, are buffered, and W sends them
+from the buffer. A write ends with its B response, so the next request
+sees it. ARPROT[2] marks instruction fills. Error responses aren't acted on
 yet (the simulation's checkers flag them; see plan.md, Phase 13).
 */
 module axi4_master #(
@@ -91,13 +93,9 @@ module axi4_master #(
     logic            take, ar_done, aw_done, w_done;
     logic [CW-1:0]   cap, sent;           // a line write's words: buffered, sent
     logic [XLEN-1:0] line_buf [LINE_WORDS];
-    logic            w_avail;
 
     assign take      = state == IDLE && req_valid && !rst;
     assign req_ready = state == IDLE && !rst;
-
-    // A line write's next word is buffered, or arriving now
-    assign w_avail = sent < cap || (sent == cap && cap < CW'(LINE_WORDS));
 
     // Fixed fields: one-word beats, incrementing bursts, normal accesses
     assign awid    = 1'b0;
@@ -111,41 +109,21 @@ module axi4_master #(
     assign awcache = 4'b0011;
     assign arcache = 4'b0011;
 
-    always_comb begin
+    // The rest from the registered request, up from the cycle after it's taken
+    assign arvalid = state == READ && !ar_done;
+    assign awvalid = state == WRITE && !aw_done;
+    assign araddr  = q_addr;
+    assign awaddr  = q_addr;
+    assign arlen   = 8'(LINE_WORDS - 1);
+    assign awlen   = q_line ? 8'(LINE_WORDS - 1) : 8'd0;
+    assign arprot  = {q_inst, 2'b01}; // instruction?, secure, privileged
+    assign awprot  = 3'b001;
 
-        // a request's channels go up the cycle it's taken, from the bus...
-        if (state == IDLE) begin
-            arvalid = take && !req_write;
-            awvalid = take && req_write;
-            araddr  = req_addr;
-            awaddr  = req_addr;
-            arlen   = 8'(LINE_WORDS - 1);
-            awlen   = req_line ? 8'(LINE_WORDS - 1) : 8'd0;
-            arprot  = {req_inst, 2'b01}; // instruction?, secure, privileged
-            awprot  = 3'b001;
-            wvalid  = take && req_write && !req_line;
-            wdata   = req_wdata;
-            wstrb   = req_be;
-            wlast   = 1'b1;
-        end
-
-        // ...and stay up from the registered request until taken
-        else begin
-            arvalid = state == READ && !ar_done;
-            awvalid = state == WRITE && !aw_done;
-            araddr  = q_addr;
-            awaddr  = q_addr;
-            arlen   = 8'(LINE_WORDS - 1);
-            awlen   = q_line ? 8'(LINE_WORDS - 1) : 8'd0;
-            arprot  = {q_inst, 2'b01};
-            awprot  = 3'b001;
-            wvalid  = state == WRITE && (q_line ? sent < CW'(LINE_WORDS) && w_avail : !w_done);
-            wdata   = !q_line ? q_wdata : sent < cap ? line_buf[sent[$clog2(LINE_WORDS)-1:0]] : req_wdata;
-            wstrb   = q_line ? '1 : q_be;
-            wlast   = !q_line || sent == CW'(LINE_WORDS - 1);
-        end
-
-    end
+    // A line write's words once buffered
+    assign wvalid = state == WRITE && (q_line ? sent < cap : !w_done);
+    assign wdata  = q_line ? line_buf[sent[$clog2(LINE_WORDS)-1:0]] : q_wdata;
+    assign wstrb  = q_line ? '1 : q_be;
+    assign wlast  = !q_line || sent == CW'(LINE_WORDS - 1);
 
     assign rready     = state == READ;
     assign bready     = state == RESP;
@@ -178,12 +156,10 @@ module axi4_master #(
                     q_be    <= req_be;
                     cap     <= '0;
                     sent    <= '0;
-                    ar_done <= arready;
-                    aw_done <= awready;
-                    w_done  <= wvalid && wready;
-                    if (!req_write)                                  state <= READ;
-                    else if (!req_line && awready && wvalid && wready) state <= RESP;
-                    else                                             state <= WRITE;
+                    ar_done <= 1'b0;
+                    aw_done <= 1'b0;
+                    w_done  <= 1'b0;
+                    state   <= req_write ? WRITE : READ;
                 end
 
                 READ: begin

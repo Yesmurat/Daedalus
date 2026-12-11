@@ -47,8 +47,7 @@ standard interfaces - AXI4 for main memory, AXI4-Lite for the peripherals
   stores, then prefetches.
 - **AXI4 master** (`rtl/bus/axi4_master.sv`): that bus as AXI4 - line
   fills as wrapping bursts, write-backs as incrementing ones, word writes
-  as single beats - adding no
-  cycles when the memory is ready.
+  as single beats, every output from a flip-flop (a cycle per request).
 - **Main memory** (`sim/axi_mem.sv`): one array for code and data, one
   address map, as an AXI4 slave with a latency model, in simulation - the
   first word 10 cycles after the address by default, then one a cycle.
