@@ -104,7 +104,7 @@ $(CACHE_BUILD_DIR)/Vtop: $(CACHE_SOURCES) sim_main.cpp
 $(CHIP_BUILD_DIR)/Vchip_top: $(CHIP_SOURCES) $(if $(NETLIST_CHIP),$(NETLIST_CHIP),$(CHIP_RTL)) \
 		chip_main.cpp ../asic/chip_clock.mk
 	$(VERILATOR) --cc --exe --build -j 0 --assert --x-assign unique --x-initial unique \
-		$(if $(NETLIST_CHIP),-DNETLIST -Wno-UNOPTFLAT -Wno-PINMISSING,-Wall -Wno-UNUSEDSIGNAL -GXLEN=$(XLEN) -GCLK_HZ=$(CHIP_CLK_HZ)) \
+		$(if $(NETLIST_CHIP),-DNETLIST -Wno-UNOPTFLAT -Wno-PINMISSING -GXLEN=$(XLEN),-Wall -Wno-UNUSEDSIGNAL -GXLEN=$(XLEN) -GCLK_HZ=$(CHIP_CLK_HZ)) \
 		--top-module chip_top -Mdir $(CHIP_BUILD_DIR) \
 		$(if $(NETLIST_CHIP),$(CHIP_SOURCES) $(NETLIST_CHIP),$(addprefix -I,$(RTL_INCDIRS)) $(CHIP_SOURCES) $(CHIP_RTL)) \
 		--exe chip_main.cpp -CFLAGS -DCLK_HZ=$(CHIP_CLK_HZ) \
