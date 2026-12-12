@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1330" viewBox="0 0 1700 1330" font-family="Open Sans, Segoe UI, Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="1700" height="1330" fill="#121314"/>
+<rect x="1110" y="24" width="460" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1340.0" y="55.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Main memory (off chip)</text>
+<text x="1340.0" y="79.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">AXI4 slave, from 0x8000_0000</text>
+<rect x="150" y="160" width="1500" height="1140" fill="none" stroke="#3d3e42" stroke-width="1.5"/>
+<rect x="560" y="140" width="580" height="40" fill="#121314"/>
+<text x="850" y="160" font-size="30" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Daedalus SoC: RV64IM, SKY130</text>
+<rect x="190" y="230" width="70" height="780" fill="#00809d"/>
+<text x="225.0" y="620" font-size="22" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle" transform="rotate(-90 225.0 620)">Chip pins</text>
+<polygon points="30.0,430.0 42.0,424.0 42.0,436.0" fill="#00809d"/>
+<path d="M 184.0,430.0 L 42.0,430.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<text x="30" y="414" font-size="15" fill="#c4c6cc" text-anchor="start" font-weight="normal" dominant-baseline="middle">uart_tx</text>
+<polygon points="30.0,530.0 42.0,524.0 42.0,536.0" fill="#00809d"/>
+<path d="M 184.0,530.0 L 42.0,530.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<text x="30" y="514" font-size="15" fill="#c4c6cc" text-anchor="start" font-weight="normal" dominant-baseline="middle">leds[7:0]</text>
+<polygon points="184.0,860.0 172.0,866.0 172.0,854.0" fill="#00809d"/>
+<path d="M 30.0,860.0 L 172.0,860.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<text x="30" y="844" font-size="15" fill="#c4c6cc" text-anchor="start" font-weight="normal" dominant-baseline="middle">rst_n</text>
+<polygon points="184.0,930.0 172.0,936.0 172.0,924.0" fill="#00809d"/>
+<path d="M 30.0,930.0 L 172.0,930.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<text x="30" y="914" font-size="15" fill="#c4c6cc" text-anchor="start" font-weight="normal" dominant-baseline="middle">clk</text>
+<rect x="330" y="395" width="300" height="72" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="480.0" y="420.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">UART transmitter</text>
+<text x="480.0" y="444.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">115,200 baud; send a byte, read busy</text>
+<polygon points="712.0,431.0 700.0,437.0 700.0,425.0" fill="#00809d"/>
+<polygon points="638.0,431.0 650.0,425.0 650.0,437.0" fill="#00809d"/>
+<path d="M 650.0,431.0 L 700.0,431.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<rect x="330" y="495" width="300" height="72" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="480.0" y="520.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">LEDs</text>
+<text x="480.0" y="544.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">8 outputs</text>
+<polygon points="712.0,531.0 700.0,537.0 700.0,525.0" fill="#00809d"/>
+<polygon points="638.0,531.0 650.0,525.0 650.0,537.0" fill="#00809d"/>
+<path d="M 650.0,531.0 L 700.0,531.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<rect x="330" y="595" width="300" height="72" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="480.0" y="620.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Machine timer</text>
+<text x="480.0" y="644.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">mtime, mtimecmp</text>
+<polygon points="712.0,631.0 700.0,637.0 700.0,625.0" fill="#00809d"/>
+<polygon points="638.0,631.0 650.0,625.0 650.0,637.0" fill="#00809d"/>
+<path d="M 650.0,631.0 L 700.0,631.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<rect x="330" y="695" width="300" height="72" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="480.0" y="720.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Interrupt registers</text>
+<text x="480.0" y="744.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">MSIP; IRQ_EN: UART ready</text>
+<polygon points="712.0,731.0 700.0,737.0 700.0,725.0" fill="#00809d"/>
+<polygon points="638.0,731.0 650.0,725.0 650.0,737.0" fill="#00809d"/>
+<path d="M 650.0,731.0 L 700.0,731.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<polygon points="266.0,431.0 278.0,425.0 278.0,437.0" fill="#00809d"/>
+<path d="M 322.0,431.0 L 278.0,431.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<polygon points="266.0,531.0 278.0,525.0 278.0,537.0" fill="#00809d"/>
+<path d="M 322.0,531.0 L 278.0,531.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<rect x="330" y="830" width="300" height="72" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="480.0" y="855.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Reset synchronizer</text>
+<text x="480.0" y="879.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">asserts at once, releases on a clock edge</text>
+<polygon points="322.0,860.0 310.0,866.0 310.0,854.0" fill="#00809d"/>
+<path d="M 266.0,860.0 L 310.0,860.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<rect x="720" y="360" width="64" height="650" fill="#5f6063"/>
+<text x="752" y="685" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle" transform="rotate(-90 752 685)">Peripherals: AXI4-Lite slave, 0x4000_0000-0x4002_FFFF</text>
+<rect x="840" y="250" width="770" height="60" fill="#5f6063"/>
+<text x="1225.0" y="280" font-size="20" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">AXI4 master: 64-bit, line bursts, registered outputs</text>
+<polygon points="1340.0,244.0 1334.0,232.0 1346.0,232.0" fill="#00809d"/>
+<polygon points="1340.0,112.0 1346.0,124.0 1334.0,124.0" fill="#00809d"/>
+<path d="M 1340.0,124.0 L 1340.0,232.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<rect x="840" y="330" width="770" height="680" fill="#5f6063"/>
+<text x="1225.0" y="976" font-size="22" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">RV64IM core: five-stage in-order pipeline</text>
+<rect x="864" y="350" width="90" height="590" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="909.0" y="645.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle"></text>
+<text x="909" y="645.0" font-size="17" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle" transform="rotate(-90 909 645.0)">AXI4-Lite master: uncached I/O</text>
+<polygon points="858.0,685.0 846.0,691.0 846.0,679.0" fill="#00809d"/>
+<polygon points="790.0,685.0 802.0,679.0 802.0,691.0" fill="#00809d"/>
+<path d="M 802.0,685.0 L 846.0,685.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<rect x="976.0" y="350" width="610.0" height="64" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1281.0" y="371.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Memory arbiter</text>
+<text x="1281.0" y="395.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">one bus request at a time</text>
+<polygon points="1128.5,346.0 1122.5,334.0 1134.5,334.0" fill="#00809d"/>
+<polygon points="1128.5,314.0 1134.5,326.0 1122.5,326.0" fill="#00809d"/>
+<path d="M 1128.5,326.0 L 1128.5,334.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<polygon points="1433.5,346.0 1427.5,334.0 1439.5,334.0" fill="#00809d"/>
+<polygon points="1433.5,314.0 1439.5,326.0 1427.5,326.0" fill="#00809d"/>
+<path d="M 1433.5,326.0 L 1433.5,334.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<rect x="976.0" y="454" width="298.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1125.0" y="474.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Instruction cache</text>
+<text x="1125.0" y="498.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">1 KB, 4-way, 16-byte lines</text>
+<text x="1125.0" y="518.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">early restart</text>
+<rect x="1288.0" y="454" width="298.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1437.0" y="474.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Data cache</text>
+<text x="1437.0" y="498.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">1 KB, 2-way, 16-byte lines</text>
+<text x="1437.0" y="518.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">write-back</text>
+<polygon points="1125.0,450.0 1119.0,438.0 1131.0,438.0" fill="#00809d"/>
+<polygon points="1125.0,418.0 1131.0,430.0 1119.0,430.0" fill="#00809d"/>
+<path d="M 1125.0,430.0 L 1125.0,438.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<polygon points="1437.0,450.0 1431.0,438.0 1443.0,438.0" fill="#00809d"/>
+<polygon points="1437.0,418.0 1443.0,430.0 1431.0,430.0" fill="#00809d"/>
+<path d="M 1437.0,430.0 L 1437.0,438.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<rect x="976.0" y="578" width="114.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1033.0" y="598.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">IF</text>
+<text x="1033.0" y="622.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">fetch</text>
+<text x="1033.0" y="642.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">predict</text>
+<rect x="1100.0" y="578" width="114.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1157.0" y="598.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">ID</text>
+<text x="1157.0" y="622.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">decode</text>
+<text x="1157.0" y="642.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">registers</text>
+<rect x="1224.0" y="578" width="114.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1281.0" y="598.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">EX</text>
+<text x="1281.0" y="622.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">ALU, branches</text>
+<text x="1281.0" y="642.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">mul, div</text>
+<rect x="1348.0" y="578" width="114.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1405.0" y="598.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">MEM</text>
+<text x="1405.0" y="622.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">data cache</text>
+<text x="1405.0" y="642.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">CSRs, traps</text>
+<rect x="1472.0" y="578" width="114.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1529.0" y="609.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">WB</text>
+<text x="1529.0" y="633.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">write back</text>
+<polygon points="1033.0,574.0 1027.0,562.0 1039.0,562.0" fill="#00809d"/>
+<polygon points="1033.0,542.0 1039.0,554.0 1027.0,554.0" fill="#00809d"/>
+<path d="M 1033.0,554.0 L 1033.0,562.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<polygon points="1405.0,574.0 1399.0,562.0 1411.0,562.0" fill="#00809d"/>
+<polygon points="1405.0,542.0 1411.0,554.0 1399.0,554.0" fill="#00809d"/>
+<path d="M 1405.0,554.0 L 1405.0,562.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<rect x="976.0" y="694" width="194.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1073.0" y="714.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Branch predictor</text>
+<text x="1073.0" y="738.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">128 two-bit counters</text>
+<text x="1073.0" y="758.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">4-entry return stack</text>
+<rect x="1184.0" y="694" width="194.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1281.0" y="714.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Register file</text>
+<text x="1281.0" y="738.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">31 x 64 bits</text>
+<text x="1281.0" y="758.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">write-first bypass</text>
+<rect x="1392.0" y="694" width="194.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1489.0" y="714.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Hazard unit</text>
+<text x="1489.0" y="738.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">forwarding, stalls</text>
+<text x="1489.0" y="758.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">flushes</text>
+<rect x="976.0" y="802" width="194.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1073.0" y="822.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Multiplier</text>
+<text x="1073.0" y="846.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">2 cycles in EX</text>
+<text x="1073.0" y="866.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">1 in MEM</text>
+<rect x="1184.0" y="802" width="194.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1281.0" y="822.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Divider</text>
+<text x="1281.0" y="846.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">a bit a cycle</text>
+<text x="1281.0" y="866.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">66 cycles (34 for W)</text>
+<rect x="1392.0" y="802" width="194.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
+<text x="1489.0" y="822.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">CSRs and traps</text>
+<text x="1489.0" y="846.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">machine mode</text>
+<text x="1489.0" y="866.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">interrupts</text>
+<polygon points="1489.0,890.0 1495.0,902.0 1483.0,902.0" fill="#00809d"/>
+<path d="M 480.0,767.0 L 480.0,790.0 L 680.0,790.0 L 680.0,1040.0 L 1489.0,1040.0 L 1489.0,902.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
+<text x="1000" y="1062" font-size="16" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">interrupts (timer, software, external) and mtime</text>
+<rect x="230" y="1100" width="1340" height="170" fill="#3a3b3f"/>
+<text x="900" y="1130" font-size="20" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Two builds of the same SoC, both met at 10.5 ns (95 MHz), sky130_fd_sc_hd cells</text>
+<rect x="260" y="1160" width="630" height="84" fill="#00809d"/>
+<text x="575" y="1188" font-size="19" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Caches built from flip-flops</text>
+<text x="575" y="1218" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="normal" dominant-baseline="middle">0.75 ns to spare, 1.618 mm²</text>
+<rect x="910" y="1160" width="630" height="84" fill="#00809d"/>
+<text x="1225" y="1188" font-size="19" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Caches built from RAM macros (12)</text>
+<text x="1225" y="1218" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="normal" dominant-baseline="middle">0.31 ns to spare, 1.394 mm² with the macros</text>
+</svg>
