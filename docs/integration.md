@@ -15,10 +15,10 @@ models for the core alone) goes into a build.
 
 | Parameter | Default | |
 |---|---|---|
-| `XLEN` | 32 | the data and address width; only 32 so far (RV64: Phase 6 of `plan.md`) |
+| `XLEN` | 64 | the data and address width: 64 only (RV64IM) |
 | `RESET_VECTOR` | `0x8000_0000` | the first instruction fetched |
 | `ICACHE_BYTES`, `DCACHE_BYTES` | 4096 | a power of two, at least two sets |
-| `LINE_BYTES` | 16 | 8, 16 or 32: a burst of 2, 4 or 8 words |
+| `LINE_BYTES` | 16 | 16 or 32: a burst of 2 or 4 beats |
 | `ICACHE_WAYS`, `DCACHE_WAYS` | 4, 2 | 1, 2 or 4 |
 | `WRITE_BACK` | 1 | the data cache's policy; 0 for write-through |
 | `WB_DEPTH` | 4 | write-through's write buffer, in words |
@@ -32,17 +32,18 @@ MEM. Everything else is memory, through the caches and the AXI4 port.
 
 ## Main memory: AXI4 master (`m_axi_*`)
 
-32-bit data, 32-bit addresses, 1-bit IDs (always 0).
+64-bit data, 64-bit addresses, 1-bit IDs (always 0). Every output comes
+from a flip-flop: a request goes out the cycle after the caches hand it over.
 
-- **Reads**: line fills - incrementing bursts of `LINE_BYTES / 4` words,
-  line-aligned. `ARPROT[2]` is set for the instruction cache's.
-- **Writes**: line write-backs (write-back data cache) - bursts like the
-  fills, every byte enabled - and word writes (write-through), single
-  beats with their byte enables.
+- **Reads**: line fills - wrapping bursts of `LINE_BYTES / 8` beats, the
+  word wanted first. `ARPROT[2]` is set for the instruction cache's.
+- **Writes**: line write-backs (write-back data cache) - incrementing
+  bursts, line-aligned, every byte enabled - and word writes
+  (write-through), single beats with their byte enables.
 - **One transaction at a time.** A write ends with its B response before
   anything else is sent, so the memory needn't order a read after a
   write. `RREADY` and `BREADY` are high whenever an answer is owed.
-- **Fixed fields**: `AxSIZE` = 4 bytes, `AxBURST` = INCR, `AxLOCK` = 0,
+- **Fixed fields**: `AxSIZE` = 8 bytes, `ARBURST` = WRAP, `AWBURST` = INCR, `AxLOCK` = 0,
   `AxCACHE` = `0011`, `AxPROT[1:0]` = `01` (privileged, secure).
 - **Errors**: `RRESP` and `BRESP` aren't acted on yet - give OKAY.
 
@@ -52,8 +53,8 @@ carries, until the handshake.
 
 ## Peripherals: AXI4-Lite master (`io_axil_*`)
 
-One access at a time, for a load or store to I/O while it's in MEM: the
-pipeline waits for the answer. Byte enables in `WSTRB`, the stored value
+One access at a time, 64 bits wide, for a load or store to I/O while it's
+in MEM: the pipeline waits for the answer. Byte enables in `WSTRB`, the stored value
 copied to every lane they could pick. `xPROT` = `001`. An error answer
 (`SLVERR`, `DECERR`) traps: a load or store access fault, `mtval` the
 address. A store is sent exactly once - only from MEM, where nothing can
@@ -95,4 +96,4 @@ Leave them open.
 
 More than one transaction at a time (non-blocking caches: Phase 10),
 acting on errors to line fills and write-backs (Phase 13), exclusive
-accesses (the A extension: Phase 13), 64-bit data (RV64: Phase 6).
+accesses (the A extension: Phase 13).

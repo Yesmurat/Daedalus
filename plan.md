@@ -219,7 +219,7 @@ Decided: the divider stays at a quotient bit a cycle (64 steps; 32 for the
 tests are vendored at the commits already pinned; step 25 is the pipeline
 alone, the chip staying RV32.
 
-Done: `make test XLEN=64` and the rest (`docs/verification.md#rv64`). A
+Done: `make test XLEN=64` and the rest (`docs/verification.md#64-bits`). A
 multiply takes a second cycle in EX; `XLEN=32` stayed the same hardware,
 proven. The RV64 pipeline in SKY130: 111 MHz, 49,800 cells (2.3 times
 RV32's), DRC and LVS clean, its netlist passing the tests. CoreMark 2.390
@@ -316,9 +316,15 @@ between the timing repair's wire estimate and detail routing. Still open:
 4 KB caches in macros, and the cache access in its own stage if they need
 it.
 
-Decided (2026-12-11): RV32 goes. After this phase merges, on its own branch:
-the last commit with it tagged (`rv32-final`), 64-bit fixed, CI, tests and
-docs for RV64 alone. The RV32 chip was not rebuilt after the AXI4 change.
+Done (2026-12-11, its own branch): RV32 dropped - the last commit with it
+tagged `rv32-final`. `XLEN` stays the width's name, fixed at 64: the
+32-bit branches, the RV32 test suites, CI's second job and the `64`-suffixed
+build directories went, and the bus masters' proofs became 64-bit. Not the
+same netlist: the CSR unit had kept unreachable logic for the RV32-only
+CSRs at 64 bits; the pipeline and both chips were rebuilt and signed off
+again (docs/asic.md), the pipeline and the flip-flop chip now with a 1.0 ns
+repair margin: at 0.5 they missed 9 and 10.5 ns by 0.17 and 0.27 ns. The design studies in docs/performance.md stay as
+measured, on RV32.
 
 ## Phase 9: dual-issue in-order (a week or more)
 

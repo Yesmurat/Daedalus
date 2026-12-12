@@ -3,19 +3,19 @@
 [![CI](https://github.com/Yesmurat/Daedalus/actions/workflows/ci.yml/badge.svg)](https://github.com/Yesmurat/Daedalus/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A 5-stage in-order **RV32IM** (or **RV64IM**) core in SystemVerilog: verified against
+A 5-stage in-order **RV64IM** core in SystemVerilog: verified against
 riscv-tests, riscv-arch-test and Spike, formally verified with riscv-formal,
 and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 
 | | |
 |---|---|
-| **ISA** | RV32IM or RV64IM (`XLEN`) + Zicsr + Zicntr + Zifencei, machine mode: CSRs, exceptions, timer/software/external interrupts |
+| **ISA** | RV64IM + Zicsr + Zicntr + Zifencei, machine mode: CSRs, exceptions, timer/software/external interrupts (RV32 up to the `rv32-final` tag) |
 | **Pipeline** | IF / ID / EX / MEM / WB with forwarding, branch prediction at fetch (and a return-address stack), 2-cycle multiplier, 34-cycle divider |
 | **Memory** | split L1: 4 KB instruction (4-way) and data (2-way) caches, LRU, write-back or write-through with a write buffer; one address space; the core ends at AXI4 (memory) and AXI4-Lite (peripherals); or single-cycle RAM |
-| **Performance** | 2.774 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.15), 2.792 with single-cycle memory; 1.49 DMIPS/MHz (Dhrystone 2.1); Embench-IoT 1.0: 0.99 per MHz (0.80 with the caches); RV64: 2.422, 1.53 and 1.06 |
+| **Performance** | 2.408 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.16), 2.422 with single-cycle memory; 1.53 DMIPS/MHz (Dhrystone 2.1); Embench-IoT 1.0: 1.06 per MHz (0.86 with the caches) |
 | **Software** | FreeRTOS V11.3.3 (its generic RISC-V port, unmodified): a self-checking demo of tasks, queues, semaphores, mutexes, software timers, the tick and an interrupt-driven UART |
-| **ASIC** | SKY130: the RV64 chip (core, 1 KB caches, peripherals) at 95 MHz, DRC/LVS clean - its caches in RAM macros (`generate_ram`), 1.40 mm² and 82 mW, or in flip-flops, 1.61 mm² and 269 mW; the RV32 chip at 117.6 MHz; the pipeline alone at 135 MHz (RV32), 111 MHz (RV64) |
-| **Verification** | 63 riscv-tests and 9 of ours (interrupts, an access fault, `fence.i`, reserved encodings, returns), 39 riscv-arch-tests, Spike trace comparison, 184 riscv-formal checks (92 with single-cycle memories, 92 with stalling memory), randomized cache tests, AXI protocol checkers and proofs of both bus masters, gate-level simulation of every netlist; RV64 through the same (90 tests, 56 arch tests, 218 formal checks) |
+| **ASIC** | SKY130: the RV64 chip (core, 1 KB caches, peripherals) at 95 MHz, DRC/LVS clean - its caches in RAM macros (`generate_ram`), 1.39 mm² and 83 mW, or in flip-flops, 1.62 mm² and 276 mW; the pipeline alone at 111 MHz |
+| **Verification** | 81 riscv-tests and 9 of ours (interrupts, an access fault, `fence.i`, reserved encodings, returns), 56 riscv-arch-tests, Spike trace comparison, 218 riscv-formal checks (with single-cycle and with stalling memories), randomized cache tests, AXI protocol checkers and proofs of both bus masters, gate-level simulation of every netlist |
 
 ## Architecture
 
@@ -60,23 +60,22 @@ Tested on Ubuntu 24.04, as in CI.
 
 | Command | What it does | Time |
 |---|---|---|
-| `make test` | riscv-tests (63) and ours (9: interrupts, an access fault, `fence.i`, reserved encodings, returns) in Verilator | seconds |
+| `make test` | riscv-tests (81) and ours (9: interrupts, an access fault, `fence.i`, reserved encodings, returns) in Verilator | seconds |
 | `make rand-test` | the same from randomized initial state | seconds |
 | `make stall-test` | the same with both memories stalling at random | seconds |
-| `make cache-test` | the same through caches, in eight configurations; then the caches under random traffic | ~1 min |
+| `make cache-test` | the same through caches, in eight configurations; then the caches under random traffic | ~10 min |
 | `make spike-check` | retirement trace vs. Spike (builds Spike first) | minutes |
 | `make arch-test-check` | riscv-arch-test signatures vs. Spike | ~1 min |
-| `make formal` | riscv-formal: 92 checks, twice: single-cycle and stalling memory | ~7 min |
+| `make formal` | riscv-formal: 218 checks, with single-cycle and with stalling memory | ~30 min |
 | `make formal-axi` | proofs of the AXI4 and AXI4-Lite masters, any depth | ~30 s |
 | `make mdu-test` | multiplier/divider vs. a C++ model | seconds |
-| `make synth` / `synth-test` | Yosys synthesis / riscv-tests on its netlist | ~1 min |
-| `make coremark-cache` / `cache-sweep` | CoreMark on the SoC with caches / against cache size and memory latency | ~1 min / ~4 min |
-| `make coremark` | CoreMark with single-cycle memory (the pipeline alone) | ~40 s |
-| `make dhrystone` / `dhrystone-cache` | Dhrystone 2.1: DMIPS/MHz, with single-cycle memory / with caches | ~4 s |
-| `make embench` / `embench-cache` | Embench-IoT 1.0: its 19 programs and the score per MHz | ~6 s / ~8 s |
-| `... XLEN=64` | most of the above for the RV64 core: `test`, `cache-test`, `spike-check`, `arch-test-check`, `formal`, `synth-test`, the benchmarks, `rtos-test`, `asic` | |
+| `make synth` / `synth-test` | Yosys synthesis / riscv-tests on its netlist | ~5 min |
+| `make coremark-cache` / `cache-sweep` | CoreMark on the SoC with caches / against cache size and memory latency | ~11 min / not timed at RV64 |
+| `make coremark` | CoreMark with single-cycle memory (the pipeline alone) | ~3 min |
+| `make dhrystone` / `dhrystone-cache` | Dhrystone 2.1: DMIPS/MHz, with single-cycle memory / with caches | ~10 s |
+| `make embench` / `embench-cache` | Embench-IoT 1.0: its 19 programs and the score per MHz | ~15 s / ~35 s |
 | `make rtos-test` | the FreeRTOS demo, with single-cycle memory and through the caches | ~10 s |
-| `make asic` / `asic-test` | the pipeline: SKY130 RTL to GDSII / riscv-tests on the routed netlist (needs Docker) | ~10 min |
+| `make asic` / `asic-test` | the pipeline: SKY130 RTL to GDSII / riscv-tests on the routed netlist (needs Docker) | under 1 h |
 | `make chip-rtl-test` | the tests and FreeRTOS on the chip's RTL (`soc/chip.sv`) | seconds |
 | `make chip` / `chip-signoff` / `chip-test` | the chip: RTL to GDSII / DRC and LVS / the tests and FreeRTOS on the routed netlist (needs Docker) | hours |
 
@@ -94,7 +93,7 @@ Tested on Ubuntu 24.04, as in CI.
 ```
 rtl/            the core: core.sv (the pipeline, riscv.sv, with its caches in rtl/cache/ and bus masters in rtl/bus/), datapath, control, pipeline registers, multiplier, divider
 sim/            Verilator testbenches (RTL and netlists), latency-model main memory; sim/mdu/, sim/cache/ test the multiplier/divider and caches
-tests/          vendored riscv-tests and riscv-arch-test (RV32 and RV64: I, M), our own tests, test environment
+tests/          vendored riscv-tests and riscv-arch-test (RV64: I, M), our own tests, test environment
 formal/         riscv-formal configuration and wrapper
 synth/          generic Yosys synthesis, for the gate-level netlist check
 soc/            around the core: the chip (chip.sv), the peripherals (UART, LEDs, timer), the simulated SoCs

@@ -4,12 +4,12 @@ Independent checks, all open source, all but Spike in CI:
 
 | | What it checks | Command |
 |---|---|---|
-| [riscv-tests](#riscv-tests) | 72 self-checking test programs: 41 base integer (`fence_i` included), 8 M, 14 machine-mode, and 9 of ours - 5 interrupt, an access fault, `fence.i`, reserved encodings, returns | `make test` |
+| [riscv-tests](#riscv-tests) | 90 self-checking test programs: 53 base integer (`fence_i` included), 13 M, 15 machine-mode, and 9 of ours - 5 interrupt, an access fault, `fence.i`, reserved encodings, returns | `make test` |
 | [Randomized initial state](#randomized-initial-state) | the same, with every unreset flop and RAM word random | `make rand-test` |
 | [Slow memory](#slow-memory) | the same, with both memories stalling at random | `make stall-test` |
 | [Caches](#caches) | the same through caches; the caches alone under random traffic; their replacement policy against a model | `make cache-test` |
 | [Spike](#spike) | the full retirement trace against the reference simulator | `make spike-check` |
-| [riscv-arch-test](#riscv-arch-test) | 39 signature tests (base integer + M) against Spike | `make arch-test-check` |
+| [riscv-arch-test](#riscv-arch-test) | 56 signature tests (base integer + M) against Spike | `make arch-test-check` |
 | [riscv-formal](#formal-verification) | every instruction against the ISA spec, for every program, to 25 cycles, and with stalling memory | `make formal` |
 | [Multiplier/divider](#multiplier-and-divider) | the M arithmetic against a C++ model | `make mdu-test` |
 | [AXI](#axi) | the core's AXI4 and AXI4-Lite masters: checkers on both links in every cached simulation; proofs of both, any depth | `make formal-axi` |
@@ -22,12 +22,14 @@ Plus gate-level simulation of synthesized netlists - see
 [asic.md](asic.md#checks) (`make asic-test`).
 
 Every check was also shown to fail on a bug planted on purpose - otherwise
-a passing check could be checking nothing.
+a passing check could be checking nothing. The counts of tests a planted bug
+fails are from when each check was added: until Phase 8 that was mostly
+at 32 bits (RV32, now at the `rv32-final` tag), with fewer tests.
 
 ## riscv-tests
 
 `make test` builds the Verilator simulator, assembles every vendored
-`rv32ui`, `rv32um` and `rv32mi` test and our interrupt tests, and runs them:
+`rv64ui`, `rv64um` and `rv64mi` test and ours, and runs them - 90:
 
 ```
 add          PASS (501 cycles)
@@ -43,12 +45,12 @@ failing check. `sim/sim_main.cpp` watches for that store and reports PASS,
 FAIL or TIMEOUT. Tests link at `0x80000000`, the core's reset vector.
 
 The environments are this project's. `tests/env/riscv_test.h`, for
-`rv32ui` and `rv32um`, is minimal. `tests/env/m/riscv_test.h`, for
-`rv32mi` and the interrupt tests, is upstream's `env/p` one - a trap
+`rv64ui` and `rv64um`, is minimal. `tests/env/m/riscv_test.h`, for
+`rv64mi` and the interrupt tests, is upstream's `env/p` one - a trap
 vector that takes the tests' `ecall` as pass/fail and hands other traps to
 a test's handler - reporting through `SIGNATURE_ADDR` instead of HTIF.
-Two `rv32mi` tests are left out, for extensions the core doesn't have:
-`breakpoint` (debug triggers) and `pmpaddr` (PMP). The other 14 cover CSR
+Two `rv64mi` tests are left out, for extensions the core doesn't have:
+`breakpoint` (debug triggers) and `pmpaddr` (PMP). The other 15 cover CSR
 access, illegal instructions, `ecall`/`ebreak`, misaligned accesses and
 jump targets (the misaligned load and store tests emulate them in a trap
 handler), `mret`, and the counters.
@@ -152,10 +154,10 @@ cycles, random delays per request, direct-mapped to 4-way, and 2- and
 4-way caches of only two sets, where replacement decides almost every miss:
 
 ```
-I$  4096 B, D$  4096 B write-back, 4/2-way, 16 B lines, 4-entry buffer, latency 10+0 : 72/72 PASS
-I$  4096 B, D$  4096 B write-back, 1/1-way, 16 B lines, 4-entry buffer, latency 10+0 : 67/67 PASS
+I$  4096 B, D$  4096 B write-back, 4/2-way, 16 B lines, 4-entry buffer, latency 10+0 : 90/90 PASS
+I$  4096 B, D$  4096 B write-back, 1/1-way, 16 B lines, 4-entry buffer, latency 10+0 : 90/90 PASS
 ...
-I$   128 B, D$    64 B write-through, 2/2-way, 16 B lines, 1-entry buffer, latency  3+20: 67/67 PASS
+I$   128 B, D$    64 B write-through, 2/2-way, 16 B lines, 1-entry buffer, latency  3+20: 90/90 PASS
 ```
 
 Programs only reach so many of a cache's corners, so then the memory system
@@ -325,9 +327,9 @@ from the simulator and compares it word for word with Spike's
 (`scripts/arch_test_diff.py`), for the base integer and M suites:
 
 ```
-add-01       MATCH (590 words)
+add-01       MATCH (1362 words)
 ...
-remu-01      MATCH (754 words)
+remu-01      MATCH (1764 words)
 ```
 
 A bug planted in `xor` is flagged at the exact word it corrupts. See
@@ -338,22 +340,23 @@ scope and why it's pinned to the older, lighter-weight framework.
 
 `make formal` uses [riscv-formal](https://github.com/YosysHQ/riscv-formal)
 to prove the core correct for *every* program and memory content - about
-7 minutes on 16 cores, for two runs of the same 92 checks:
+half an hour on 16 cores (an hour for the run below, beside two ASIC
+builds), for two runs of the same 109 checks:
 
-- **`checks`**: single-cycle memories, to 25 cycles from reset
-  (`formal/checks.cfg`);
+- **`checks`**: single-cycle memories, to 25 cycles from reset, the
+  register check to 15 (`formal/checks.cfg`);
 - **`stalls`**: either memory may also stall on any cycle, to 12 cycles
   (`formal/stalls.cfg`, see [below](#stalling-memory)).
 
 ```
-checks/causal_ch0              PASS      12s
+checks/causal_ch0              PASS      34s
 ...
-checks/reg_ch0                 PASS     192s
+checks/reg_ch0                 PASS     509s
 ...
-stalls/pc_fwd_ch0              PASS     155s
-stalls/reg_ch0                 PASS      31s
-stalls/unique_ch0              PASS      11s
-184 passed, 0 failed
+stalls/pc_fwd_ch0              PASS    1668s
+stalls/reg_ch0                 PASS     750s
+stalls/unique_ch0              PASS      32s
+218 passed, 0 failed
 ```
 
 Built with `RISCV_FORMAL`, the core reports each retiring instruction
@@ -361,7 +364,7 @@ through riscv-formal's trace port (RVFI, end of `rtl/datapath.sv`): what it
 actually did - operands after forwarding, the next PC as it worked it out.
 The checks hold that against the spec:
 
-- **45 instruction checks**, one per RV32IM instruction except `fence`,
+- **62 instruction checks**, one per RV64IM instruction except `fence`,
   `ecall` and `ebreak` - including that a misaligned load, store or jump
   target traps;
 - **`reg`**: every register read returns the last value written - this is
@@ -388,7 +391,7 @@ interrupts landing anywhere. `formal/wrapper.sv` assumes nothing about the
 program. (Before traps, it had to assume software never did what the spec
 makes trap: misaligned accesses and jump targets.) riscv-formal doesn't
 model `ecall`, `ebreak`, `mret` or interrupt entry, beyond the instructions
-around them staying consistent; the `rv32mi` and interrupt tests cover
+around them staying consistent; the `rv64mi` and interrupt tests cover
 those.
 
 **Multiply and divide** can't be proven in practical time, so formal builds
@@ -582,28 +585,20 @@ Planted bugs, each from a clean build:
 | Prefetch buffer kept across `fence.i` | the random test's rewrite of the prefetched line (it passed before that was added) |
 | Prefetch buffer words taken before they arrive | the random test |
 
-## RV64
+## 64 bits
 
-`XLEN=64` runs the same checks on the RV64 core (CI has a job for it):
+The core became RV64 in Phase 6, first beside RV32 (dropped in Phase 8,
+at the `rv32-final` tag). What was added for it was checked as below; the
+checks above all run at 64 bits. The bus masters' proofs (`make
+formal-axi`) became 64-bit when RV32 went; a write strobe bit dropped in
+the I/O port and `WLAST` a beat early in the AXI4 master each fail them.
 
-| Check | RV64 |
-|---|---|
-| `make test XLEN=64` (and `rand-test`, `stall-test`, `cache-test`) | the `rv64ui`, `rv64um` and `rv64mi` riscv-tests and ours: 90 |
-| `make spike-check XLEN=64` | traces match Spike at `rv64im` |
-| `make arch-test-check XLEN=64` | the 56 `rv64i_m` I and M tests |
-| `make mdu-test` | multiplies and divides, the 32-bit forms too, against a 128-bit model, frozen at random |
-| `make formal XLEN=64` | riscv-formal, 218 checks; see below |
-| `make synth-test XLEN=64`, `make -C asic XLEN=64 test` | the synthesized and the routed netlists |
-| the benchmarks and FreeRTOS | each checks itself |
-
-The memory-system test (`sim/cache`) and the protocol checkers run at 64
-bits too. The AXI masters' proofs (`make formal-axi`) are RV32's only.
-
-**Formal at 64 bits** differs in two ways. The register check goes to 15
-cycles rather than 25: it takes 6 minutes there, and gave no answer in over
-an hour at 25 (`formal/cfg64.sed`). And riscv-formal's `csrc_any` check
-holds the value written in 32 bits, so it fails on any wider CSR: the RV64
-build uses a copy with that one line widened (`formal/Makefile`).
+**Formal at 64 bits** differs from the 32-bit runs in two ways. The register
+check goes to 15 cycles rather than 25: it takes 6 minutes there, and gave
+no answer in over an hour at 25 (`formal/checks.cfg`). And riscv-formal's
+`csrc_any` check holds the value written in 32 bits, so it fails on any
+wider CSR: the build uses a copy with that one line widened
+(`formal/Makefile`).
 
 **It found nothing in the core** that the tests hadn't. Its stand-in for
 the multiplier was mine to get wrong: it read the operands in the second EX
@@ -612,7 +607,7 @@ cycle, where they're gone - caught by the five multiply checks.
 **A gap it showed:** riscv-formal's `ill` check tries only the all-zero
 word, so nothing checked that reserved encodings trap - a decoder accepting
 a 6-bit `slliw` shift passed everything. `tests/decode/reserved.S` does now,
-at both widths, with Spike agreeing.
+with Spike agreeing.
 
 **Planted bugs** in the new logic, each from a clean build:
 
@@ -627,23 +622,19 @@ at both widths, with Spike agreeing.
 | `misa` saying RV32 | `mcsr` |
 | The instruction cache picking the wrong half | every test |
 | A peripheral write reaching both registers of a pair | `irq_stress` |
-| `slliw` accepting 6 bits; RV32 accepting `ld`; `mcycleh` existing | `reserved` |
+| `slliw` accepting 6 bits; `mcycleh` existing | `reserved` |
 
 One more was harmless: the multiplier capturing its partial products again
 in the second cycle, which the reduction samples at the same edge.
-
-**RV32 stayed the same hardware**, proven against the netlists from before:
-the pipeline (plain, with RVFI, with the ALTOPS), the core with small
-caches in both write policies, and the peripherals.
 
 ## Gate-level netlists
 
 `make synth-test` synthesizes the core (`riscv`, no memories) with Yosys,
 technology-independent (`synth/`; gate counts in `synth/build/generic.stat`),
 and runs all the tests on the gate-level netlist (built with `-fno-gate`: CI's
-Verilator 5.020 miscompiles the RV64 multiplier's netlist without it), behind
+Verilator 5.020 miscompiles the multiplier's netlist without it), behind
 `sim/netlist_wrapper.sv`. Cycle counts must match the RTL's exactly. The
 synthesis fails on combinational loops, multiple or missing drivers, or a
 latch. Breaking one XOR gate in the netlist by hand fails every test. It
-takes about a minute, against the ASIC flow's routed-netlist run
+takes about five minutes, against the ASIC flow's routed-netlist run
 (`make asic-test`), which needs Docker and a full ORFS run.

@@ -1,4 +1,4 @@
-# Vendored riscv-arch-test (rv32i_m and rv64i_m: I, M)
+# Vendored riscv-arch-test (rv64i_m: I, M)
 
 The `riscv-test-suite/` contents here are files copied unmodified from
 [riscv-non-isa/riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test)
@@ -37,29 +37,27 @@ tests here use only `TEST_CASE_1` with no per-test variability to resolve
 instead of pulling in RISCOF for what would otherwise be a single
 always-true condition.
 
-## Scope: `rv32i_m/I` (not all of it) and `rv32i_m/M`
+## Scope: `rv64i_m/I` (not all of it) and `rv64i_m/M`
 
-The base integer suite and the M extension's (all eight tests: `mul-01`
-... `remu-01`, from the same commit) are vendored - no `A`/`F`/`D`/`C`
-extensions, and no `rv32i_m/privilege` (needs CSR/trap support this core
-doesn't have, same reasoning as `tests/riscv-tests/README.md`'s
-exclusions). The M tests use only `TEST_CASE_1` too.
+The base integer suite (with `addw`, `ld`, `sd`, ...) and the M
+extension's (`mul-01` ... `remuw-01`, from the same commit) are vendored -
+no `A`/`F`/`D`/`C` extensions, and no `rv64i_m/privilege` (needs CSR/trap
+support this core doesn't have, same reasoning as
+`tests/riscv-tests/README.md`'s exclusions). The M tests use only
+`TEST_CASE_1` too.
 
-Within `rv32i_m/I`, seven tests are left out entirely:
+Within `rv64i_m/I`, seven tests are left out entirely:
 **`beq`, `bge`, `bgeu`, `blt`, `bltu`, `bne`, `jal`**. These
 `riscv_ctg`-generated coverage tests compile to far more code than the rest
 of the suite - `jal-01` alone needs on the order of 1.7MB of `.text`, wildly
 beyond anything reasonable for this core's memory model (the largest test
-actually vendored, `sltu-01`, needs about 15.4KB). Branch and jump
+actually vendored, `divu-01`, needs about 45KB, and links with
+`tests/env/arch_test_link.ld`'s 48K of code and 16K of data). Branch and jump
 correctness aren't a coverage gap as a result: `tests/riscv-tests` already
 vendors individual `beq`/`bne`/`blt`/`bge`/`bltu`/`bgeu`/`jal`/`jalr` tests,
 and `spike-check`'s full retirement-trace comparison exercises every taken
 branch, jump, and pipeline flush in every test program regardless.
 
-## `rv64i_m`
-
-The RV64 suites, from the same commit: `I` (with `addw`, `ld`, `sd`, ...)
-and `M`, leaving out the same seven branch and jump tests for the same
-reason. Their programs are bigger, so they link with
-`tests/env/arch_test_link64.ld` (48K of code, 16K of data).
+The RV32 suites (`rv32i_m`) were removed with RV32 in Phase 8; they're at
+the `rv32-final` tag.
 

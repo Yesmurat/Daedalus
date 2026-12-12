@@ -1,7 +1,7 @@
 /*
 Minimal model_test.h target adaptation for riscv-arch-test (old-framework-3.x,
-riscv-test-suite/rv32i_m/I - the base integer suite only, see
-tests/riscv-arch-test/README.md for why).
+riscv-test-suite/rv64i_m/I and M; scope in
+tests/riscv-arch-test/README.md).
 
 Upstream's own example target files (riscof-plugins/rv32/.../env/model_test.h)
 assume either Spike's HTIF tohost/fromhost mechanism or a real trap handler

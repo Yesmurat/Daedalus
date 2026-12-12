@@ -1,13 +1,14 @@
 /*
-Minimal riscv_test.h environment for this RV32I-only core.
+Minimal riscv_test.h environment for the user-level tests (rv64ui, rv64um);
+the machine-mode ones use env/m.
 
-The vendored test bodies under tests/riscv-tests/isa/{rv32ui,rv64ui}/ and
+The vendored test bodies under tests/riscv-tests/isa/{rv64ui,rv64um}/ and
 tests/riscv-tests/isa/macros/scalar/test_macros.h are unmodified upstream
 riscv-tests sources (see tests/riscv-tests/LICENSE), but upstream's own
 environment (env/p/riscv_test.h in the riscv-test-env repo) sets up a
 trap vector, PMPs, and signals pass/fail via `ecall` caught by an M-mode
-trap handler writing to a `tohost` HTIF location - all of which needs
-privileged-mode CSR and trap support this core doesn't implement.
+trap handler writing to a `tohost` HTIF location - none of which the
+user-level tests need.
 
 This header provides the same macro API the test bodies expect
 (RVTEST_RV32U/RVTEST_CODE_BEGIN/END, RVTEST_PASS/FAIL, RVTEST_DATA_BEGIN/

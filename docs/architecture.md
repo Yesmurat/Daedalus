@@ -140,18 +140,18 @@ Mostly to get the clock up.
   into MEM behind bubbles (`StallE`/`FlushM`); a redirect from an older
   mispredicted branch aborts it.
 
-## RV64
+## 64 bits
 
-`XLEN = 64` (a parameter of `core` and `riscv`, down to every module) makes
-the same pipeline RV64IM. `XLEN = 32` stays the default, and the same
-hardware it was: proven equivalent to the netlists from before.
+The core is RV64IM: `XLEN`, a parameter of every module, is the width's
+name, fixed at 64 (RV32 was dropped in Phase 8; it's at the `rv32-final`
+tag). What 64 bits change from the textbook's 32:
 
 - **The 32-bit forms** (`addw`, `slliw`, `divw`, ...) are one flag from
   decode (`WordD`) to the ALU, the multiplier and the divider: the operation
   is done on the low words and the result sign-extended.
 - **Multiply takes a second cycle in EX**, so one every two cycles, and a
   stall like a divide's. EX forms sixteen 16x16 partial products from the
-  operands, as deep as RV32's four; the second cycle reduces them and the
+  operands; the second cycle reduces them and the
   sign correction to two 128-bit numbers with carry-save adders; MEM adds
   those. A single 64x64 multiply, or the sum of seventeen terms in MEM,
   would have set the clock.
@@ -166,8 +166,6 @@ hardware it was: proven equivalent to the netlists from before.
   63, and the upper-half CSRs (`mcycleh`, ..., `mstatush`) don't exist.
 - **Addresses** are 64 bits throughout, cache tags included: wider than any
   memory here needs.
-
-The chip (`soc/chip.sv`) stays RV32.
 
 ## Traps and interrupts
 
