@@ -11,6 +11,11 @@ shows on the pins:
 Prints the cycle count, so RTL and netlist runs can be compared.
 +MAX_CYCLES=<n> bounds the run (default 200000), +TESTNAME=<label> names
 it. Exits non-zero unless the program passed.
+
+Built with --trace-saif (make -C asic power), +SAIF=<file> records how
+often every net toggles over +SAIF_CYCLES=<n> cycles from cycle
++SAIF_START=<n>, in real time at the chip's clock, for the power report;
+the run ends there, its program unfinished.
 */
 #include <cstdio>
 #include <cstdlib>
@@ -18,6 +23,9 @@ it. Exits non-zero unless the program passed.
 #include <string>
 #include <verilated.h>
 #include "Vchip_top.h"
+#if VM_TRACE_SAIF
+#include <verilated_saif_c.h>
+#endif
 
 // From the Makefile (-D): the clock the chip is built for, which fixes its
 // UART's bit time
@@ -45,7 +53,21 @@ int main(int argc, char** argv) {
 	const uint64_t max_cycles = std::strtoull(plusarg(contextp, "MAX_CYCLES=", "200000").c_str(), nullptr, 10);
 	const bool uart = std::string(contextp.commandArgsPlusMatch("UART")) == "+UART";
 
+#if VM_TRACE_SAIF
+	const std::string saif_file = plusarg(contextp, "SAIF=", "");
+	const uint64_t saif_start = std::strtoull(plusarg(contextp, "SAIF_START=", "0").c_str(), nullptr, 10);
+	const uint64_t saif_cycles = std::strtoull(plusarg(contextp, "SAIF_CYCLES=", "0").c_str(), nullptr, 10);
+	contextp.traceEverOn(true);
+#endif
+
 	Vchip_top top{&contextp};
+
+#if VM_TRACE_SAIF
+	// time in ps: half a clock period a step
+	constexpr uint64_t HALF_PS = (500000000000ull + CLK_HZ / 2) / CLK_HZ;
+	VerilatedSaifC saif;
+	top.trace(&saif, 99);
+#endif
 
 	top.clk = 0;
 	top.rst_n = 0;
@@ -75,8 +97,39 @@ int main(int argc, char** argv) {
 
 		top.clk = 1;
 		top.eval();
+#if VM_TRACE_SAIF
+		// time from the window's start: the file's duration counts from 0
+		const uint64_t t = 2 * (cycle - saif_start) * HALF_PS;
+
+		if (!saif_file.empty() && cycle == saif_start) {
+			contextp.time(t);
+			saif.open(saif_file.c_str());
+		}
+
+		if (saif.isOpen()) {
+			contextp.time(t);
+			saif.dump(contextp.time());
+		}
+#endif
 		top.clk = 0;
 		top.eval();
+#if VM_TRACE_SAIF
+		if (saif.isOpen()) {
+			contextp.time(t + HALF_PS);
+			saif.dump(contextp.time());
+
+			if (cycle + 1 == saif_start + saif_cycles) {
+				contextp.time(t + 2 * HALF_PS);
+				saif.dump(contextp.time());
+				saif.close();
+				std::printf("%-12s SAIF: cycles %llu to %llu in %s\n", testname.c_str(),
+					static_cast<unsigned long long>(saif_start), static_cast<unsigned long long>(cycle + 1),
+					saif_file.c_str());
+				top.final();
+				return 0;
+			}
+		}
+#endif
 
 		if (!uart) {
 			continue;

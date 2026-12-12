@@ -54,6 +54,7 @@ CHIP_RTL       := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) \
                   $(addprefix ../soc/,chip.sv io_axil.sv soc_io.sv uart_tx.sv)
 NETLIST_CHIP   ?=
 CHIP_BUILD_DIR ?= obj_dir_chip
+CHIP_VFLAGS    ?=
 
 .PHONY: all synth rand cache chip clean
 
@@ -99,7 +100,7 @@ $(CACHE_BUILD_DIR)/Vtop: $(CACHE_SOURCES) sim_main.cpp
 
 $(CHIP_BUILD_DIR)/Vchip_top: $(CHIP_SOURCES) $(if $(NETLIST_CHIP),$(NETLIST_CHIP),$(CHIP_RTL)) \
 		chip_main.cpp ../asic/chip_clock.mk
-	$(VERILATOR) --cc --exe --build -j 0 --assert --x-assign unique --x-initial unique \
+	$(VERILATOR) --cc --exe --build -j 0 --assert --x-assign unique --x-initial unique $(CHIP_VFLAGS) \
 		$(if $(NETLIST_CHIP),-DNETLIST -Wno-UNOPTFLAT -Wno-PINMISSING,-Wall -Wno-UNUSEDSIGNAL -GCLK_HZ=$(CHIP_CLK_HZ)) \
 		--top-module chip_top -Mdir $(CHIP_BUILD_DIR) \
 		$(if $(NETLIST_CHIP),$(CHIP_SOURCES) $(NETLIST_CHIP),$(addprefix -I,$(RTL_INCDIRS)) $(CHIP_SOURCES) $(CHIP_RTL)) \

@@ -237,10 +237,62 @@ Two things it took to meet the clock:
 Not done yet: 4 KB caches in macros (their shapes are in
 `asic/ram/shapes.mk`), and a die fitted to the design.
 
+## Power
+
+The reports above take ORFS's default switching activity, a rule of thumb.
+`make -C asic power DESIGN=chip RAMS=1` (~12 min) measures it instead: the
+routed netlist runs CoreMark in the chip's testbench, which records how
+often every net toggles over 100,000 cycles (a SAIF file, `+SAIF=` in
+`sim/chip_main.cpp`, 1.05 ms at 95 MHz), and OpenROAD reports the power
+with those rates (`asic/power.tcl`):
+
+```
+== activity from /work/asic/build/power_base_ram1k.saif
+Annotated 178711 pin activities.
+Group                  Internal  Switching    Leakage      Total
+Sequential             3.05e-02   1.01e-03   7.23e-08   3.15e-02  38.0%
+Combinational          4.93e-03   1.41e-02   1.59e-07   1.90e-02  23.0%
+Clock                  1.79e-02   1.44e-02   1.40e-08   3.23e-02  39.0%
+Total                  5.34e-02   2.95e-02   2.45e-07   8.29e-02 100.0%
+```
+
+| RAM chip, standard cells | Default activity | CoreMark |
+|---|---:|---:|
+| Clock tree | 32.3 mW | 32.3 mW |
+| Flip-flops | 30.9 mW | 31.5 mW |
+| Logic | 6.3 mW | 19.0 mW |
+| Total | 69.6 mW | 82.9 mW |
+
+A window 1.2 million cycles later gives the same within 0.3%. The logic
+takes three times the rule of thumb; the clock tree and the flip-flops
+cost the same either way, since the clock toggles every cycle whatever the
+program does. Together they're three quarters of the power. Most of it
+clocks flip-flops that keep their value: 5,685 of the 6,950 are enable
+flip-flops (`edfxtp`), clocked every cycle whether they load or not -
+26 mW by themselves. By block (the flip-flops' own power, without the clock
+tree driving them):
+
+| Block | Flip-flops | Power |
+|---|---:|---:|
+| Register file | 1,984 | 8.9 mW |
+| Multiplier | 879 | 4.0 mW |
+| Data cache | 545 | 2.6 mW |
+| Branch predictor | 526 | 2.4 mW |
+| ID/EX | 401 | 2.2 mW |
+| CSR unit | 450 | 1.8 mW |
+| Instruction cache | 394 | 1.6 mW |
+| EX/MEM | 316 | 1.5 mW |
+
+The register file writes at most one of its 31 registers a cycle, and
+clocks all of them. Leakage is under a microwatt. The RAM macros are left
+out, as in the flow's report: in simulation their cells are cache_ram's
+model, and their timing models carry no power (at default activity, timed
+alone, 13.3 mW).
+
 ## Not covered yet
 
-Timing at the typical corner only (25 °C, 1.8 V); power at ORFS's default
-switching activity; ORFS's KLayout decks rather than the full SKY130
+Timing at the typical corner only (25 °C, 1.8 V); the RAM macros' power at
+default activity; ORFS's KLayout decks rather than the full SKY130
 sign-off (Magic and Netgen on the complete PDK); true SRAM bit cells (the
 caches' macros are standard cells).
 For a chip that's actually made: pads, a main memory over few pins (QSPI

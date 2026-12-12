@@ -11,6 +11,9 @@
 #                  the chip's also runs the FreeRTOS demo, and compares cycle
 #                  counts with the RTL's
 #   make report    the summary again (timing, area, power, DRC/LVS)
+#   make power     the chip's power from CoreMark's activity on its routed
+#                  netlist, against the flow's default-activity estimate
+#                  (DESIGN=chip only)
 #   make clean
 #
 #   CLOCK_PERIOD=<ns>   the clock to close timing at (default 9: 111 MHz for
@@ -59,8 +62,8 @@ RESULTS      := $(BUILD)/results/sky130hd/$(NICKNAME)/$(VARIANT)
 
 # The repo is mounted at /work; ORFS runs as you, not root, so what it
 # writes under build/ stays yours.
-DOCKER_RUN := docker run --rm --user $(shell id -u):$(shell id -g) -e HOME=/tmp \
-              -e CLOCK_PERIOD=$(CLOCK_PERIOD) -e EARLY=$(EARLY) -e PREFETCH=$(PREFETCH) -e RAMS=$(RAMS) -e KB=$(KB) -e SETUP_SLACK_MARGIN -v $(ROOT):/work \
+DOCKER_RUN  = docker run --rm --user $(shell id -u):$(shell id -g) -e HOME=/tmp \
+              -e CLOCK_PERIOD=$(CLOCK_PERIOD) -e EARLY=$(EARLY) -e PREFETCH=$(PREFETCH) -e RAMS=$(RAMS) -e KB=$(KB) -e SETUP_SLACK_MARGIN $(DOCKER_ENV) -v $(ROOT):/work \
               -w /OpenROAD-flow-scripts/flow $(IMAGE)
 ORFS = $(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && make DESIGN_CONFIG=/work/asic/$(CONFIG) \
        WORK_HOME=/work/asic/$(BUILD) FLOW_VARIANT=$(VARIANT) $(1)' > $(LOG)$(VARIANT)_$(1).log 2>&1 \
@@ -68,7 +71,7 @@ ORFS = $(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && make DESIGN_CONFIG=
 
 REPORT := python3 $(ROOT)/scripts/asic_report.py $(BUILD) $(VARIANT) $(CLOCK_PERIOD) $(NICKNAME)
 
-.PHONY: all drc lvs test report image clean
+.PHONY: all drc lvs test report power image clean
 
 all: image | $(BUILD)
 	@$(call ORFS,finish)
@@ -131,6 +134,38 @@ test: $(NETLIST)
 
 endif
 
+# Power from activity: the routed netlist runs CoreMark in the chip's
+# testbench (sim/chip_main.cpp), recording how often every net toggles over
+# POWER_CYCLES cycles from cycle POWER_START (a SAIF file), and OpenROAD
+# reports the power with those rates (power.tcl). The RAM macros' cells are
+# their models in simulation, and their timing models carry no power: they
+# are left out, as in the flow's report.
+POWER_START  ?= 300000
+POWER_CYCLES ?= 100000
+POWER_SAIF   := $(BUILD)/power_$(VARIANT).saif
+
+ifeq ($(DESIGN),chip)
+power: DOCKER_ENV = -e SAIF=/work/asic/$(POWER_SAIF) -e SAIF_SCOPE=TOP/chip_top/dut
+power: $(POWER_SAIF) image
+	@$(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && make DESIGN_CONFIG=/work/asic/$(CONFIG) \
+		WORK_HOME=/work/asic/$(BUILD) FLOW_VARIANT=$(VARIANT) run RUN_SCRIPT=/work/asic/power.tcl \
+		RUN_LOG_NAME_STEM=power' > $(LOG)$(VARIANT)_power.log 2>&1 || { tail -n 30 $(LOG)$(VARIANT)_power.log; exit 1; }
+	@sed -n '/^== /,/^Total/p' $(LOG)$(VARIANT)_power.log | grep -E '^==|^Annotated|^Group|^Sequential|^Combinational|^Clock|^Total'
+
+$(POWER_SAIF): $(NETLIST)
+	@$(MAKE) --no-print-directory -s -C $(ROOT)/bench build/coremark.hex
+	@$(MAKE) --no-print-directory -s -C $(ROOT)/sim chip NETLIST_CHIP=$(abspath $(NETLIST)) \
+		CHIP_BUILD_DIR=obj_dir_chip_power CHIP_VFLAGS="--trace-saif --trace-underscore" \
+		>$(BUILD)/chip_power_build.log 2>&1 || { tail -n 20 $(BUILD)/chip_power_build.log; exit 1; }
+	@$(ROOT)/sim/obj_dir_chip_power/Vchip_top +verilator+seed+1 +verilator+rand+reset+2 +UART \
+		+TESTNAME=coremark +MEM=$(ROOT)/bench/build/coremark.hex +MAX_CYCLES=$$(( $(POWER_START) + $(POWER_CYCLES) + 1 )) \
+		+SAIF=$(POWER_SAIF).tmp +SAIF_START=$(POWER_START) +SAIF_CYCLES=$(POWER_CYCLES) | tail -n 1
+	@mv $(POWER_SAIF).tmp $(POWER_SAIF)
+else
+power:
+	@echo "make power: DESIGN=chip only (the pipeline's netlist has no CoreMark testbench)"; exit 1
+endif
+
 image:
 	@docker image inspect $(IMAGE) >/dev/null 2>&1 || docker build -q -t $(IMAGE) .
 
@@ -138,4 +173,4 @@ $(BUILD):
 	@mkdir -p $(BUILD)
 
 clean:
-	rm -rf $(BUILD) $(ROOT)/sim/obj_dir_asic $(ROOT)/sim/obj_dir_chip_gate
+	rm -rf $(BUILD) $(ROOT)/sim/obj_dir_asic $(ROOT)/sim/obj_dir_chip_gate $(ROOT)/sim/obj_dir_chip_power

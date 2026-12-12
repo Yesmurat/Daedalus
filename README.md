@@ -78,13 +78,14 @@ Tested on Ubuntu 24.04, as in CI.
 | `make asic` / `asic-test` | the pipeline: SKY130 RTL to GDSII / riscv-tests on the routed netlist (needs Docker) | under 1 h |
 | `make chip-rtl-test` | the tests and FreeRTOS on the chip's RTL (`soc/chip.sv`) | seconds |
 | `make chip` / `chip-signoff` / `chip-test` | the chip: RTL to GDSII / DRC and LVS / the tests and FreeRTOS on the routed netlist (needs Docker) | hours |
+| `make -C asic power DESIGN=chip RAMS=1` | the routed chip's power from CoreMark's simulated activity | ~12 min |
 
 ## Documentation
 
 - [docs/architecture.md](docs/architecture.md) - the pipeline, the memory system, and why they're built that way
 - [docs/integration.md](docs/integration.md) - the core's interfaces (AXI4, AXI4-Lite, interrupts) and how to build a system around it
 - [docs/verification.md](docs/verification.md) - every check, how it works, and the bugs planted to prove it catches them
-- [docs/asic.md](docs/asic.md) - the SKY130 flow, timing, sign-off checks
+- [docs/asic.md](docs/asic.md) - the SKY130 flow, timing, sign-off checks, power
 - [docs/performance.md](docs/performance.md) - CoreMark, Dhrystone and Embench-IoT, where the cycles go, each optimization step, what caches cost
 - [rtl/cache/README.md](rtl/cache/README.md) - the caches, the memory bus and the memory model
 

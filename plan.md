@@ -323,7 +323,14 @@ build directories went, and the bus masters' proofs became 64-bit. Not the
 same netlist: the CSR unit had kept unreachable logic for the RV32-only
 CSRs at 64 bits; the pipeline and both chips were rebuilt and signed off
 again (docs/asic.md), the pipeline and the flip-flop chip now with a 1.0 ns
-repair margin: at 0.5 they missed 9 and 10.5 ns by 0.17 and 0.27 ns. The design studies in docs/performance.md stay as
+repair margin: at 0.5 they missed 9 and 10.5 ns by 0.17 and 0.27 ns.
+
+Power measured (2026-12-12, branch `power`): `make -C asic power` runs
+CoreMark on the routed RAM chip and reports power from its simulated
+activity - 82.9 mW of standard cells against 69.6 at default activity, three
+quarters of it clocking flip-flops, most of which keep their value (the
+register file alone about 18 mW with its share of the clock tree). Next:
+clock gating, the register file first, measured the same way. The design studies in docs/performance.md stay as
 measured, on RV32.
 
 ## Phase 9: dual-issue in-order (a week or more)
