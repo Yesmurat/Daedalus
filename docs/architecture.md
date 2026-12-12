@@ -1,5 +1,13 @@
 # Architecture
 
+![The whole SoC](soc.svg)
+
+The SoC as built in SKY130 (`soc/chip.sv`): the core with its caches and
+bus masters, the peripherals, the chip's pins, and main memory off the
+chip. The figure is drawn by `docs/soc.py`.
+
+## The core
+
 A classic 5-stage in-order pipeline from *Digital Design and Computer
 Architecture: RISC-V Edition* (Harris & Harris), plus byte/halfword loads
 and stores (`loadext`, per-byte `dmem` write enables), which the textbook
