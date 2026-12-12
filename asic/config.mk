@@ -23,8 +23,7 @@ export KLAYOUT_LVS_FILE = $(ASIC_DIR)/lvs.py
 
 export CORE_UTILIZATION = 40
 
-# Timing repair aims 0.5 ns past zero slack: detailed routing takes back
-# some that nothing repairs afterwards - about 0.4 ns since the CSRs made the
-# core bigger - and with less margin every clock tried missed by about that
-# much.
-export SETUP_SLACK_MARGIN ?= 0.5
+# Timing repair aims 1.0 ns past zero slack: detailed routing takes back
+# some that nothing repairs afterwards - 0.4 to 0.7 ns at 64 bits; at 0.5 the
+# 9 ns clock missed by 0.17 ns
+export SETUP_SLACK_MARGIN ?= 1.0

@@ -65,4 +65,6 @@ export PLACE_DENSITY    ?= 0.45
 ifeq ($(NOMUX4),1)
 export DONT_USE_CELLS += sky130_fd_sc_hd__mux4_1 sky130_fd_sc_hd__mux4_2 sky130_fd_sc_hd__mux4_4
 endif
-export SETUP_SLACK_MARGIN ?= 0.5
+# as the pipeline's (config.mk): at 0.5 the RV64 chip once met 10.5 ns and
+# once missed by 0.27 ns
+export SETUP_SLACK_MARGIN ?= 1.0
