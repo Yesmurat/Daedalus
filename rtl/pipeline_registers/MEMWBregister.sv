@@ -1,5 +1,5 @@
 // MEM -> WB pipeline register
-module MEMWBregister #(parameter int XLEN = 32) (
+module MEMWBregister #(parameter int XLEN = 64) (
 
     input  logic            clk,
     input  logic            clr,

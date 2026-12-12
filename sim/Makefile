@@ -1,10 +1,6 @@
 VERILATOR ?= verilator
 RTL_DIR    := ../rtl
-# XLEN=64 builds into obj_dir*64
-XLEN       ?= 32
-SUF        := $(filter 64,$(XLEN))
-BUILD_DIR  := obj_dir$(SUF)
-XFLAGS     := -GXLEN=$(XLEN) -CFLAGS -DXLEN=$(XLEN)
+BUILD_DIR  := obj_dir
 TOP        := top
 
 # rtl/ is organized into subfolders by role (control/, pipeline_registers/,
@@ -19,8 +15,8 @@ RTL_INCDIRS := $(sort $(dir $(RTL_SOURCES)))
 # models, but with the core replaced by Yosys's synthesized netlist behind
 # netlist_wrapper.sv. Lint is left at Verilator's defaults here - the
 # netlist is machine-generated, so -Wall's style warnings would be noise.
-SYNTH_BUILD_DIR := obj_dir_synth$(SUF)
-NETLIST         := ../synth/build$(SUF)/riscv_netlist.v
+SYNTH_BUILD_DIR := obj_dir_synth
+NETLIST         := ../synth/build/riscv_netlist.v
 NETLIST_SOURCES := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/ram.sv $(RTL_DIR)/common/store_lanes.sv \
                    netlist_wrapper.sv $(NETLIST) $(SOC_IO)
 # Extra Verilator flags for the netlist build (asic/Makefile's gate-level
@@ -32,7 +28,7 @@ NETLIST_VFLAGS  ?=
 # instead of Verilator's default of zero, so the core must reach a known
 # state through its reset alone. That matters since the register file and
 # most pipeline datapath fields deliberately aren't reset.
-RAND_BUILD_DIR := obj_dir_rand$(SUF)
+RAND_BUILD_DIR := obj_dir_rand
 
 # Cached variant (`make cache-test`): the core behind instruction and data
 # caches (rtl/core.sv) and a latency-model main memory, one build per cache
@@ -44,7 +40,7 @@ WB     ?= 4
 IWAYS  ?= $(or $(WAYS),4)
 DWAYS  ?= $(or $(WAYS),2)
 WBACK  ?= 1
-CACHE_BUILD_DIR := obj_dir_cache$(SUF)_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWAYS)_$(DWAYS)
+CACHE_BUILD_DIR := obj_dir_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWAYS)_$(DWAYS)
 CACHE_SOURCES   := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) cache_top.sv axi_mem.sv \
                    axi4_check.sv axil_check.sv ../soc/io_axil.sv $(SOC_IO)
 
@@ -57,7 +53,7 @@ CHIP_SOURCES   := chip_top.sv axi_mem.sv axi4_check.sv
 CHIP_RTL       := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) \
                   $(addprefix ../soc/,chip.sv io_axil.sv soc_io.sv uart_tx.sv)
 NETLIST_CHIP   ?=
-CHIP_BUILD_DIR ?= obj_dir_chip$(SUF)
+CHIP_BUILD_DIR ?= obj_dir_chip
 
 .PHONY: all synth rand cache chip clean
 
@@ -74,7 +70,7 @@ chip: $(CHIP_BUILD_DIR)/Vchip_top
 $(BUILD_DIR)/Vtop: $(RTL_SOURCES) $(SOC_IO) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wall \
 		-Wno-UNUSEDSIGNAL \
-		--top-module $(TOP) $(XFLAGS) \
+		--top-module $(TOP) \
 		-Mdir $(BUILD_DIR) \
 		$(addprefix -I,$(RTL_INCDIRS)) $(RTL_SOURCES) $(SOC_IO) \
 		--exe sim_main.cpp \
@@ -84,7 +80,7 @@ $(RAND_BUILD_DIR)/Vtop: $(RTL_SOURCES) $(SOC_IO) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wall \
 		-Wno-UNUSEDSIGNAL \
 		--x-assign unique --x-initial unique \
-		--top-module $(TOP) $(XFLAGS) \
+		--top-module $(TOP) \
 		-Mdir $(RAND_BUILD_DIR) \
 		$(addprefix -I,$(RTL_INCDIRS)) $(RTL_SOURCES) $(SOC_IO) \
 		--exe sim_main.cpp \
@@ -93,7 +89,7 @@ $(RAND_BUILD_DIR)/Vtop: $(RTL_SOURCES) $(SOC_IO) sim_main.cpp
 $(CACHE_BUILD_DIR)/Vtop: $(CACHE_SOURCES) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wall --assert \
 		-Wno-UNUSEDSIGNAL \
-		--top-module cache_top --prefix Vtop $(XFLAGS) \
+		--top-module cache_top --prefix Vtop \
 		-GICACHE_BYTES=$(ICACHE) -GDCACHE_BYTES=$(DCACHE) -GLINE_BYTES=$(LINE) -GWB_DEPTH=$(WB) \
 		-GICACHE_WAYS=$(IWAYS) -GDCACHE_WAYS=$(DWAYS) \
 		-GWRITE_BACK="1'b$(WBACK)" -Mdir $(CACHE_BUILD_DIR) \
@@ -104,7 +100,7 @@ $(CACHE_BUILD_DIR)/Vtop: $(CACHE_SOURCES) sim_main.cpp
 $(CHIP_BUILD_DIR)/Vchip_top: $(CHIP_SOURCES) $(if $(NETLIST_CHIP),$(NETLIST_CHIP),$(CHIP_RTL)) \
 		chip_main.cpp ../asic/chip_clock.mk
 	$(VERILATOR) --cc --exe --build -j 0 --assert --x-assign unique --x-initial unique \
-		$(if $(NETLIST_CHIP),-DNETLIST -Wno-UNOPTFLAT -Wno-PINMISSING -GXLEN=$(XLEN),-Wall -Wno-UNUSEDSIGNAL -GXLEN=$(XLEN) -GCLK_HZ=$(CHIP_CLK_HZ)) \
+		$(if $(NETLIST_CHIP),-DNETLIST -Wno-UNOPTFLAT -Wno-PINMISSING,-Wall -Wno-UNUSEDSIGNAL -GCLK_HZ=$(CHIP_CLK_HZ)) \
 		--top-module chip_top -Mdir $(CHIP_BUILD_DIR) \
 		$(if $(NETLIST_CHIP),$(CHIP_SOURCES) $(NETLIST_CHIP),$(addprefix -I,$(RTL_INCDIRS)) $(CHIP_SOURCES) $(CHIP_RTL)) \
 		--exe chip_main.cpp -CFLAGS -DCLK_HZ=$(CHIP_CLK_HZ) \
@@ -114,16 +110,16 @@ $(CHIP_BUILD_DIR)/Vchip_top: $(CHIP_SOURCES) $(if $(NETLIST_CHIP),$(NETLIST_CHIP
 # sees a loop through IMemAddr that isn't one bit by bit - it feeds the
 # branch predictor's table, whose read is registered (Yosys's `check`
 # finds no loop). The warning is about simulation speed, not correctness.
-# -fno-gate: Verilator 5.020 (CI's) miscompiles the RV64 netlist's
+# -fno-gate: Verilator 5.020 (CI's) miscompiles the netlist's
 # multiplier with its gate optimization - the same netlist passes without it,
 # with -O0, and with a newer Verilator.
 $(SYNTH_BUILD_DIR)/Vtop: $(NETLIST_SOURCES) sim_main.cpp
 	$(VERILATOR) --cc --exe --build --trace -Wno-UNOPTFLAT -fno-gate $(NETLIST_VFLAGS) \
-		--top-module $(TOP) $(XFLAGS) \
+		--top-module $(TOP) \
 		-Mdir $(SYNTH_BUILD_DIR) \
 		$(NETLIST_SOURCES) \
 		--exe sim_main.cpp \
 		-o Vtop
 
 clean:
-	rm -rf obj_dir obj_dir64 obj_dir_synth obj_dir_synth64 obj_dir_rand obj_dir_rand64 obj_dir_cache_* obj_dir_chip*
+	rm -rf obj_dir obj_dir_synth obj_dir_rand obj_dir_cache_* obj_dir_chip* obj_dir_asic

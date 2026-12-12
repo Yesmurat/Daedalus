@@ -1,9 +1,6 @@
 YOSYS     ?= yosys
 RTL_DIR   := ../rtl
-# XLEN=64 synthesizes the RV64 pipeline, into build64/
-XLEN      ?= 32
-SUF       := $(filter 64,$(XLEN))
-BUILD_DIR := build$(SUF)
+BUILD_DIR := build
 TOP       := riscv
 
 # Technology-independent synthesis of the core (rtl/riscv.sv and below)
@@ -16,7 +13,7 @@ SIM_ONLY    := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/ram.sv
 NOT_RISCV   := $(RTL_DIR)/core.sv $(wildcard $(RTL_DIR)/cache/*.sv $(RTL_DIR)/bus/*.sv)
 RTL_SOURCES := $(filter-out $(SIM_ONLY) $(NOT_RISCV),$(wildcard $(RTL_DIR)/*.sv $(RTL_DIR)/*/*.sv))
 
-READ := read_verilog -sv $(RTL_SOURCES); chparam -set XLEN $(XLEN) $(TOP); hierarchy -check -top $(TOP)
+READ := read_verilog -sv $(RTL_SOURCES); hierarchy -check -top $(TOP)
 
 # Fails the build on combinational loops, multiple/undriven drivers
 # (check -assert) or any inferred latch, rather than just logging them.
@@ -47,4 +44,4 @@ $(BUILD_DIR)/generic.stat: $(BUILD_DIR)/$(TOP)_netlist.v
 	@:
 
 clean:
-	rm -rf build build64
+	rm -rf build

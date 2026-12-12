@@ -16,7 +16,7 @@ limitations under the License.
 Original Author: Shay Gal-on
 */
 
-/* CoreMark port for the Daedalus SoC (soc/soc.sv): bare metal, RV32I, no
+/* CoreMark port for the Daedalus SoC (soc/soc.sv): bare metal, RV64IM, no
  * libc. Adapted from upstream's barebones/core_portme.h - the porting
  * template - with the configuration below filled in.
  *
@@ -46,7 +46,7 @@ typedef signed int     ee_s32;
 typedef double         ee_f32;
 typedef unsigned char  ee_u8;
 typedef unsigned int   ee_u32;
-typedef unsigned long  ee_ptr_int; /* as wide as a pointer, RV32 or RV64 */
+typedef unsigned long  ee_ptr_int; /* as wide as a pointer */
 typedef size_t         ee_size_t;
 
 /* Align an offset to point to a 32-bit value (used by the matrix

@@ -1,4 +1,4 @@
-module adder #(parameter int XLEN = 32) (
+module adder #(parameter int XLEN = 64) (
 
     input  logic [XLEN-1:0] a,
     input  logic [XLEN-1:0] b,

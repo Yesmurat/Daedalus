@@ -1,5 +1,5 @@
 /*
-Verilator harness for the RV32I core.
+Verilator harness for the RV64IM core.
 
 Runs the design against whatever program is loaded via +MEM= and
 watches the data-memory write bus for a store to SIGNATURE_ADDR. Test
@@ -34,13 +34,13 @@ scripts/arch_test_diff.py to compare against.
 #include "Vtop.h"
 
 #ifndef XLEN
-#define XLEN 32 // the netlist builds
+#define XLEN 64 // the netlist builds
 #endif
 
 static constexpr int XBYTES = XLEN / 8; // the data port's width
 
 static constexpr uint32_t SIGNATURE_ADDR = 0x80002ffc;
-static constexpr uint32_t HALT_ADDR      = XLEN == 64 ? 0x8000fffc : 0x80009ffc;
+static constexpr uint32_t HALT_ADDR      = 0x8000fffc;
 static constexpr uint32_t ARCHTEST_MEM_BASE = 0x80000000;
 static constexpr uint32_t ARCHTEST_MEM_SIZE = 0x10000; // covers code (32K) and data (8K), see arch_test_link.ld
 static constexpr vluint64_t MAX_CYCLES = 200000; // default; +MAX_CYCLES=<n> overrides

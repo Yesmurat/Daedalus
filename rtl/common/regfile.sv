@@ -2,7 +2,7 @@
 Register file: x1-x31 in flip-flops, not reset (RISC-V allows it), read
 in ID with a write-first bypass from WB; x0 reads zero, even while written.
 */
-module regfile #(parameter int XLEN = 32) (
+module regfile #(parameter int XLEN = 64) (
 
     input  logic            clk,
     input  logic            we3,

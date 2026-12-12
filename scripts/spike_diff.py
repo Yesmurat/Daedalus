@@ -23,7 +23,7 @@ import subprocess
 import sys
 
 SPIKE        = os.environ.get("SPIKE_BIN", "spike")
-SPIKE_ISA    = "rv{}im_zicsr_zicntr_zifencei"  # the width, from the ELF
+SPIKE_ISA    = "rv64im_zicsr_zicntr_zifencei"
 SPIKE_MEM    = "0x80000000:0x4000"  # must cover tests/env/link.ld's IMEM+DMEM span
 PROGRAM_BASE = 0x80000000           # spike's own boot stub lives below this
 
@@ -39,22 +39,16 @@ CSRs whose values the two may rightly differ on: implementation IDs
 register written by reading one is left out of the comparison, both sides.
 """
 
-UNCOMPARED_CSRS = {0xF11, 0xF12, 0xF13,                       # mvendorid, marchid, mimpid
-                   0xB00, 0xB80, 0xB02, 0xB82,                # mcycle(h), minstret(h)
-                   0xC00, 0xC80, 0xC01, 0xC81, 0xC02, 0xC82}  # cycle, time, instret
+UNCOMPARED_CSRS = {0xF11, 0xF12, 0xF13,  # mvendorid, marchid, mimpid
+                   0xB00, 0xB02,         # mcycle, minstret
+                   0xC00, 0xC01, 0xC02}  # cycle, time, instret
 
 def reads_uncompared_csr(insn):
 	return (insn & 0x7f) == 0x73 and (insn >> 12) & 3 != 0 and (insn >> 20) in UNCOMPARED_CSRS
 
-def xlen(elf):
-
-	# the ELF's class byte: 1 for 32 bits, 2 for 64
-	with open(elf, "rb") as f:
-		return 64 if f.read(5)[4] == 2 else 32
-
 def run_spike(elf, instructions):
 
-	cmd = [SPIKE, f"--isa={SPIKE_ISA.format(xlen(elf))}", "--priv=m", "--pmpregions=0", f"-m{SPIKE_MEM}", "--log-commits",
+	cmd = [SPIKE, f"--isa={SPIKE_ISA}", "--priv=m", "--pmpregions=0", f"-m{SPIKE_MEM}", "--log-commits",
 	       f"--instructions={instructions}", elf]
 
 	result = subprocess.run(cmd, capture_output=True, text=True)

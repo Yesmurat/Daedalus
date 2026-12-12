@@ -8,14 +8,13 @@ what was fetched behind it is fetched again. Nothing changes while stall
 is high.
 
 	mstatus   MIE, MPIE; MPP reads M     mie, mip  MSI, MTI, MEI
-	mtvec     direct or vectored         misa      RV32IM or RV64IM, read-only
+	mtvec     direct or vectored         misa      RV64IM, read-only
 	mscratch, mepc (low bits zero), mcause, mtval (bad address or target)
 	mcycle, minstret (64-bit); cycle, time (= mtime), instret read-only
-	zero: mstatush, mhpmcounter/mhpmevent3-31, mvendorid ... mconfigptr
-	RV32 only: mstatush and the counters' upper halves (mcycleh ...)
+	zero: mhpmcounter/mhpmevent3-31, mvendorid ... mconfigptr
 	any other CSR, PMP's included, is illegal
 */
-module csr #(parameter int XLEN = 32) (
+module csr #(parameter int XLEN = 64) (
 
     input  logic            clk,
     input  logic            rst,
@@ -64,10 +63,9 @@ module csr #(parameter int XLEN = 32) (
 
 );
 
-    localparam bit RV32 = XLEN == 32;
 
     // MXL (the top two bits): 1 for 32, 2 for 64; extensions I and M
-    localparam logic [XLEN-1:0] MISA = (XLEN'(RV32 ? 1 : 2) << (XLEN - 2)) | XLEN'(13'h1100);
+    localparam logic [XLEN-1:0] MISA = (XLEN'(2) << (XLEN - 2)) | XLEN'(13'h1100);
 
     // ---------------------------------------------------------------
     // State
@@ -99,23 +97,18 @@ module csr #(parameter int XLEN = 32) (
             12'h301: rdata = MISA;
             12'h304: rdata = mie_v;
             12'h305: rdata = mtvec_v;
-            12'h310: exists = RV32;            // mstatush
             12'h340: rdata = mscratch;
             12'h341: rdata = mepc_v;
             12'h342: rdata = mcause;
             12'h343: rdata = mtval;
             12'h344: rdata = mip_v;
             12'hB00, 12'hC00: rdata = mcycle[XLEN-1:0];
-            12'hB80, 12'hC80: begin rdata = XLEN'(mcycle[63:32]);   exists = RV32; end
             12'hB02, 12'hC02: rdata = minstret[XLEN-1:0];
-            12'hB82, 12'hC82: begin rdata = XLEN'(minstret[63:32]); exists = RV32; end
             12'hC01: rdata = mtime[XLEN-1:0];
-            12'hC81: begin rdata = XLEN'(mtime[63:32]); exists = RV32; end
             12'hF11, 12'hF12, 12'hF13, 12'hF14, 12'hF15: rdata = '0; // IDs, mconfigptr
             default:
-                // mhpmcounter3-31(h), mhpmevent3-31: zero
-                exists = (addr[11:5] == 7'b1011000 || (RV32 && addr[11:5] == 7'b1011100) ||
-                          addr[11:5] == 7'b0011001) && addr[4:0] >= 5'd3;
+                // mhpmcounter3-31, mhpmevent3-31: zero
+                exists = (addr[11:5] == 7'b1011000 || addr[11:5] == 7'b0011001) && addr[4:0] >= 5'd3;
         endcase
     end
 
@@ -195,10 +188,8 @@ module csr #(parameter int XLEN = 32) (
                 12'h341: mepc_n     = wval[XLEN-1:2];
                 12'h342: mcause_n   = wval;
                 12'h343: mtval_n    = wval;
-                12'hB00: mcycle_n[XLEN-1:0]   = wval; // RV32: the low half
-                12'hB80: mcycle_n[63:32]      = wval[31:0];
-                12'hB02: minstret_n[XLEN-1:0] = wval;
-                12'hB82: minstret_n[63:32]    = wval[31:0];
+                12'hB00: mcycle_n   = wval;
+                12'hB02: minstret_n = wval;
                 default: ;
             endcase
         end
@@ -207,8 +198,8 @@ module csr #(parameter int XLEN = 32) (
     // A counter write wins; else mcycle counts cycles, minstret commits
     logic cycle_written, instret_written;
 
-    assign cycle_written   = csr_write && (addr == 12'hB00 || addr == 12'hB80);
-    assign instret_written = csr_write && (addr == 12'hB02 || addr == 12'hB82);
+    assign cycle_written   = csr_write && addr == 12'hB00;
+    assign instret_written = csr_write && addr == 12'hB02;
 
     always_ff @(posedge clk) begin
 

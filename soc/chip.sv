@@ -6,7 +6,7 @@ bit time is fixed at synthesis, from CLK_HZ. XLEN 32 or 64.
 */
 module chip #(
 
-    parameter int XLEN         = 32,
+    parameter int XLEN         = 64,
     parameter bit EARLY_RESTART = 1'b1, // the instruction cache's
     parameter bit PREFETCH      = 1'b0,
     parameter int CLK_HZ       = 117_647_059,

@@ -5,7 +5,7 @@
 // bus: its environment's fence.i writes it back from the data cache.
 module chip_top #(
 
-    parameter int XLEN      = 32,
+    parameter int XLEN      = 64,
     parameter int CLK_HZ    = 117_647_059,
     parameter int MEM_DEPTH = 32768 // words: 128 KB
 

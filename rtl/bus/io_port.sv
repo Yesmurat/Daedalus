@@ -6,7 +6,7 @@ on: the word, and whether the slave returned an error - a load or store
 access fault. Only from MEM: nothing can cancel the instruction there any
 more, so a store never reaches a peripheral twice.
 */
-module io_port #(parameter int XLEN = 32) (
+module io_port #(parameter int XLEN = 64) (
 
     input  logic              clk,
     input  logic              rst,

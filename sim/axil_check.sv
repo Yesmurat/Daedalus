@@ -7,7 +7,7 @@
 //   - the core's own rule (rtl/bus/io_port.sv): one access at a time.
 //
 // Error responses are allowed: they're how an access fault arrives.
-module axil_check #(parameter int XLEN = 32) (
+module axil_check #(parameter int XLEN = 64) (
 
     input  logic        clk,
     input  logic        rst,

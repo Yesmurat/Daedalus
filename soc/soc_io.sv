@@ -9,7 +9,7 @@ writes the ones its byte enables reach.
 */
 module soc_io #(
 
-    parameter int XLEN     = 32,
+    parameter int XLEN     = 64,
     parameter int CLK_HZ   = 12_000_000,
     parameter int BAUD     = 115_200,
     parameter int LED_BITS = 7
@@ -25,7 +25,7 @@ module soc_io #(
     input  logic [XLEN-1:0]     addr,
     input  logic [XLEN-1:0]     wdata,  // 	on the byte lanes it's for
     /* verilator lint_off UNUSEDSIGNAL */
-    input  logic [XLEN/8-1:0]   be,     // 	RV64: which registers of a pair
+    input  logic [XLEN/8-1:0]   be,     // 	which registers of a pair
     /* verilator lint_on UNUSEDSIGNAL */
 
     // the access in MEM: a peripheral's? and if so, its read data
@@ -85,8 +85,7 @@ module soc_io #(
 
     always_comb
         for (int r = 0; r < 16; r++)
-            if (XLEN == 64) written[r] = wr && 3'(r >> 1) == sel[3:1] && be_q[4 * (r % 2)];
-            else            written[r] = wr && 4'(r) == sel;
+            written[r] = wr && 3'(r >> 1) == sel[3:1] && be_q[4 * (r % 2)];
 
     assign lo = wdata_q[31:0];
     assign hi = wdata_q[XLEN-1 -: 32];
@@ -161,12 +160,6 @@ module soc_io #(
 
     end
 
-    if (XLEN == 64) begin : g_pair
-        assign rd = {regs[{sel[3:1], 1'b1}], regs[{sel[3:1], 1'b0}]};
-    end
-
-    else begin : g_word
-        assign rd = regs[sel];
-    end
+    assign rd = {regs[{sel[3:1], 1'b1}], regs[{sel[3:1], 1'b0}]};
 
 endmodule // soc_io

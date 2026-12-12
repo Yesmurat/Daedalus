@@ -1,4 +1,4 @@
-module mux2 #(parameter int XLEN = 32) (
+module mux2 #(parameter int XLEN = 64) (
 
     input  logic [XLEN-1:0] d0,
     input  logic [XLEN-1:0] d1,

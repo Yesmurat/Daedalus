@@ -24,7 +24,7 @@
 // each cycle it lasts, unless the pipeline is held up anyway.
 module bench_top #(
 
-    parameter int XLEN       = 32,
+    parameter int XLEN       = 64,
     parameter bit EARLY_RESTART = 1'b1, // the instruction cache's, with CACHED
     parameter bit PREFETCH      = 1'b0,
     parameter int CLK_HZ     = 16_875_000,

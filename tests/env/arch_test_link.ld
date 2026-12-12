@@ -1,8 +1,8 @@
-/* Linker script for riscv-arch-test's rv32i_m/I and M suites: as
+/* Linker script for riscv-arch-test's rv64i_m/I and M suites: as
  * tests/env/link.ld, but sized for their far larger generated code (the
- * largest vendored here, sltu-01, is ~15.4K of .text; see
+ * largest, divu-01, ~45K of .text and ~11K of data; see
  * tests/riscv-arch-test/README.md for the tests left out) - data starts
- * at 0x80008000, with scripts/arch_test_diff.py's Spike `-m` window to
+ * at 0x8000C000, with scripts/arch_test_diff.py's Spike `-m` window to
  * match.
  */
 OUTPUT_ARCH(riscv)
@@ -10,8 +10,8 @@ ENTRY(rvtest_entry_point)
 
 MEMORY
 {
-    CODE (rx) : ORIGIN = 0x80000000, LENGTH = 32K
-    DATA (rw) : ORIGIN = 0x80008000, LENGTH = 8K
+    CODE (rx) : ORIGIN = 0x80000000, LENGTH = 48K
+    DATA (rw) : ORIGIN = 0x8000C000, LENGTH = 16K
 }
 
 SECTIONS

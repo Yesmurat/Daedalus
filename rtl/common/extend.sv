@@ -1,4 +1,4 @@
-module extend #(parameter int XLEN = 32) (
+module extend #(parameter int XLEN = 64) (
 
     input  logic [31:0]     instr,
     input  logic [2:0]      immsrc,

@@ -1,6 +1,6 @@
 module datapath #(
 
-    parameter int        XLEN         = 32,
+    parameter int        XLEN         = 64,
     parameter [XLEN-1:0] RESET_VECTOR = XLEN'(32'h80000000)
 
 ) (
@@ -81,7 +81,7 @@ module datapath #(
     output logic              RegWriteE,
     output logic              RedirectM,  // fetch is redirected from MEM (see csr.sv)
     output logic              ResultNotALUE,
-    output logic              BusyE,      // a divide or (RV64) multiply isn't done
+    output logic              BusyE,      // a divide or multiply isn't done
     output logic              RegWriteM,
     output logic              RegWriteW,
     output logic [4:0]        RdM,
@@ -144,7 +144,7 @@ module datapath #(
             3'b000:  store_byte_enable = (XLEN/8)'(1)  << byte_addr;           // sb
             3'b001:  store_byte_enable = (XLEN/8)'(3)  << half;                // sh
             3'b010:  store_byte_enable = (XLEN/8)'(15) << word;                // sw
-            3'b011:  store_byte_enable = XLEN == 64 ? {(XLEN/8){1'b1}} : '0;   // sd (RV64)
+            3'b011:  store_byte_enable = '1;                                  // sd
             default: store_byte_enable = '0;
         endcase
     endfunction
@@ -433,7 +433,7 @@ module datapath #(
     assign misalignedE  = (MemReadE | MemWriteE) &
                           ((funct3E[1:0] == 2'b01 && addr_lo[0]) ||
                            (funct3E[1:0] == 2'b10 && addr_lo[1:0] != 2'b00) ||
-                           (XLEN == 64 && funct3E[1:0] == 2'b11 && addr_lo != '0));
+                           (funct3E[1:0] == 2'b11 && addr_lo != '0));
     assign targetMisE   = (JumpE | BranchE) & target_lo[1];
     assign ExcOutE      = ExcE | misalignedE;
     assign ExcCauseOutE = ExcE ? ExcCauseE : MemReadE ? 4'd4 : 4'd6;

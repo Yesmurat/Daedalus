@@ -14,13 +14,9 @@
 #
 # Each check runs in build/rf/cores/daedalus/<run>/<check>/, with its log
 # there.
-#
-# XLEN=64 checks the RV64 core, in build/64/, with the configurations derived
-# from the same files (cfg64.sed).
 
 ROOT  := ..
-XLEN  ?= 32
-BUILD := build$(if $(filter 64,$(XLEN)),/64)
+BUILD := build
 
 RISCV_FORMAL := $(abspath $(ROOT)/vendor/riscv-formal)
 SBY_SRC      := $(abspath $(ROOT)/vendor/sby/sbysrc)
@@ -76,16 +72,12 @@ $(BUILD)/bin/sby:
 	@printf '#!/bin/sh\nexec python3 %s/sby.py "$$@"\n' $(SBY_SRC) > $@
 	@chmod +x $@
 
-# riscv-formal's checks, linked; for RV64 a copy, as its csrc_any check holds
-# the value written in 32 bits (rvfi_csrc_any_check.sv, csr_rsval), and so
-# fails on any CSR holding more
-ifeq ($(XLEN),64)
+# riscv-formal's checks, a copy: its csrc_any check holds the value written
+# in 32 bits (rvfi_csrc_any_check.sv, csr_rsval), and so fails on any CSR
+# holding more
 CHECKS_DIR = cp -r $(RISCV_FORMAL)/checks $(TREE)/checks && \
 	sed -i 's/wire \[31:0\] csr_rsval/wire [`RISCV_FORMAL_XLEN-1:0] csr_rsval/' $(TREE)/checks/rvfi_csrc_any_check.sv && \
 	grep -q 'XLEN-1:0\] csr_rsval' $(TREE)/checks/rvfi_csrc_any_check.sv
-else
-CHECKS_DIR = ln -s $(RISCV_FORMAL)/checks $(TREE)/checks
-endif
 
 # Each run's .cfg plus the list of sources, then riscv-formal's generator.
 # sby 0.33 only takes `skip` (check just the last cycle) for its SMT
@@ -93,14 +85,14 @@ endif
 # up to its bound, not only the last. And the waveform solver goes in.
 #
 # (The generated .sby files depend on AIGSMT: `make clean` after changing it.)
-$(STAMP): $(addsuffix .cfg,$(RUNS)) wrapper.sv $(RTL) Makefile $(if $(filter 64,$(XLEN)),cfg64.sed) | $(BUILD)/bin/sby
+$(STAMP): $(addsuffix .cfg,$(RUNS)) wrapper.sv $(RTL) Makefile | $(BUILD)/bin/sby
 	@test -f $(RISCV_FORMAL)/checks/genchecks.py && test -f $(SBY_SRC)/sby.py || { \
 	  echo "riscv-formal or sby missing: git submodule update --init vendor/riscv-formal vendor/sby"; exit 1; }
 	@rm -rf $(TREE) && mkdir -p $(CORE)
 	@$(CHECKS_DIR)
 	@ln -s $(RISCV_FORMAL)/insns $(TREE)/insns
 	@for r in $(RUNS); do \
-	  { $(if $(filter 64,$(XLEN)),sed -f cfg64.sed,cat) $$r.cfg; echo; echo "[verilog-files]"; \
+	  { cat $$r.cfg; echo; echo "[verilog-files]"; \
 	    echo "$(abspath wrapper.sv)"; for f in $(RTL); do echo $$f; done; } > $(CORE)/$$r.cfg; \
 	  (cd $(CORE) && python3 $(RISCV_FORMAL)/checks/genchecks.py $$r >/dev/null) || exit 1; \
 	  sed -i -e '/^skip /d' -e 's/^mode bmc$$/mode bmc\naigsmt $(AIGSMT)/' $(CORE)/$$r/*.sby; \

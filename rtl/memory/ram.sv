@@ -9,7 +9,7 @@ model; not synthesized.
 */
 module ram #(
 
-    parameter int XLEN      = 32,    // the data port's width
+    parameter int XLEN      = 64,    // the data port's width
     parameter int DEPTH     = 16384, // 32-bit words
     parameter     INIT_FILE = ""
 

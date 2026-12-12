@@ -10,7 +10,7 @@
 // with that default. A netlist of another XLEN fails on its port widths.
 module riscv #(
 
-    parameter int        XLEN         = 32,
+    parameter int        XLEN         = 64,
     parameter [XLEN-1:0] RESET_VECTOR = XLEN'(32'h80000000)
 
 ) (

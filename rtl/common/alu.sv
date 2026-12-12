@@ -1,9 +1,9 @@
-module alu #(parameter int XLEN = 32) (
+module alu #(parameter int XLEN = 64) (
 
     input  logic [XLEN-1:0] d0,
     input  logic [XLEN-1:0] d1,
     input  logic [3:0 ]     s,
-    input  logic            word, // RV64's W forms: 32 bits, sign-extended
+    input  logic            word, // the W forms: 32 bits, sign-extended
     output logic [XLEN-1:0] y
 
 );
@@ -14,22 +14,10 @@ module alu #(parameter int XLEN = 32) (
     logic [XLEN-1:0] a, r;
     logic [SHW-1:0]  shamt;
 
-    if (XLEN == 64) begin : g_word
-
-        assign a     = !word        ? d0 :
-                       s == 4'b1001 ? XLEN'($signed(d0[31:0])) : XLEN'(d0[31:0]);
-        assign shamt = {d1[SHW-1] & ~word, d1[SHW-2:0]};
-        assign y     = word ? XLEN'($signed(r[31:0])) : r;
-
-    end
-
-    else begin : g_full
-
-        assign a     = d0;
-        assign shamt = d1[SHW-1:0];
-        assign y     = r;
-
-    end
+    assign a     = !word        ? d0 :
+                   s == 4'b1001 ? XLEN'($signed(d0[31:0])) : XLEN'(d0[31:0]);
+    assign shamt = {d1[SHW-1] & ~word, d1[SHW-2:0]};
+    assign y     = word ? XLEN'($signed(r[31:0])) : r;
 
     always_comb begin
 

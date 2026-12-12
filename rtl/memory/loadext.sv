@@ -1,6 +1,6 @@
 // Load extension, in MEM: the loaded byte, halfword or (RV64) word, sign- or
 // zero-extended
-module loadext #(parameter int XLEN = 32) (
+module loadext #(parameter int XLEN = 64) (
 
     input  logic [2:0]                LoadTypeM, // which is funct3M propagated from funct3D from the control unit
     input  logic [XLEN-1:0]           RD_data,
@@ -12,13 +12,7 @@ module loadext #(parameter int XLEN = 32) (
     // The 32-bit word the access is in
     logic [31:0] word;
 
-    if (XLEN == 64) begin : g_rv64
-        assign word = byteAddrM[2] ? RD_data[XLEN-1 -: 32] : RD_data[31:0];
-    end
-
-    else begin : g_rv32
-        assign word = RD_data;
-    end
+    assign word = byteAddrM[2] ? RD_data[XLEN-1 -: 32] : RD_data[31:0];
 
     logic [7:0]  b;
     logic [15:0] h;
@@ -50,9 +44,8 @@ module loadext #(parameter int XLEN = 32) (
             3'b101: load_data = XLEN'(h);          // lhu
             3'b010: load_data = XLEN'($signed(word)); // lw
 
-            // RV64's own
-            3'b110: load_data = XLEN == 64 ? XLEN'(word) : 'x; // lwu
-            3'b011: load_data = XLEN == 64 ? RD_data     : 'x; // ld
+            3'b110: load_data = XLEN'(word); // lwu
+            3'b011: load_data = RD_data;     // ld
 
             default: load_data = 'x; // don't care
 

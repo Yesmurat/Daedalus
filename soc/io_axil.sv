@@ -6,7 +6,7 @@ in which it's done, then answered: OKAY, or DECERR outside its map.
 */
 module io_axil #(
 
-    parameter int XLEN     = 32,
+    parameter int XLEN     = 64,
     parameter int CLK_HZ   = 12_000_000,
     parameter int BAUD     = 115_200,
     parameter int LED_BITS = 7

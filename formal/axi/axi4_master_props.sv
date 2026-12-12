@@ -10,29 +10,32 @@
 //     words in order (each given on req_wdata a cycle apart after it's
 //     taken);
 //   - number a write's W beats AWLEN + 1, WLAST on the last only;
-//   - one transaction at a time, ID 0, 32-bit beats, reads wrapping and writes incrementing; no
+//   - one transaction at a time, ID 0, XLEN-bit beats, reads wrapping and writes incrementing; no
 //     read until the last write's response;
 //   - hand a read's beats straight back to the bus.
-module axi4_master_formal #(parameter int LINE_WORDS = 4) (input logic clk);
+module axi4_master_formal #(parameter int LINE_WORDS = 4, parameter int XLEN = 64) (input logic clk);
+
+    localparam int NB = XLEN / 8; // bytes a beat
 
     // Free inputs
     (* anyseq *) logic        rst, req_valid, req_write, req_line, req_inst;
-    (* anyseq *) logic [31:0] req_addr, req_wdata;
-    (* anyseq *) logic [3:0]  req_be;
+    (* anyseq *) logic [XLEN-1:0] req_addr, req_wdata;
+    (* anyseq *) logic [NB-1:0]   req_be;
     (* anyseq *) logic        awready, wready, arready, bvalid, rvalid, rlast, bid, rid;
     (* anyseq *) logic [1:0]  bresp, rresp;
-    (* anyseq *) logic [31:0] rdata;
+    (* anyseq *) logic [XLEN-1:0] rdata;
 
     logic        req_ready, resp_valid;
-    logic [31:0] resp_data;
+    logic [XLEN-1:0] resp_data;
     logic        awid, awlock, awvalid, wlast, wvalid, bready, arid, arlock, arvalid, rready;
-    logic [31:0] awaddr, araddr, wdata;
+    logic [XLEN-1:0] awaddr, araddr, wdata;
     logic [7:0]  awlen, arlen;
     logic [2:0]  awsize, arsize, awprot, arprot;
     logic [1:0]  awburst, arburst;
-    logic [3:0]  awcache, arcache, wstrb;
+    logic [3:0]  awcache, arcache;
+    logic [NB-1:0] wstrb;
 
-    axi4_master #(.LINE_WORDS(LINE_WORDS)) dut (
+    axi4_master #(.XLEN(XLEN), .LINE_WORDS(LINE_WORDS)) dut (
 
         .clk        ( clk        ),
         .rst        ( rst        ),
@@ -95,9 +98,9 @@ module axi4_master_formal #(parameter int LINE_WORDS = 4) (input logic clk);
     // What the master owes, from what the bus handed over
     logic        busy_r, busy_w, b_owed;  // a read, a write under way; its response
     logic        t_inst, t_line;
-    logic [31:0] t_addr, t_wdata;
-    logic [3:0]  t_be;
-    logic [31:0] line_words [LINE_WORDS];
+    logic [XLEN-1:0] t_addr, t_wdata;
+    logic [NB-1:0]   t_be;
+    logic [XLEN-1:0] line_words [LINE_WORDS];
     logic [3:0]  given, sent, r_beats;    // a line write's words given, sent; a read's beats
     logic        aw_sent, ar_sent;
 
@@ -165,7 +168,7 @@ module axi4_master_formal #(parameter int LINE_WORDS = 4) (input logic clk);
     // ----------------------------------------------------------------
     // The slave keeps the rules (assumed)
     logic r_wait, b_wait;
-    logic [33:0] r_q;
+    logic [XLEN+1:0] r_q;
     logic [1:0]  b_q;
 
     always_ff @(posedge clk) begin
@@ -187,8 +190,8 @@ module axi4_master_formal #(parameter int LINE_WORDS = 4) (input logic clk);
     // ----------------------------------------------------------------
     // The master's obligations
     logic aw_wait, w_wait, ar_wait;
-    logic [44:0] aw_q, ar_q;
-    logic [36:0] w_q;
+    logic [XLEN+12:0] aw_q, ar_q;
+    logic [XLEN+NB:0] w_q;
 
     always_ff @(posedge clk) begin
         aw_wait <= !rst && awvalid && !awready;
@@ -208,7 +211,7 @@ module axi4_master_formal #(parameter int LINE_WORDS = 4) (input logic clk);
 
         // Fixed fields
         assert (awid == 1'b0 && arid == 1'b0);
-        assert (awsize == 3'b010 && arsize == 3'b010);
+        assert (awsize == 3'($clog2(NB)) && arsize == 3'($clog2(NB)));
         assert (awburst == 2'b01 && arburst == 2'b10);
 
         // Nothing up in the cycle a request is taken
@@ -227,7 +230,7 @@ module axi4_master_formal #(parameter int LINE_WORDS = 4) (input logic clk);
         if (awvalid) assert (awaddr == t_addr && awlen == (t_line ? 8'(LINE_WORDS - 1) : 8'd0));
         if (wvalid && !t_line) assert (wdata == t_wdata && wstrb == t_be && wlast && sent == 4'd0);
         if (wvalid && t_line) begin
-            assert (sent < 4'(LINE_WORDS) && wstrb == 4'hf && wlast == (sent == 4'(LINE_WORDS - 1)));
+            assert (sent < 4'(LINE_WORDS) && wstrb == '1 && wlast == (sent == 4'(LINE_WORDS - 1)));
             assert (sent < given && wdata == line_words[sent[$clog2(LINE_WORDS)-1:0]]);
         end
 

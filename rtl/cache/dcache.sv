@@ -9,7 +9,7 @@ instruction cache drop its lines (ic_inval) before it completes.
 */
 module dcache #(
 
-    parameter int XLEN       = 32,
+    parameter int XLEN       = 64,
     parameter int BYTES      = 4096,
     parameter int LINE_BYTES = 16,
     parameter bit WRITE_BACK = 1'b1,

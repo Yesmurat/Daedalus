@@ -13,7 +13,7 @@
 #   make report    the summary again (timing, area, power, DRC/LVS)
 #   make clean
 #
-#   CLOCK_PERIOD=<ns>   the clock to close timing at (default 7.4: 135 MHz for
+#   CLOCK_PERIOD=<ns>   the clock to close timing at (default 9: 111 MHz for
 #                       the pipeline; chip_clock.mk's for the chip)
 #
 # Needs Docker; the first run builds the image (ORFS plus KLayout, see
@@ -25,10 +25,6 @@
 ROOT  := $(abspath ..)
 IMAGE := daedalus-orfs
 BUILD := build
-
-# XLEN=64: the RV64 pipeline or chip
-XLEN   ?= 32
-SUF    := $(filter 64,$(XLEN))
 
 include chip_clock.mk
 
@@ -46,15 +42,15 @@ include ram/shapes.mk
 TAG  ?=
 
 ifeq ($(DESIGN),chip)
-NICKNAME       := daedalus_chip$(SUF)
+NICKNAME       := daedalus_chip
 CONFIG         := chip.mk
 DEFAULT_PERIOD := $(CHIP_PERIOD)
-LOG            := $(BUILD)/chip$(SUF)_
+LOG            := $(BUILD)/chip_
 else
-NICKNAME       := daedalus$(filter 64,$(XLEN))
+NICKNAME       := daedalus
 CONFIG         := config.mk
-DEFAULT_PERIOD := $(if $(filter 64,$(XLEN)),9,7.4)
-LOG            := $(BUILD)/$(if $(filter 64,$(XLEN)),rv64_)
+DEFAULT_PERIOD := 9
+LOG            := $(BUILD)/
 endif
 
 CLOCK_PERIOD ?= $(DEFAULT_PERIOD)
@@ -64,7 +60,7 @@ RESULTS      := $(BUILD)/results/sky130hd/$(NICKNAME)/$(VARIANT)
 # The repo is mounted at /work; ORFS runs as you, not root, so what it
 # writes under build/ stays yours.
 DOCKER_RUN := docker run --rm --user $(shell id -u):$(shell id -g) -e HOME=/tmp \
-              -e CLOCK_PERIOD=$(CLOCK_PERIOD) -e XLEN=$(XLEN) -e EARLY=$(EARLY) -e PREFETCH=$(PREFETCH) -e RAMS=$(RAMS) -e KB=$(KB) -e SETUP_SLACK_MARGIN -v $(ROOT):/work \
+              -e CLOCK_PERIOD=$(CLOCK_PERIOD) -e EARLY=$(EARLY) -e PREFETCH=$(PREFETCH) -e RAMS=$(RAMS) -e KB=$(KB) -e SETUP_SLACK_MARGIN -v $(ROOT):/work \
               -w /OpenROAD-flow-scripts/flow $(IMAGE)
 ORFS = $(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && make DESIGN_CONFIG=/work/asic/$(CONFIG) \
        WORK_HOME=/work/asic/$(BUILD) FLOW_VARIANT=$(VARIANT) $(1)' > $(LOG)$(VARIANT)_$(1).log 2>&1 \
@@ -92,10 +88,10 @@ report:
 # loads leave outputs unconnected on purpose, hence -Wno-PINMISSING.
 LIBERTY := platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
 ifeq ($(DESIGN),chip)
-NETLIST := $(BUILD)/chip$(SUF)_netlist_$(VARIANT).v
+NETLIST := $(BUILD)/chip_netlist_$(VARIANT).v
 TOPCMD  := hierarchy -top chip
 else
-NETLIST := $(BUILD)/riscv$(SUF)_netlist_$(VARIANT).v
+NETLIST := $(BUILD)/riscv_netlist_$(VARIANT).v
 TOPCMD  := hierarchy -top riscv; rename riscv riscv_netlist
 endif
 
@@ -117,20 +113,20 @@ ifeq ($(DESIGN),chip)
 
 test: $(NETLIST)
 	@$(MAKE) --no-print-directory -s -C $(ROOT)/sim chip NETLIST_CHIP=$(abspath $(NETLIST)) \
-		CHIP_BUILD_DIR=obj_dir_chip_gate$(SUF) >$(BUILD)/chip_gls_build.log 2>&1 \
+		CHIP_BUILD_DIR=obj_dir_chip_gate >$(BUILD)/chip_gls_build.log 2>&1 \
 		|| { tail -n 20 $(BUILD)/chip_gls_build.log; exit 1; }
-	@$(MAKE) --no-print-directory -C $(ROOT) chip-run chip-compare CHIP_SIM=sim/obj_dir_chip_gate$(SUF)/Vchip_top
+	@$(MAKE) --no-print-directory -C $(ROOT) chip-run chip-compare CHIP_SIM=sim/obj_dir_chip_gate/Vchip_top
 
 else
 
 test: $(NETLIST)
 	@$(MAKE) --no-print-directory -s -C $(ROOT) tests >/dev/null
 	@$(MAKE) --no-print-directory -s -C $(ROOT)/sim synth NETLIST=$(abspath $(NETLIST)) \
-		SYNTH_BUILD_DIR=obj_dir_asic$(SUF) NETLIST_VFLAGS=-Wno-PINMISSING >$(BUILD)/gls_build.log 2>&1 \
+		SYNTH_BUILD_DIR=obj_dir_asic NETLIST_VFLAGS=-Wno-PINMISSING >$(BUILD)/gls_build.log 2>&1 \
 		|| { tail -n 20 $(BUILD)/gls_build.log; exit 1; }
 	@cd $(ROOT) && fail=0; \
 	for t in $$($(MAKE) --no-print-directory -s print-tests); do \
-	  sim/obj_dir_asic$(SUF)/Vtop +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex || fail=1; \
+	  sim/obj_dir_asic/Vtop +TESTNAME=$$t +MEM=tests/build/$$t.hex || fail=1; \
 	done; exit $$fail
 
 endif
@@ -142,4 +138,4 @@ $(BUILD):
 	@mkdir -p $(BUILD)
 
 clean:
-	rm -rf $(BUILD) $(ROOT)/sim/obj_dir_asic $(ROOT)/sim/obj_dir_asic64 $(ROOT)/sim/obj_dir_chip_gate
+	rm -rf $(BUILD) $(ROOT)/sim/obj_dir_asic $(ROOT)/sim/obj_dir_chip_gate

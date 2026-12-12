@@ -1,6 +1,6 @@
 module riscv #(
 
-    parameter int        XLEN         = 32,
+    parameter int        XLEN         = 64,
     parameter [XLEN-1:0] RESET_VECTOR = XLEN'(32'h80000000)
 
 ) (
@@ -89,8 +89,8 @@ module riscv #(
 
 );
 
-    if (XLEN != 32 && XLEN != 64) begin : g_xlen
-        $error("riscv: XLEN is 32 or 64");
+    if (XLEN != 64) begin : g_xlen
+        $error("riscv: XLEN is 64 (RV64IM; RV32 is at the rv32-final tag)");
     end
 
     // Control signals
@@ -131,7 +131,7 @@ module riscv #(
     logic       CsrD, EcallD, EbreakD, MretD, FenceID, IllegalD, WordD;
     logic       StallE, StallM, StallW, FlushM, BusyE;
 
-    controller #(.XLEN(XLEN)) c (
+    controller c (
 
         .instr       ( InstrD        ),
 

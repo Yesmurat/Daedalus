@@ -1,4 +1,4 @@
-module branch_unit #(parameter int XLEN = 32) (
+module branch_unit #(parameter int XLEN = 64) (
 
     input  logic [XLEN-1:0] SrcAE,
     input  logic [XLEN-1:0] SrcBE,

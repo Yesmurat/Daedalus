@@ -4,9 +4,9 @@
 # 4 and 2 ways) - and its macro, ram_<words>x<bits>m<mask>, as
 # rtl/cache/cache_ram.sv names it.
 
-ifeq ($(XLEN)$(KB),641)
+ifeq ($(KB),1)
 SHAPES ?= 32:64:64 16:56:56 64:64:8 32:55:55
-else ifeq ($(XLEN)$(KB),644)
+else ifeq ($(KB),4)
 SHAPES ?= 128:64:64 64:54:54 256:64:8 128:53:53
 endif
 

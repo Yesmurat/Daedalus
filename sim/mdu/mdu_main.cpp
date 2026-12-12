@@ -1,7 +1,7 @@
 /*
 Random-operand test of the M extension's arithmetic: the multiplier and
-divider (rtl/common/) against a C++ model of the ISA's definitions, at
-XLEN 32 or 64 (with the W forms).
+divider (rtl/common/) against a C++ model of the ISA's definitions, the W
+forms included.
 
 riscv-formal checks the pipeline around these units with stand-in
 functions (ALTOPS) - it can't reason about multiplication and division in
@@ -23,13 +23,13 @@ Usage: Vmdu_tb [+RANDOM=<count>] [+SEED=<n>]
 #include "Vmdu_tb.h"
 
 #ifndef XLEN
-#define XLEN 32
+#define XLEN 64
 #endif
 
 typedef __int128          s128;
 typedef unsigned __int128 u128;
 
-static constexpr uint64_t MASK = XLEN == 64 ? ~0ull : 0xffffffffull;
+static constexpr uint64_t MASK = ~0ull;
 
 static const char* MUL_NAME[4] = {"mul", "mulh", "mulhsu", "mulhu"};
 static const char* DIV_NAME[4] = {"div", "divu", "rem", "remu"};
@@ -184,7 +184,7 @@ int main(int argc, char** argv) {
 		top.mul_op    = op;
 		top.mul_word  = word;
 		top.mul_start = 1;
-		int excess    = run(false, XLEN == 64 ? 2 : 1);
+		int excess    = run(false, 2);
 		top.mul_start = 0;
 		top.eval();
 		uint64_t want = ref_mul(op, word, a, b);
@@ -226,18 +226,13 @@ int main(int argc, char** argv) {
 
 		check_mul(op, false, a, b);
 
-		if (XLEN == 64 && op == 0) {
+		if (op == 0) {
 			check_mul(op, true, a, b);
 		}
 
 		if (divide) {
-
 			check_div(op, false, a, b);
-
-			if (XLEN == 64) {
-				check_div(op, true, a, b);
-			}
-
+			check_div(op, true, a, b);
 		}
 
 	};
@@ -249,14 +244,10 @@ int main(int argc, char** argv) {
 		0x55555555, 0xaaaaaaaa, 0x12345678, 0xedcba988};
 	std::vector<uint64_t> edge(std::begin(edge32), std::end(edge32));
 
-	if (XLEN == 64) {
-
-		for (uint64_t x : {0x0000000100000000ull, 0x00000000ffffffffull, 0x7fffffffffffffffull,
-				0x8000000000000000ull, 0x8000000000000001ull, 0xfffffffffffffffeull, 0xffffffffffffffffull,
-				0xffffffff80000000ull, 0x0000ffff0000ffffull, 0x5555555555555555ull, 0x123456789abcdef0ull})
-			edge.push_back(x);
-
-	}
+	for (uint64_t x : {0x0000000100000000ull, 0x00000000ffffffffull, 0x7fffffffffffffffull,
+			0x8000000000000000ull, 0x8000000000000001ull, 0xfffffffffffffffeull, 0xffffffffffffffffull,
+			0xffffffff80000000ull, 0x0000ffff0000ffffull, 0x5555555555555555ull, 0x123456789abcdef0ull})
+		edge.push_back(x);
 
 	for (uint64_t a : edge)
 		for (uint64_t b : edge)

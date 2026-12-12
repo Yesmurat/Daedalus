@@ -6,11 +6,7 @@
 ASIC_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 ROOT_DIR := $(patsubst %/,%,$(dir $(ASIC_DIR)))
 
-# XLEN=64 (from asic/Makefile): the RV64 chip, its results under
-# daedalus_chip64
-XLEN ?= 32
-
-export DESIGN_NICKNAME = daedalus_chip$(filter 64,$(XLEN))
+export DESIGN_NICKNAME = daedalus_chip
 export DESIGN_NAME     = chip
 export PLATFORM        = sky130hd
 
@@ -32,12 +28,12 @@ IWAYS  ?= 4
 # The instruction cache's early restart and next-line prefetch, 1 or 0
 EARLY    ?= 1
 PREFETCH ?= 0
-export VERILOG_TOP_PARAMS = XLEN $(XLEN) EARLY_RESTART $(EARLY) PREFETCH $(PREFETCH) CLK_HZ $(CHIP_CLK_HZ) ICACHE_BYTES $(ICACHE) DCACHE_BYTES $(DCACHE) ICACHE_WAYS $(IWAYS)
+export VERILOG_TOP_PARAMS = XLEN 64 EARLY_RESTART $(EARLY) PREFETCH $(PREFETCH) CLK_HZ $(CHIP_CLK_HZ) ICACHE_BYTES $(ICACHE) DCACHE_BYTES $(DCACHE) ICACHE_WAYS $(IWAYS)
 
 # The data arrays are bigger than ORFS's limit for memories made of flip-flops
 export SYNTH_MEMORY_MAX_BITS = 65536
 
-# RAMS=1: the caches' arrays as RAM macros (asic/ram: make XLEN=64 KB=1
+# RAMS=1: the caches' arrays as RAM macros (asic/ram: make KB=1
 # first), one column of them in the middle of the die (rams_place.tcl),
 # each with met4 stripes onto its met3 supply straps (pdn_rams.tcl)
 RAMS ?= 0
@@ -49,7 +45,7 @@ export ADDITIONAL_LEFS     += $(foreach m,$(RAM_MACROS),$(RAM_DIR)/$(m).lef)
 export ADDITIONAL_LIBS     += $(foreach m,$(RAM_MACROS),$(RAM_DIR)/$(m).lib)
 export ADDITIONAL_GDS      += $(foreach m,$(RAM_MACROS),$(RAM_DIR)/$(m).gds)
 # override: the platform's config, read after this one, sets its own
-override export CDL_FILE    = $(RAM_DIR)/sky130hd_rams_$(XLEN)_$(KB).cdl
+override export CDL_FILE    = $(RAM_DIR)/sky130hd_rams_$(KB)k.cdl
 export RAM_MACRO_NAMES      = $(RAM_MACROS)
 export MACRO_PLACEMENT_TCL  = $(ASIC_DIR)/rams_place.tcl
 export PDN_TCL              = $(ASIC_DIR)/pdn_rams.tcl

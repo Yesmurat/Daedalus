@@ -3,7 +3,7 @@
 # parasitics and writes its model, KLayout writes its GDS; then DRC and LVS
 # on it alone, before the chip uses it. In Docker, as the rest of asic/.
 #
-#   make XLEN=64 KB=1      the RV64 chip's macros, 1 KB caches (or KB=4)
+#   make KB=1      the chip's macros, 1 KB caches (or KB=4)
 #   make check ...         and DRC and LVS on each
 #
 # Results in asic/build/ram/<macro>.{v,lef,lib,gds,cdl,...}; a macro is
@@ -14,7 +14,6 @@ IMAGE := daedalus-orfs
 OUT   := $(ROOT)/asic/build/ram
 WORK  := /work/asic/build/ram
 
-XLEN ?= 64
 KB   ?= 1
 
 # seconds, for each macro's LVS: KLayout's compare can run for hours on a
@@ -23,7 +22,7 @@ LVS_TIMEOUT ?= 3600
 
 include shapes.mk
 ifeq ($(SHAPES),)
-$(error no macro shapes for XLEN=$(XLEN) KB=$(KB))
+$(error no macro shapes for KB=$(KB))
 endif
 name   = $(call ram_name,$(1))
 MACROS := $(RAM_MACROS)
@@ -34,12 +33,12 @@ FLOW   := /OpenROAD-flow-scripts/flow
 PLAT   := $(FLOW)/platforms/sky130hd
 
 .PHONY: all check cdl clean
-all: $(foreach m,$(MACROS),$(OUT)/$(m).lib $(OUT)/$(m).gds) $(OUT)/sky130hd_rams_$(XLEN)_$(KB).cdl
+all: $(foreach m,$(MACROS),$(OUT)/$(m).lib $(OUT)/$(m).gds) $(OUT)/sky130hd_rams_$(KB)k.cdl
 check: $(foreach m,$(MACROS),$(OUT)/$(m).drc $(OUT)/$(m).lvs)
 
 # The cells' CDL and the macros', for the chip's LVS netlist (chip.mk's CDL_FILE)
-cdl: $(OUT)/sky130hd_rams_$(XLEN)_$(KB).cdl
-$(OUT)/sky130hd_rams_$(XLEN)_$(KB).cdl: $(foreach m,$(MACROS),$(OUT)/$(m).def) | $(OUT)
+cdl: $(OUT)/sky130hd_rams_$(KB)k.cdl
+$(OUT)/sky130hd_rams_$(KB)k.cdl: $(foreach m,$(MACROS),$(OUT)/$(m).def) | $(OUT)
 	@$(DOCKER) 'cat $(PLAT)/cdl/sky130hd.cdl' > $@.tmp
 	@cat $(foreach m,$(MACROS),$(OUT)/$(m).cdl) >> $@.tmp && mv $@.tmp $@
 

@@ -5,7 +5,7 @@ Embench-IoT 1.0 on the simulated SoC (`make -C bench embench`).
 Usage: embench.py <simulator> [plusargs...]
 
 Runs each of its programs (embench/ in the simulator's build directory,
-bench/build or build64, built with CPU_MHZ=1 by bench/Makefile) on it, in parallel, and reads the cycles each
+bench/build, built with CPU_MHZ=1 by bench/Makefile) on it, in parallel, and reads the cycles each
 spent in benchmark() from its PASS line. Embench's score, as its own
 scripts compute it (vendor/embench-iot/pylib/embench_core.py): each
 program's speed relative to the reference platform (an Arm Cortex-M4,

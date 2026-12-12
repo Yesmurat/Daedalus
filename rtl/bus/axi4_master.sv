@@ -13,7 +13,7 @@ yet (the simulation's checkers flag them; see plan.md, Phase 13).
 */
 module axi4_master #(
 
-    parameter int XLEN       = 32,
+    parameter int XLEN       = 64,
     parameter int LINE_WORDS = 4
 
 ) (

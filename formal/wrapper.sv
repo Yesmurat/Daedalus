@@ -137,7 +137,7 @@ module rvfi_wrapper (
     // No halting; always machine mode, at the core's XLEN.
     assign rvfi_halt = 1'b0;
     assign rvfi_mode = 2'd3;
-    assign rvfi_ixl  = XLEN == 64 ? 2'd2 : 2'd1;
+    assign rvfi_ixl  = 2'd2;
 
     // The constant CSRs (rtl/common/csr.sv), as the core reads them. misa
     // and mstatush can be written (and ignore it): a write is reported as
@@ -155,7 +155,7 @@ module rvfi_wrapper (
     endfunction
 
     // MXL (the top two bits) 1 or 2; I and M
-    localparam [XLEN-1:0] MISA = (XLEN == 64 ? 64'h8000_0000_0000_0000 : 64'h4000_0000) | 64'h1100;
+    localparam [XLEN-1:0] MISA = 64'h8000_0000_0000_1100;
 
     assign rvfi_csr_misa_rmask = '1;
     assign rvfi_csr_misa_wmask = '1;

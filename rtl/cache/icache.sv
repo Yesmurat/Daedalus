@@ -18,7 +18,7 @@ is under way (acknowledged by inv_ack).
 */
 module icache #(
 
-    parameter int XLEN       = 32,
+    parameter int XLEN       = 64,
     parameter int BYTES      = 4096,
     parameter int LINE_BYTES = 16,
     parameter int WAYS          = 1,
@@ -170,14 +170,8 @@ module icache #(
             hit_data |= {XLEN{hits[w]}} & data_q[w];
     end
 
-    // The instruction: at XLEN 64, one half of the hit's word
-    if (XLEN == 64) begin : g_half
-        assign rdata = a_q[2] ? hit_data[XLEN-1 -: 32] : hit_data[31:0];
-    end
-
-    else begin : g_word
-        assign rdata = hit_data;
-    end
+    // The instruction: one half of the hit's word
+    assign rdata = a_q[2] ? hit_data[XLEN-1 -: 32] : hit_data[31:0];
 
     // A miss: the buffer has the line, or memory is asked
     logic miss, in_buffer, demand, prefetch;

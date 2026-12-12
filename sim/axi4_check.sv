@@ -13,7 +13,7 @@
 //     fill or write-back yet (plan.md, Phase 13), so one is a failure here;
 //   - W taken with or after its address, as by this project's slaves
 //     (AXI4 allows before, which this doesn't track).
-module axi4_check #(parameter int XLEN = 32) (
+module axi4_check #(parameter int XLEN = 64) (
 
     input  logic        clk,
     input  logic        rst,

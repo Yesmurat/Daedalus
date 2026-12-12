@@ -7,7 +7,7 @@ wires (riscv.sv).
 */
 module core #(
 
-    parameter int        XLEN         = 32,
+    parameter int        XLEN         = 64,
     parameter [XLEN-1:0] RESET_VECTOR = XLEN'(32'h80000000),
     parameter int        ICACHE_BYTES = 4096,
     parameter int        DCACHE_BYTES = 4096,

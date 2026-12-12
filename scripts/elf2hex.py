@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Turn a linked RV32 or RV64 ELF into a $readmemh memory image.
+Turn a linked RV64 ELF into a $readmemh memory image.
 
 Usage: elf2hex.py <elf> <hex> [base_hex]
 

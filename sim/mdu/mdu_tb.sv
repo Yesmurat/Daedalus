@@ -1,6 +1,6 @@
 // Unit-test top for the M extension's arithmetic (sim/mdu/mdu_main.cpp):
 // the multiplier and the divider side by side, with their own inputs.
-module mdu_tb #(parameter int XLEN = 32) (
+module mdu_tb #(parameter int XLEN = 64) (
 
     input  logic            clk,
     input  logic            rst,

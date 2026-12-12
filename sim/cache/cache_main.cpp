@@ -9,7 +9,7 @@ plain array model of memory:
 	  random jumps; while stalled it repeats the address, or sometimes
 	  switches to another one, as a mispredict redirecting fetch does.
 	- data side: every cycle the access in EX (a load, a store of a byte,
-	  halfword, word or - at XLEN 64 - doubleword, fence.i, or nothing), taken by the cache unless it
+	  halfword, word or doubleword, fence.i, or nothing), taken by the cache unless it
 	  stalls; the next unstalled cycle, a load's XLEN-bit word. While stalled, EX
 	  holds the access behind the one being served, as the frozen pipeline
 	  does - so a cache that took it would be caught.
@@ -40,7 +40,7 @@ Usage: Vmemsys +CYCLES=<n> +SEED=<n> [+MEMLAT=<n> +MEMJITTER=<n>]
 #include <vector>
 
 #ifndef XLEN
-#define XLEN 32
+#define XLEN 64
 #endif
 
 static constexpr uint32_t XBYTES = XLEN / 8; // the data port's width
@@ -104,7 +104,7 @@ static Access next_access(Stream& s, uint32_t pcf) {
 
 		// 1, 2, 4 (or 8) bytes, at a multiple of that
 		uint64_t v     = static_cast<uint64_t>(rng()) << 32 | rng();
-		uint32_t bytes = 1u << rnd(XLEN == 64 ? 4 : 3);
+		uint32_t bytes = 1u << rnd(4);
 		uint32_t lane  = rnd(XBYTES) & ~(bytes - 1);
 		uint64_t keep  = bytes == 8 ? ~0ull : (1ull << (8 * bytes)) - 1;
 
@@ -386,10 +386,6 @@ int main(int argc, char** argv) {
 				uint32_t a = script_at + (rnd(2) ? 16 : 32) + 4 * rnd(4);
 				uint64_t v = static_cast<uint64_t>(rng()) << 32 | rng();
 				ex = Access{Access::STORE, a & ~(XBYTES - 1), v, (1u << XBYTES) - 1, v};
-
-				if (XLEN == 32) {
-					ex.rep = static_cast<uint32_t>(v);
-				}
 
 				script = STORE;
 

@@ -4,7 +4,7 @@
 // (sim/axi_mem.sv), with the protocol checker. Simulation only.
 module memsys #(
 
-    parameter int XLEN         = 32,
+    parameter int XLEN         = 64,
     parameter int ICACHE_BYTES = 4096,
     parameter int DCACHE_BYTES = 4096,
     parameter int LINE_BYTES   = 16,

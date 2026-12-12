@@ -10,7 +10,7 @@ simulation.
 */
 module soc #(
 
-    parameter int XLEN      = 32,
+    parameter int XLEN      = 64,
     parameter int CLK_HZ     = 12_000_000,
     parameter int BAUD       = 115_200,
     parameter int MEM_DEPTH  = 32768, // words: 128 KB

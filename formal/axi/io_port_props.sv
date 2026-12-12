@@ -11,20 +11,22 @@
 //     an error.
 module io_port_formal (input logic clk);
 
+    localparam int XLEN = 64;
+
     // Free inputs
     (* anyseq *) logic        rst, advance, read, write;
-    (* anyseq *) logic [31:0] addr, wdata;
-    (* anyseq *) logic [3:0]  be;
+    (* anyseq *) logic [XLEN-1:0] addr, wdata;
+    (* anyseq *) logic [7:0]      be;
     (* anyseq *) logic        awready, wready, bvalid, arready, rvalid;
     (* anyseq *) logic [1:0]  bresp, rresp;
-    (* anyseq *) logic [31:0] rdata_i;
+    (* anyseq *) logic [XLEN-1:0] rdata_i;
 
     logic        sel, stall, fault, awvalid, wvalid, bready, arvalid, rready;
-    logic [31:0] rdata, awaddr, wdata_o, araddr;
-    logic [3:0]  wstrb;
+    logic [XLEN-1:0] rdata, awaddr, wdata_o, araddr;
+    logic [7:0]      wstrb;
     logic [2:0]  awprot, arprot;
 
-    io_port dut (
+    io_port #(.XLEN(XLEN)) dut (
 
         .clk     ( clk     ),
         .rst     ( rst     ),
@@ -74,19 +76,20 @@ module io_port_formal (input logic clk);
     // ----------------------------------------------------------------
     // The access taken into MEM, and what's been sent for it
     logic        m_rd, m_wr;
-    logic [31:0] m_addr, m_rep;
-    logic [3:0]  m_be;
+    logic [XLEN-1:0] m_addr, m_rep;
+    logic [7:0]      m_be;
     logic        aw_n, w_n, ar_n;   // handshakes for it, so far
     logic        b_owed, r_owed, answered;
-    logic [31:0] ans_data;
+    logic [XLEN-1:0] ans_data;
     logic        ans_err;
 
-    logic [31:0] rep;
+    logic [XLEN-1:0] rep;
     always_comb
         case (be)
-            4'b0001, 4'b0010, 4'b0100, 4'b1000: rep = {4{wdata[7:0]}};
-            4'b0011, 4'b1100:                   rep = {2{wdata[15:0]}};
-            default:                            rep = wdata;
+            8'h01, 8'h02, 8'h04, 8'h08, 8'h10, 8'h20, 8'h40, 8'h80: rep = {8{wdata[7:0]}};
+            8'h03, 8'h0c, 8'h30, 8'hc0:                             rep = {4{wdata[15:0]}};
+            8'h0f, 8'hf0:                                           rep = {2{wdata[31:0]}};
+            default:                                                rep = wdata;
         endcase
 
     always_ff @(posedge clk) begin
@@ -144,7 +147,7 @@ module io_port_formal (input logic clk);
 
     // The slave keeps the rules (assumed): answers only what's owed, holds them
     logic b_wait, r_wait;
-    logic [33:0] r_q;
+    logic [XLEN+1:0] r_q;
     logic [1:0]  b_q;
 
     always_ff @(posedge clk) begin
@@ -164,8 +167,8 @@ module io_port_formal (input logic clk);
     // ----------------------------------------------------------------
     // The port's obligations
     logic aw_wait, w_wait, ar_wait;
-    logic [31:0] aw_q, ar_q;
-    logic [35:0] w_q;
+    logic [XLEN-1:0] aw_q, ar_q;
+    logic [XLEN+7:0] w_q;
 
     always_ff @(posedge clk) begin
         aw_wait <= !rst && awvalid && !awready;

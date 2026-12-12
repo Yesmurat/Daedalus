@@ -8,7 +8,7 @@ module hazard (
     input  logic       ResultNotALUE,
     input  logic [4:0] RdM,
     input  logic       RegWriteM,
-    input  logic       BusyE,     // a divide or (RV64) multiply in EX isn't done yet
+    input  logic       BusyE,     // a divide or multiply in EX isn't done yet
     input  logic       IMemStall, // the instruction at PCF isn't there yet
     input  logic       DMemStall, // the data access in MEM isn't done yet
     output logic       StallF,

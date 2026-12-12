@@ -21,7 +21,7 @@
 // rtl/memory/ram.sv: from INIT, or the +MEM plusarg.
 module axi_mem #(
 
-    parameter int XLEN    = 32,
+    parameter int XLEN    = 64,
     parameter int DEPTH   = 32768, // 32-bit words
     parameter int LATENCY = 10,    // cycles to the first word (>= 1)
     parameter     INIT    = ""

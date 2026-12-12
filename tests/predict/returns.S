@@ -7,13 +7,8 @@ calls on a mispredicted path.
 #include "riscv_test.h"
 #include "test_macros.h"
 
-#if __riscv_xlen == 64
 #define SAVE sd
 #define LOAD ld
-#else
-#define SAVE sw
-#define LOAD lw
-#endif
 
 RVTEST_RV64U
 RVTEST_CODE_BEGIN

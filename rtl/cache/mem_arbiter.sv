@@ -4,7 +4,7 @@ time: data fills and line writes, then instruction fills, then buffered
 word writes, then instruction prefetches. Nothing starves: the core is in order. Read data goes back to
 the cache that asked.
 */
-module mem_arbiter #(parameter int XLEN = 32) (
+module mem_arbiter #(parameter int XLEN = 64) (
 
     input  logic              clk,
     input  logic              rst,

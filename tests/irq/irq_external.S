@@ -4,7 +4,7 @@
 #include "test_macros.h"
 #include "irq.h"
 
-RVTEST_RV32M
+RVTEST_RV64M
 RVTEST_CODE_BEGIN
 
   li s0, 0

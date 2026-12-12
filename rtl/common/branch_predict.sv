@@ -12,7 +12,7 @@ overwrote). What the stack holds never changes results: EX checks the target.
 */
 module branch_predict #(
 
-    parameter int            XLEN         = 32,
+    parameter int            XLEN         = 64,
     parameter int            ENTRIES      = 128, // counters; a power of two
     parameter int            RAS_DEPTH    = 4,   // a power of two, at least 2
     parameter [XLEN-1:0]     RESET_VECTOR = '0   // the stack's contents at reset

@@ -1,7 +1,7 @@
 /*
 Reserved encodings must trap as illegal instructions: neighbours of real
-ones, and what only the other XLEN has. riscv-formal's `ill` check tries the
-all-zero word alone, and rv32mi/rv64mi's `illegal` a few others. Each is a
+ones, and what only RV32 has. riscv-formal's `ill` check tries the
+all-zero word alone, and rv64mi's `illegal` a few others. Each is a
 .word here, so the assembler doesn't object; spike-check runs this too, as
 Spike agrees about which are illegal.
 */
@@ -33,7 +33,6 @@ RVTEST_CODE_BEGIN
   ILLEGAL( 8, 0x00001067)  // jalr with funct3 1
   ILLEGAL( 9, 0x0000202f)  // an atomic: no A extension
 
-#if __riscv_xlen == 64
   ILLEGAL(10, 0x0200101b)  // slliw by 32 or more
   ILLEGAL(11, 0x0200501b)  // srliw by 32 or more
   ILLEGAL(12, 0x4200501b)  // sraiw by 32 or more
@@ -43,14 +42,6 @@ RVTEST_CODE_BEGIN
   ILLEGAL(16, 0x4000103b)  // sllw with subw's funct7
   ILLEGAL(17, 0x31002573)  // mstatush is RV32's
   ILLEGAL(18, 0xb8002573)  // as is mcycleh
-#else
-  ILLEGAL(10, 0x00003003)  // ld
-  ILLEGAL(11, 0x00006003)  // lwu
-  ILLEGAL(12, 0x00003023)  // sd
-  ILLEGAL(13, 0x02001013)  // slli by 32
-  ILLEGAL(14, 0x0000001b)  // addiw
-  ILLEGAL(15, 0x0000003b)  // addw
-#endif
 
   j pass
 

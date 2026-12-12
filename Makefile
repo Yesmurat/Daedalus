@@ -1,24 +1,21 @@
-# The test list is derived from whatever's vendored under
-# tests/riscv-tests/isa/rv32ui/ (see tests/Makefile for the vendoring/build
-# rules), so there's a single source of truth instead of a hand-maintained
-# list that can drift out of sync.
-# rv32mi's breakpoint and pmpaddr test optional extensions this core leaves
+# The core is RV64IM (RV32 is at the rv32-final tag). The test list is
+# derived from whatever's vendored under tests/riscv-tests/isa/rv64ui/ (see
+# tests/Makefile for the vendoring/build rules), so there's a single source
+# of truth instead of a hand-maintained list that can drift out of sync.
+# rv64mi's breakpoint and pmpaddr test optional extensions this core leaves
 # out: debug triggers (Sdtrig) and physical memory protection.
 UNSUPPORTED := breakpoint pmpaddr
-# XLEN=64 runs the RV64 suites and builds (their directories end in 64)
-XLEN  ?= 32
-SUF   := $(filter 64,$(XLEN))
-TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard $(foreach s,ui um mi,tests/riscv-tests/isa/rv$(XLEN)$(s)/*.S) tests/irq/*.S tests/fencei/*.S tests/decode/*.S tests/predict/*.S))))
+TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard $(foreach s,ui um mi,tests/riscv-tests/isa/rv64$(s)/*.S) tests/irq/*.S tests/fencei/*.S tests/decode/*.S tests/predict/*.S))))
 
 # Our interrupt tests (tests/irq/) use the SoC's timer and interrupt
 # registers, which Spike doesn't have: spike-check leaves them out.
 IRQ_TESTS   := $(basename $(notdir $(wildcard tests/irq/*.S)))
 SPIKE_TESTS := $(filter-out $(IRQ_TESTS),$(TESTS))
 
-# Base rv32i_m/I integer suite vendored under
-# tests/riscv-arch-test/riscv-test-suite/rv32i_m/I/src/ (see
+# The rv64i_m base integer and M suites vendored under
+# tests/riscv-arch-test/riscv-test-suite/rv64i_m/ (see
 # tests/riscv-arch-test/README.md for scope/provenance).
-ARCH_TESTS := $(basename $(notdir $(wildcard tests/riscv-arch-test/riscv-test-suite/rv$(XLEN)i_m/I/src/*.S tests/riscv-arch-test/riscv-test-suite/rv$(XLEN)i_m/M/src/*.S)))
+ARCH_TESTS := $(basename $(notdir $(wildcard tests/riscv-arch-test/riscv-test-suite/rv64i_m/I/src/*.S tests/riscv-arch-test/riscv-test-suite/rv64i_m/M/src/*.S)))
 
 SPIKE_DIR   := vendor/spike
 SPIKE_BUILD := $(SPIKE_DIR)/build
@@ -55,13 +52,13 @@ $(SPIKE_BIN):
 define run_riscv_tests
 	@fail=0; \
 	for t in $(TESTS); do \
-	  $(1) +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex || fail=1; \
+	  $(1) +TESTNAME=$$t +MEM=tests/build/$$t.hex || fail=1; \
 	done; \
 	exit $$fail
 endef
 
 test: sim tests
-	$(call run_riscv_tests,sim/obj_dir$(SUF)/Vtop)
+	$(call run_riscv_tests,sim/obj_dir/Vtop)
 
 # riscv-tests again, from randomized initial state: every flip-flop and
 # memory word starts random (a different pattern per seed) rather than zero,
@@ -76,8 +73,8 @@ rand-test: tests
 	for s in $(RAND_SEEDS); do \
 	  pass=0; \
 	  for t in $(TESTS); do \
-	    if out=$$(sim/obj_dir_rand$(SUF)/Vtop +verilator+rand+reset+2 +verilator+seed+$$s \
-	              +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex 2>&1); then \
+	    if out=$$(sim/obj_dir_rand/Vtop +verilator+rand+reset+2 +verilator+seed+$$s \
+	              +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
 	    else \
 	      fail=1; echo "seed $$s: $$out"; \
@@ -98,8 +95,8 @@ stall-test: sim tests
 	for s in $(RAND_SEEDS); do \
 	  pass=0; \
 	  for t in $(TESTS); do \
-	    if out=$$(sim/obj_dir$(SUF)/Vtop +verilator+seed+$$s +ISTALL=$(STALL_PCT) +DSTALL=$(STALL_PCT) +MAX_CYCLES=5000000 \
-	              +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex 2>&1); then \
+	    if out=$$(sim/obj_dir/Vtop +verilator+seed+$$s +ISTALL=$(STALL_PCT) +DSTALL=$(STALL_PCT) +MAX_CYCLES=5000000 \
+	              +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
 	    else \
 	      fail=1; echo "seed $$s: $$out"; \
@@ -119,17 +116,12 @@ stall-test: sim tests
 # (lines evicted all the time, a one-entry buffer), a jittery memory, long
 # lines, memory as fast as a cycle, direct-mapped caches, and 2- and 4-way
 # caches of two sets, where replacement decides almost every miss.
+# Lines are at least 16 bytes: the bus words are 8.
 CACHE_CONFIGS ?= 4096:4096:16:4:10:0:wb:4:2 4096:4096:16:4:10:0:wt:4:2 1024:1024:16:4:10:0:wb:4:2 \
-                 4096:4096:16:4:10:0:wb:1:1 64:64:16:1:3:20:wb:1:1 128:64:32:2:1:0:wb:1:1 32:32:8:1:20:10:wb:1:1 \
-                 1024:256:16:8:1:5:wb:1:1 4096:4096:16:4:10:0:wt:1:1 64:64:16:1:3:20:wt:1:1 32:32:8:1:20:10:wt:1:1 \
-                 64:64:16:1:3:20:wb:2:2 128:128:16:2:1:5:wb:4:4 64:64:8:1:20:10:wb:4:4 \
+                 4096:4096:16:4:10:0:wb:1:1 64:64:16:1:3:20:wb:1:1 128:64:32:2:1:0:wb:1:1 32:32:16:1:20:10:wb:1:1 \
+                 1024:256:16:8:1:5:wb:1:1 4096:4096:16:4:10:0:wt:1:1 64:64:16:1:3:20:wt:1:1 32:32:16:1:20:10:wt:1:1 \
+                 64:64:16:1:3:20:wb:2:2 128:128:16:2:1:5:wb:4:4 128:128:16:1:20:10:wb:4:4 \
                  4096:4096:16:4:10:0:wt:4:4 128:64:16:1:3:20:wt:2:2
-
-# RV64's bus words are 8 bytes, so its lines are at least 16: the 8-byte-line
-# shapes with longer lines instead
-ifeq ($(XLEN),64)
-CACHE_CONFIGS := $(patsubst 32:32:8:%,32:32:16:%,$(patsubst 64:64:8:%,128:128:16:%,$(CACHE_CONFIGS)))
-endif
 
 cache-test: tests
 	@fail=0; \
@@ -138,8 +130,8 @@ cache-test: tests
 	  $(MAKE) -s -C sim cache ICACHE=$$1 DCACHE=$$2 LINE=$$3 WB=$$4 WBACK=$$7 IWAYS=$$8 DWAYS=$$9 >/dev/null || exit 1; \
 	  pass=0; \
 	  for t in $(TESTS); do \
-	    if out=$$(sim/obj_dir_cache$(SUF)_$$1_$$2_$$3_$$4_$$7_$$8_$$9/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 +MAX_CYCLES=5000000 \
-	              +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex 2>&1); then \
+	    if out=$$(sim/obj_dir_cache_$$1_$$2_$$3_$$4_$$7_$$8_$$9/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 +MAX_CYCLES=5000000 \
+	              +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
 	    else \
 	      fail=1; echo "$$c: $$out"; \
@@ -149,7 +141,7 @@ cache-test: tests
 	    $$1 $$2 $$(echo $$c | sed 's/.*:wb:.*/write-back/; s/.*:wt:.*/write-through/') $$8 $$9 $$3 $$4 $$5 $$6 $$pass $(words $(TESTS)); \
 	done; \
 	echo "Randomized memory-system test (sim/cache):"; \
-	$(MAKE) -s --no-print-directory -C sim/cache XLEN=$(XLEN) || fail=1; \
+	$(MAKE) -s --no-print-directory -C sim/cache || fail=1; \
 	exit $$fail
 
 # The chip (soc/chip.sv: the core, its caches as built for SKY130, the
@@ -158,9 +150,9 @@ cache-test: tests
 # cycles per tick, and so its run, as on the SoC). CHIP_SIM picks another
 # simulator of it: the routed netlist's (asic/Makefile).
 include asic/chip_clock.mk
-CHIP_SIM      ?= sim/obj_dir_chip$(SUF)/Vchip_top
+CHIP_SIM      ?= sim/obj_dir_chip/Vchip_top
 # One build per clock rate: make wouldn't rebuild for a new one by itself
-CHIP_RTOS_DIR := $(CURDIR)/rtos/build$(SUF)/chip_$(CHIP_CLK_HZ)
+CHIP_RTOS_DIR := $(CURDIR)/rtos/build/chip_$(CHIP_CLK_HZ)
 
 chip-rtl-test: tests
 	@$(MAKE) -s --no-print-directory -C sim chip >/dev/null
@@ -175,7 +167,7 @@ chip-run: tests chip-rtos
 	@fail=0; pass=0; \
 	for t in $(TESTS); do \
 	  if out=$$($(CHIP_SIM) +verilator+seed+1 +verilator+rand+reset+2 +MAX_CYCLES=5000000 \
-	            +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex 2>&1); then \
+	            +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
 	    pass=$$((pass + 1)); \
 	  else \
 	    fail=1; echo "$$out"; \
@@ -194,10 +186,10 @@ chip-compare: tests chip-rtos
 	@$(MAKE) -s --no-print-directory -C sim chip >/dev/null
 	@fail=0; n=0; \
 	for t in $(TESTS) freertos; do \
-	  args="+MEM=tests/build$(SUF)/$$t.hex +MAX_CYCLES=5000000"; \
+	  args="+MEM=tests/build/$$t.hex +MAX_CYCLES=5000000"; \
 	  if [ $$t = freertos ]; then args="+MEM=$(CHIP_RTOS_DIR)/rtos.hex +UART +MAX_CYCLES=40000000"; fi; \
 	  a=$$($(CHIP_SIM) +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
-	  b=$$(sim/obj_dir_chip$(SUF)/Vchip_top +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
+	  b=$$(sim/obj_dir_chip/Vchip_top +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
 	  if [ "$$a" = "$$b" ]; then n=$$((n + 1)); else fail=1; echo "netlist: $$a  RTL: $$b"; fi; \
 	done; \
 	echo "cycle counts as the RTL's: $$n/$(words $(TESTS) freertos)"; \
@@ -214,7 +206,7 @@ synth:
 # exactly.
 synth-test: synth tests
 	$(MAKE) -C sim synth
-	$(call run_riscv_tests,sim/obj_dir_synth$(SUF)/Vtop)
+	$(call run_riscv_tests,sim/obj_dir_synth/Vtop)
 
 # Golden-model comparison against Spike (not part of `make test` since it's
 # an optional extra dependency - see docs/verification.md, "Spike"). Diffs each
@@ -223,9 +215,9 @@ synth-test: synth tests
 spike-check: sim tests spike
 	@fail=0; \
 	for t in $(SPIKE_TESTS); do \
-	  SIM_TRACE=tests/build$(SUF)/$$t.trace.log \
-	    sim/obj_dir$(SUF)/Vtop +TESTNAME=$$t +MEM=tests/build$(SUF)/$$t.hex >/dev/null; \
-	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/spike_diff.py tests/build$(SUF)/$$t.elf tests/build$(SUF)/$$t.trace.log 2>&1) || fail=1; \
+	  SIM_TRACE=tests/build/$$t.trace.log \
+	    sim/obj_dir/Vtop +TESTNAME=$$t +MEM=tests/build/$$t.hex >/dev/null; \
+	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/spike_diff.py tests/build/$$t.elf tests/build/$$t.trace.log 2>&1) || fail=1; \
 	  printf "%-12s %s\n" $$t "$$result"; \
 	done; \
 	exit $$fail
@@ -240,13 +232,13 @@ spike-check: sim tests spike
 arch-test-check: sim arch-tests spike
 	@fail=0; \
 	for t in $(ARCH_TESTS); do \
-	  elf=tests/build-arch$(SUF)/$$t.elf; \
+	  elf=tests/build-arch/$$t.elf; \
 	  sig_start=$$(riscv64-unknown-elf-nm $$elf | awk '$$3=="begin_signature"{print $$1}'); \
 	  sig_end=$$(riscv64-unknown-elf-nm $$elf | awk '$$3=="end_signature"{print $$1}'); \
-	  SIM_SIG=tests/build-arch$(SUF)/$$t.sig.log \
-	    sim/obj_dir$(SUF)/Vtop +TESTNAME=$$t +MEM=tests/build-arch$(SUF)/$$t.hex \
+	  SIM_SIG=tests/build-arch/$$t.sig.log \
+	    sim/obj_dir/Vtop +TESTNAME=$$t +MEM=tests/build-arch/$$t.hex \
 	    +SIG_START=$$sig_start +SIG_END=$$sig_end >/dev/null; \
-	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/arch_test_diff.py $$elf tests/build-arch$(SUF)/$$t.sig.log 2>&1) || fail=1; \
+	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/arch_test_diff.py $$elf tests/build-arch/$$t.sig.log 2>&1) || fail=1; \
 	  printf "%-12s %s\n" $$t "$$result"; \
 	done; \
 	exit $$fail
@@ -291,12 +283,12 @@ rtos:
 rtos-test:
 	@$(MAKE) --no-print-directory -C rtos test
 
-# Formal verification with riscv-formal (see formal/Makefile): every RV32I
+# Formal verification with riscv-formal (see formal/Makefile): every RV64IM
 # instruction against the ISA spec, plus register, PC, ordering and
 # liveness consistency, up to a bounded depth. Needs the vendor/riscv-formal
 # and vendor/sby submodules.
 formal:
-	@$(MAKE) --no-print-directory -C formal XLEN=$(XLEN)
+	@$(MAKE) --no-print-directory -C formal
 
 # The core's AXI4 and AXI4-Lite masters (rtl/bus/) proven against the
 # protocol and what they were given, any depth (see formal/axi/).
@@ -308,7 +300,6 @@ formal-axi:
 # pipeline around them with stand-in arithmetic; this checks the arithmetic.
 mdu-test:
 	@$(MAKE) --no-print-directory -C sim/mdu
-	@$(MAKE) --no-print-directory -C sim/mdu XLEN=64
 
 # RTL to GDSII in SkyWater SKY130 with OpenROAD-flow-scripts, in Docker
 # (see asic/Makefile): the core as a hard macro, then riscv-tests on the

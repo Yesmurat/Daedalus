@@ -7,7 +7,7 @@ coremark-cache).
 */
 module cached_soc #(
 
-    parameter int XLEN         = 32,
+    parameter int XLEN         = 64,
     parameter bit EARLY_RESTART = 1'b1,
     parameter bit PREFETCH      = 1'b0,
     parameter int CLK_HZ       = 12_000_000,

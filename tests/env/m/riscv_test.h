@@ -1,5 +1,5 @@
-// Machine-mode riscv_test.h, for the vendored rv32mi tests
-// (tests/riscv-tests/isa/rv32mi/): upstream's env/p/riscv_test.h from
+// Machine-mode riscv_test.h, for the vendored rv64mi tests
+// (tests/riscv-tests/isa/rv64mi/): upstream's env/p/riscv_test.h from
 // riscv-test-env at commit 6de71edb142be36319e380ce782c3d1830c65d68
 // (BSD-3-Clause, see ../LICENSE-riscv-test-env), with two changes so the
 // tests run on this core's test top like the rest:

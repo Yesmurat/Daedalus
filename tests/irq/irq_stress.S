@@ -13,7 +13,7 @@
 
 #define ITER 150
 
-RVTEST_RV32M
+RVTEST_RV64M
 RVTEST_CODE_BEGIN
 
   li s10, 0xACE1                // LFSR, for the timer's delays

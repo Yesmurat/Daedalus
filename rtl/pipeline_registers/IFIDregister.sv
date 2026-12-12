@@ -1,6 +1,6 @@
 module IFIDregister #(
 
-    parameter int XLEN = 32,
+    parameter int XLEN = 64,
     parameter int RW   = 2    // the return-address stack's pointer
 
 ) (
