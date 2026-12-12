@@ -329,9 +329,10 @@ Power measured (2026-12-12, branch `power`): `make -C asic power` runs
 CoreMark on the routed RAM chip and reports power from its simulated
 activity - 82.9 mW of standard cells against 69.6 at default activity, three
 quarters of it clocking flip-flops, most of which keep their value (the
-register file alone about 18 mW with its share of the clock tree). Next:
-clock gating, the register file first, measured the same way. The design studies in docs/performance.md stay as
-measured, on RV32.
+register file alone about 18 mW with its share of the clock tree). Register
+file clock gating did not result in significantly reduced power consumption:
+82.9 mW before, 79.7 mW after (the same CoreMark measurement on the RAM chip).
+The design studies in docs/performance.md stay as measured, on RV32.
 
 ## Phase 9: dual-issue in-order (a week or more)
 
