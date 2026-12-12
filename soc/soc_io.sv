@@ -4,8 +4,8 @@ apart, 0x4000_0000-0x4002_FFFF: an access elsewhere does nothing and is
 reported (err_q: a load or store access fault). The access is
 registered out of EX when taken. Interrupts: mtime >= mtimecmp (reset to
 all ones), MSIP, and the UART being ready (if IRQ_EN). The registers are
-32 bits wide; at XLEN 64 an access covers the aligned pair it's in, and
-writes the ones its byte enables reach.
+32 bits wide; an access covers the aligned pair it's in, and writes the
+ones its byte enables reach.
 */
 module soc_io #(
 

@@ -73,7 +73,7 @@ in the datapath figure feed them. Or the ports get one single-cycle,
 dual-ported RAM and never stall (`rtl/memory/ram.sv`, in `soc/soc.sv`):
 the core on its own. `make cache-test` and
 `make coremark-cache` use the caches, `make test` and `make coremark` the
-plain RAMs. CoreMark: 2.774 per MHz with the caches, 2.792 without
+plain RAMs. CoreMark: 2.408 per MHz with the caches, 2.422 without
 ([performance.md](performance.md)). Sizes, policy and memory latency are
 parameters; the details are in [rtl/cache/README.md](../rtl/cache/README.md), and
 the figure is drawn by `docs/memory.py`.
@@ -130,13 +130,13 @@ Mostly to get the clock up.
   cycle counts are unchanged. The caches sit on these ports (see
   [Memory system](#memory-system)).
 - **Multiply is pipelined over EX and MEM** (`rtl/common/multiplier.sv`):
-  EX forms four 16x16 partial products (shallow multipliers) and the
-  `mulh`/`mulhsu` sign correction; MEM adds
-  them up. The result joins load data in MEM, so it takes the loads' path.
-  One multiply can start every cycle.
+  EX forms the partial products (shallow 16x16 multipliers) and the
+  `mulh`/`mulhsu` sign correction; MEM adds them up. The result joins load
+  data in MEM, so it takes the loads' path. At 64 bits EX takes two cycles
+  ([64 bits](#64-bits)).
 - **Divide is iterative** (`rtl/common/divider.sv`): one quotient bit per
   cycle on the operands' magnitudes, signs restored at the end. A divide
-  holds EX for 34 cycles while fetch stalls and older instructions drain
+  holds EX for 66 cycles (34 for `divw` and the like) while fetch stalls and older instructions drain
   into MEM behind bubbles (`StallE`/`FlushM`); a redirect from an older
   mispredicted branch aborts it.
 
