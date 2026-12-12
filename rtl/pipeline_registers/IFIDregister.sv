@@ -9,6 +9,7 @@ module IFIDregister #(
     input  logic            clr,
     input  logic            en,
     input  logic [31:0]     RD_instr,
+    input  logic            IMemFault,  // the fetch was refused
     input  logic [XLEN-1:0] PCF,
     input  logic [XLEN-1:0] PCPlus4F,
     input  logic            predTakenF, // IF predicted it taken (branch_predict.sv)
@@ -16,6 +17,7 @@ module IFIDregister #(
     input  logic [XLEN-1:0] predTargetF, // its predicted target
     input  logic [RW-1:0]   rasPtrF,
     output logic [31:0]     InstrD,
+    output logic            FaultD,     // ... InstrD is zero then: illegal, no effects
     output logic [XLEN-1:0] PCD,
     output logic [XLEN-1:0] PCPlus4D,
     output logic            predTakenD,
@@ -32,7 +34,8 @@ module IFIDregister #(
 
         if (en) begin
 
-            InstrD     <= RD_instr;
+            InstrD     <= IMemFault ? '0 : RD_instr;
+            FaultD     <= IMemFault;
             PCD        <= PCF;
             PCPlus4D   <= PCPlus4F;
             predTakenD <= predTakenF;

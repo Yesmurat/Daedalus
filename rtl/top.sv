@@ -62,6 +62,7 @@ module top #(
         .RD_instr   ( RD_instr   ),
         .RD_data    ( RD_data    ),
         .DMemFault  ( io_err_q & access_q ), // a peripheral access outside the map
+        .IMemFault  ( 1'b0                ), // one RAM: every fetch is answered
         .IMemStall  ( IMemStall  ),
         .DMemStall  ( DMemStall  ),
         .irq_software ( irq_software ),

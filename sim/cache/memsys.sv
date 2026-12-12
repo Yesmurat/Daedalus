@@ -39,6 +39,7 @@ module memsys #(
     logic        m_req_valid, m_req_ready, m_req_write, m_req_line, m_req_inst, m_resp_valid;
     logic [XLEN-1:0]   m_req_addr, m_req_wdata, m_resp_data;
     logic [XLEN/8-1:0] m_req_be;
+    logic              ifault, dfault;
 
     l1 #(
 
@@ -58,6 +59,7 @@ module memsys #(
         .IMemAddr     ( IMemAddr     ),
         .RD_instr     ( RD_instr     ),
         .IMemStall    ( IMemStall    ),
+        .IMemFault    ( ifault       ),
         .DMemReadE    ( DMemReadE    ),
         .DMemWriteE   ( DMemWriteE   ),
         .DMemFenceIE  ( DMemFenceIE  ),
@@ -67,6 +69,7 @@ module memsys #(
         .DMemBEE      ( DMemBEE      ),
         .RD_data      ( RD_data      ),
         .DMemStall    ( DMemStall    ),
+        .DMemFault    ( dfault       ),
         .m_req_valid  ( m_req_valid  ),
         .m_req_ready  ( m_req_ready  ),
         .m_req_write  ( m_req_write  ),
@@ -244,5 +247,9 @@ module memsys #(
         .rready  ( m_axi_rready )
 
     );
+
+    // Every address the test makes is in memory: nothing is refused
+    always_ff @(posedge clk)
+        if (!rst) assert (!(ifault && !IMemStall) && !dfault) else $fatal(1, "memsys: an access was refused");
 
 endmodule // memsys

@@ -45,6 +45,7 @@ module datapath #(
     input  logic [1:0]        ForwardBD,
 
     input  logic [31:0]       RD_instr,
+    input  logic              IMemFault,  // the fetch was refused: an instruction access fault
     input  logic [XLEN-1:0]   RD_data,
     input  logic              DMemFault,  // the access in MEM was refused: it traps
 
@@ -257,6 +258,7 @@ module datapath #(
     logic [XLEN-1:0] ImmExtD;
     logic [4:0]      RdD;
     logic            validD;
+    logic            FaultD;    // its fetch was refused; InstrD is zero, an illegal encoding
     logic            predTakenD;
     logic [1:0]      predCtrD;
 
@@ -270,6 +272,7 @@ module datapath #(
         .clr      ( FlushD | clr ),
         .en       ( ~StallD      ),
         .RD_instr ( RD_instr     ),
+        .IMemFault ( IMemFault   ),
         .PCF      ( PCF          ),
         .PCPlus4F   ( PCPlus4F     ),
         .predTakenF ( predTakenF   ),
@@ -277,6 +280,7 @@ module datapath #(
         .predTargetF ( predTargetF ),
         .rasPtrF    ( rasPtrF      ),
         .InstrD     ( InstrD       ),
+        .FaultD     ( FaultD       ),
         .PCD        ( PCD          ),
         .PCPlus4D   ( PCPlus4D     ),
         .predTakenD ( predTakenD   ),
@@ -356,8 +360,8 @@ module datapath #(
         .CsrD        ( CsrD         ),
         .MretD       ( MretD        ),
         .FenceID     ( FenceID      ),
-        .ExcD        ( IllegalD | EcallD | EbreakD ),
-        .ExcCauseD   ( IllegalD ? 4'd2 : EbreakD ? 4'd3 : 4'd11 ),
+        .ExcD        ( IllegalD | EcallD | EbreakD ), // a refused fetch's zero word is illegal
+        .ExcCauseD   ( FaultD ? 4'd1 : IllegalD ? 4'd2 : EbreakD ? 4'd3 : 4'd11 ),
 
         // EX stage control signals
         .RegWriteE   ( RegWriteE    ),
@@ -636,7 +640,8 @@ module datapath #(
 
     // The CSRs and traps (csr.sv), for the instruction in MEM. A misaligned
     // or refused access's mtval is its address, a misaligned jump's its
-    // target. A refused access (DMemFault) is a load or store access fault.
+    // target, a refused fetch's its PC (csr.sv). A refused access (DMemFault)
+    // is a load or store access fault.
     logic            trapM, intrM, csrRedirectM, targetExcM, excM_all;
     logic [3:0]      excCauseM;
     logic [XLEN-1:0] csrTargetM, excTvalM, RedirectTargetM;

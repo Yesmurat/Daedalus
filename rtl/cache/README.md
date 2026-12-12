@@ -46,6 +46,16 @@ data and tags are a `cache_ram.sv`: a model with that timing, or with
 `RAMS=1` (docs/asic.md, RAM caches); the valid and dirty bits stay
 flip-flops.
 
+Memory is below 2^`PABITS` (32 bits, 4 GB, from `rtl/core.sv`), so the tags
+hold the address bits below that alone: 24 and 23 bits in the chip's 1 KB
+caches, where full 64-bit addresses took 56 and 55. An access above is
+refused, in the cycle it's looked up: the data cache answers a load or
+store with `DMemFault` and no miss, fill or write; the instruction cache
+answers a fetch with `IMemFault` as if it hit, and fetches nothing. The
+pipeline traps (an access fault). The check reads the registered address,
+so it runs beside the arrays' read, and only its last gate is on the hit
+path.
+
 A miss fills the least recently used way (`cache_lru.sv`), or an invalid
 one if the set has one. Each set ranks its ways, 0 the most recent; a hit,
 or a fill completing, makes its way rank 0 and ages the ways that were more

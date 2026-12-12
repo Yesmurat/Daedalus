@@ -23,6 +23,8 @@ UI    := $(RVTEST_DIR)/rv64ui
 UM    := $(RVTEST_DIR)/rv64um
 MI    := $(RVTEST_DIR)/rv64mi
 TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard $(UI)/*.S $(UM)/*.S $(MI)/*.S irq/*.S fencei/*.S decode/*.S predict/*.S))))
+# Ours for the caches' refusals (pma/), run only where there are caches
+PMA   := $(basename $(notdir $(wildcard pma/*.S)))
 
 # riscv-arch-test (old-framework-3.x, rv64i_m/I and M - see
 # tests/riscv-arch-test/README.md) builds into its own directory with its own
@@ -39,7 +41,7 @@ ARCH_TESTS := $(basename $(notdir $(wildcard $(ARCH_TEST_SRC_DIR)/*.S $(ARCH_TES
 .PHONY: all clean arch-tests
 .SECONDARY: # keep intermediate .elf files around for objdump inspection
 
-all: $(foreach t,$(TESTS),$(BUILD_DIR)/$(t).hex)
+all: $(foreach t,$(TESTS) $(PMA),$(BUILD_DIR)/$(t).hex)
 
 arch-tests: $(foreach t,$(ARCH_TESTS),$(ARCH_BUILD_DIR)/$(t).hex)
 
@@ -87,6 +89,11 @@ $(BUILD_DIR)/%.elf: predict/%.S $(ENV_DIR)/riscv_test.h $(LDSCRIPT) | $(BUILD_DI
 # Our decode test (decode/): reserved encodings, in the machine-mode
 # environment.
 $(BUILD_DIR)/%.elf: decode/%.S $(ENV_DIR)/m/riscv_test.h $(ENV_DIR)/encoding.h $(LDSCRIPT) | $(BUILD_DIR)
+	$(CC) $(ARCH_M) -nostdlib -nostartfiles -I$(ENV_DIR)/m -I$(MACROS_DIR) \
+		-T$(LDSCRIPT) -o $@ $<
+
+# Our tests of what the caches refuse (pma/), in the machine-mode environment.
+$(BUILD_DIR)/%.elf: pma/%.S $(ENV_DIR)/m/riscv_test.h $(ENV_DIR)/encoding.h $(LDSCRIPT) | $(BUILD_DIR)
 	$(CC) $(ARCH_M) -nostdlib -nostartfiles -I$(ENV_DIR)/m -I$(MACROS_DIR) \
 		-T$(LDSCRIPT) -o $@ $<
 

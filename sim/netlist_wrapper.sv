@@ -20,6 +20,7 @@ module riscv #(
     input  logic [31:0] RD_instr,
     input  logic [XLEN-1:0] RD_data,
     input  logic        DMemFault,
+    input  logic        IMemFault,
     input  logic        IMemStall,
     input  logic        DMemStall,
     input  logic        irq_software,

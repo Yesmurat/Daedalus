@@ -15,7 +15,8 @@ module l1 #(
     parameter int ICACHE_WAYS  = 4,    // 1, 2 or 4
     parameter int DCACHE_WAYS  = 2,
     parameter bit EARLY_RESTART = 1'b1, // the instruction cache's (icache.sv)
-    parameter bit PREFETCH      = 1'b0
+    parameter bit PREFETCH      = 1'b0,
+    parameter int PABITS        = 32    // physical address bits: above, accesses are refused
 
 ) (
 
@@ -25,6 +26,7 @@ module l1 #(
     input  logic [XLEN-1:0]   IMemAddr,
     output logic [31:0]       RD_instr,
     output logic              IMemStall,
+    output logic              IMemFault,
 
     input  logic              DMemReadE,
     input  logic              DMemWriteE,
@@ -35,6 +37,7 @@ module l1 #(
     input  logic              DMemHold,    // the pipeline is stalled elsewhere (the I/O port)
     output logic [XLEN-1:0]   RD_data,
     output logic              DMemStall,
+    output logic              DMemFault,
 
     // the bus to main memory
     output logic              m_req_valid,
@@ -58,13 +61,14 @@ module l1 #(
     logic              ic_inval, ic_inval_ack;
 
     icache #(.XLEN(XLEN), .BYTES(ICACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WAYS(ICACHE_WAYS),
-             .EARLY_RESTART(EARLY_RESTART), .PREFETCH(PREFETCH)) ic (
+             .EARLY_RESTART(EARLY_RESTART), .PREFETCH(PREFETCH), .PABITS(PABITS)) ic (
 
         .clk        ( clk          ),
         .rst        ( rst          ),
         .addr       ( IMemAddr     ),
         .rdata      ( RD_instr     ),
         .stall      ( IMemStall    ),
+        .fault      ( IMemFault    ),
         .req_valid  ( i_req_valid  ),
         .req_ready  ( i_req_ready  ),
         .req_prefetch ( i_req_prefetch ),
@@ -77,7 +81,7 @@ module l1 #(
     );
 
     dcache #(.XLEN(XLEN), .BYTES(DCACHE_BYTES), .LINE_BYTES(LINE_BYTES), .WRITE_BACK(WRITE_BACK), .WB_DEPTH(WB_DEPTH),
-             .WAYS(DCACHE_WAYS)) dc (
+             .WAYS(DCACHE_WAYS), .PABITS(PABITS)) dc (
 
         .clk        ( clk          ),
         .rst        ( rst          ),
@@ -90,6 +94,7 @@ module l1 #(
         .hold       ( DMemHold     ),
         .rdata      ( RD_data      ),
         .stall      ( DMemStall    ),
+        .fault      ( DMemFault    ),
         .req_valid  ( d_req_valid  ),
         .req_ready  ( d_req_ready  ),
         .req_write  ( d_req_write  ),

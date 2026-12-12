@@ -172,8 +172,11 @@ tag). What 64 bits change from the textbook's 32:
   so `mtime` and `mtimecmp` are read and written whole.
 - **CSRs**: 64 bits wide, `misa` says RV64, `mcause`'s interrupt bit is bit
   63, and the upper-half CSRs (`mcycleh`, ..., `mstatush`) don't exist.
-- **Addresses** are 64 bits throughout, cache tags included: wider than any
-  memory here needs.
+- **Addresses** are 64 bits in the pipeline, but memory is below 4 GB
+  (`PABITS`, 32, in `rtl/core.sv`): the caches' tags keep 32 address bits,
+  not 55 or 56 - a narrower compare on the chip's longest path, and smaller
+  tag arrays. A fetch, load or store above 4 GB is refused (an access
+  fault) rather than wrapping onto memory below.
 
 ## Traps and interrupts
 
@@ -188,8 +191,12 @@ Machine mode only, privileged spec 1.12 (`rtl/common/csr.sv`):
   loads, stores and jump targets, which trap rather than being split -
   software can emulate them in the handler - and load and store access
   faults: an I/O access the peripherals refuse (outside their map; on the
-  bus, an AXI4-Lite error answer). `mtval` gets the address of a
-  misaligned or refused access, or of a misaligned target.
+  bus, an AXI4-Lite error answer), or a cached one above memory. And
+  instruction access faults: a fetch above memory, which the instruction
+  cache refuses (`IMemFault`; the instruction becomes an all-zero word,
+  illegal, so it does nothing on its way to MEM). `mtval` gets the address
+  of a misaligned or refused access, of a misaligned target, or of a
+  refused fetch.
 - **Interrupts**: software, timer and external (`irq_software`,
   `irq_timer`, `irq_external`, level-sensitive), from the SoC: its machine
   timer (`mtime`, `mtimecmp`), an `msip` register, and the UART being ready

@@ -10,6 +10,7 @@ module riscv #(
 
     // Inputs from instruction/data memory
     input  logic [31:0]       RD_instr,
+    input  logic              IMemFault,   // with RD_instr: the fetch was refused
     input  logic [XLEN-1:0]   RD_data,
     input  logic              DMemFault,   // with RD_data: the access was refused (a bus error)
 
@@ -29,7 +30,9 @@ module riscv #(
     // and drop the instruction cache's - stalling while it does; one memory
     // for both ports has nothing to do. The pipeline then refetches what
     // followed the fence.i (csr.sv). DMemFault, given with an access's
-    // answer, makes it trap: a load or store access fault.
+    // answer, makes it trap: a load or store access fault. IMemFault, with
+    // RD_instr, makes that instruction an instruction access fault; tie it
+    // low for memories that refuse nothing.
     input  logic              IMemStall,
     input  logic              DMemStall,
     output logic [XLEN-1:0]   IMemAddr,
@@ -205,6 +208,7 @@ module riscv #(
         .ForwardBD       ( ForwardBD       ),
 
         .RD_instr        ( RD_instr        ),
+        .IMemFault       ( IMemFault       ),
         .RD_data         ( RD_data         ),
         .DMemFault       ( DMemFault       ),
 

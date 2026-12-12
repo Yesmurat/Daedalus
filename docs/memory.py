@@ -119,15 +119,19 @@ wire([(IC[0], 140), (R, 140)])
 text(R + 8, 136, "RD_instr", 9)
 wire([(IC[0], 180), (R, 180)], CTRL)
 text(R + 8, 176, "IMemStall", 9, CTRL)
+wire([(IC[0], 198), (R, 198)], CTRL)
+text(R + 8, 194, "IMemFault: above memory", 8.5, CTRL)
 
 # ---------------------------------------------------------------- data port
 wire([(R, 270), (DC[0], 270)])
 text(R + 8, 266, "DMemAddrE, DMemWDataE, DMemBEE", 8.5)
 wire([(R, 290), (DC[0], 290)], CTRL)
 text(R + 8, 286, "DMemReadE/WriteE/FenceIE", 8.5, CTRL)
-text(R + 8, 302, "gated by ~io_e: DMemAddrE[31:28] = 4", 8, CTRL, italic=True)
+text(R + 8, 302, "gated by ~io_e: DMemAddrE[63:28] = 4", 8, CTRL, italic=True)
 wire([(DC[0], 320), (R, 320)], CTRL)
 text(R + 8, 316, "DMemStall (with the I/O port's)", 8.5, CTRL)
+wire([(DC[0], 338), (R, 338)], CTRL)
+text(R + 8, 334, "DMemFault (or io_fault)", 8.5, CTRL)
 # the I/O port takes an access with io_e, into MEM
 dot(332, 270)
 wire([(332, 270), (332, 520), (IOP[0], 520)])
@@ -148,7 +152,7 @@ text(214, 586, "io_sel", 8, CTRL)
 
 # io_fault: an I/O access refused - the pipeline traps (DMemFault)
 wire([(IOP[0] + 40, IOP[1] + IOP[3]), (IOP[0] + 40, 604), (110, 604), (110, CORE[1] + CORE[3])], CTRL)
-text(118, 601, "io_fault: DMemFault, an access fault", 8, CTRL)
+text(118, 601, "io_fault: into DMemFault, an access fault", 8, CTRL)
 
 # ---------------------------------------------------------------- fence.i: the data cache has the instruction cache drop its lines
 wire([(470, DC[1]), (470, IC[1] + IC[3])], CTRL)

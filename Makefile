@@ -10,6 +10,11 @@ TESTS := $(filter-out $(UNSUPPORTED),$(basename $(notdir $(wildcard $(foreach s,
 # Our interrupt tests (tests/irq/) use the SoC's timer and interrupt
 # registers, which Spike doesn't have: spike-check leaves them out.
 IRQ_TESTS   := $(basename $(notdir $(wildcard tests/irq/*.S)))
+
+# Ours for what the caches refuse (tests/pma/: fetches, loads and stores
+# above memory), so only where there are caches: cache-test and the chip
+PMA_TESTS   := $(basename $(notdir $(wildcard tests/pma/*.S)))
+CACHED_TESTS := $(TESTS) $(PMA_TESTS)
 SPIKE_TESTS := $(filter-out $(IRQ_TESTS),$(TESTS))
 
 # The rv64i_m base integer and M suites vendored under
@@ -129,7 +134,7 @@ cache-test: tests
 	  set -- $$(echo $$c | sed 's/:wb:/:1:/; s/:wt:/:0:/' | tr : ' '); \
 	  $(MAKE) -s -C sim cache ICACHE=$$1 DCACHE=$$2 LINE=$$3 WB=$$4 WBACK=$$7 IWAYS=$$8 DWAYS=$$9 >/dev/null || exit 1; \
 	  pass=0; \
-	  for t in $(TESTS); do \
+	  for t in $(CACHED_TESTS); do \
 	    if out=$$(sim/obj_dir_cache_$$1_$$2_$$3_$$4_$$7_$$8_$$9/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 +MAX_CYCLES=5000000 \
 	              +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
 	      pass=$$((pass + 1)); \
@@ -138,7 +143,7 @@ cache-test: tests
 	    fi; \
 	  done; \
 	  printf "I\$$ %5s B, D\$$ %5s B %s, %d/%d-way, %2s B lines, %d-entry buffer, latency %2s+%-2s: %d/%d PASS\n" \
-	    $$1 $$2 $$(echo $$c | sed 's/.*:wb:.*/write-back/; s/.*:wt:.*/write-through/') $$8 $$9 $$3 $$4 $$5 $$6 $$pass $(words $(TESTS)); \
+	    $$1 $$2 $$(echo $$c | sed 's/.*:wb:.*/write-back/; s/.*:wt:.*/write-through/') $$8 $$9 $$3 $$4 $$5 $$6 $$pass $(words $(CACHED_TESTS)); \
 	done; \
 	echo "Randomized memory-system test (sim/cache):"; \
 	$(MAKE) -s --no-print-directory -C sim/cache || fail=1; \
@@ -165,7 +170,7 @@ chip-rtos:
 
 chip-run: tests chip-rtos
 	@fail=0; pass=0; \
-	for t in $(TESTS); do \
+	for t in $(CACHED_TESTS); do \
 	  if out=$$($(CHIP_SIM) +verilator+seed+1 +verilator+rand+reset+2 +MAX_CYCLES=5000000 \
 	            +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
 	    pass=$$((pass + 1)); \
@@ -173,7 +178,7 @@ chip-run: tests chip-rtos
 	    fail=1; echo "$$out"; \
 	  fi; \
 	done; \
-	echo "the chip: $$pass/$(words $(TESTS)) PASS"; \
+	echo "the chip: $$pass/$(words $(CACHED_TESTS)) PASS"; \
 	$(CHIP_SIM) +UART +verilator+seed+1 +verilator+rand+reset+2 +MAX_CYCLES=40000000 +TESTNAME=freertos \
 		+MEM=$(CHIP_RTOS_DIR)/rtos.hex || fail=1; \
 	exit $$fail
@@ -185,14 +190,14 @@ chip-run: tests chip-rtos
 chip-compare: tests chip-rtos
 	@$(MAKE) -s --no-print-directory -C sim chip >/dev/null
 	@fail=0; n=0; \
-	for t in $(TESTS) freertos; do \
+	for t in $(CACHED_TESTS) freertos; do \
 	  args="+MEM=tests/build/$$t.hex +MAX_CYCLES=5000000"; \
 	  if [ $$t = freertos ]; then args="+MEM=$(CHIP_RTOS_DIR)/rtos.hex +UART +MAX_CYCLES=40000000"; fi; \
 	  a=$$($(CHIP_SIM) +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
 	  b=$$(sim/obj_dir_chip/Vchip_top +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
 	  if [ "$$a" = "$$b" ]; then n=$$((n + 1)); else fail=1; echo "netlist: $$a  RTL: $$b"; fi; \
 	done; \
-	echo "cycle counts as the RTL's: $$n/$(words $(TESTS) freertos)"; \
+	echo "cycle counts as the RTL's: $$n/$(words $(CACHED_TESTS) freertos)"; \
 	exit $$fail
 
 # Technology-independent Yosys synthesis of the core: an area report in

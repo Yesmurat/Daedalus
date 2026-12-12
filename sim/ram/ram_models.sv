@@ -19,16 +19,16 @@ module ram_32x64m64 (
 
 endmodule
 
-module ram_16x56m56 (
+module ram_16x24m24 (
     input  logic            clk,
-    input  logic [55:0]     D,
-    output logic [55:0]     Q,
+    input  logic [23:0]     D,
+    output logic [23:0]     Q,
     input  logic [3:0]      addr_w,
     input  logic [3:0]      addr_r0,
     input  logic [0:0]      we
 );
 
-    cache_ram #(.WORDS(16), .BITS(56), .MASK(56)) model (
+    cache_ram #(.WORDS(16), .BITS(24), .MASK(24)) model (
         .clk, .we, .addr_w, .wdata(D), .addr_r(addr_r0), .rdata(Q)
     );
 
@@ -49,16 +49,16 @@ module ram_64x64m8 (
 
 endmodule
 
-module ram_32x55m55 (
+module ram_32x23m23 (
     input  logic            clk,
-    input  logic [54:0]     D,
-    output logic [54:0]     Q,
+    input  logic [22:0]     D,
+    output logic [22:0]     Q,
     input  logic [4:0]      addr_w,
     input  logic [4:0]      addr_r0,
     input  logic [0:0]      we
 );
 
-    cache_ram #(.WORDS(32), .BITS(55), .MASK(55)) model (
+    cache_ram #(.WORDS(32), .BITS(23), .MASK(23)) model (
         .clk, .we, .addr_w, .wdata(D), .addr_r(addr_r0), .rdata(Q)
     );
 
@@ -79,16 +79,16 @@ module ram_128x64m64 (
 
 endmodule
 
-module ram_64x54m54 (
+module ram_64x22m22 (
     input  logic            clk,
-    input  logic [53:0]     D,
-    output logic [53:0]     Q,
+    input  logic [21:0]     D,
+    output logic [21:0]     Q,
     input  logic [5:0]      addr_w,
     input  logic [5:0]      addr_r0,
     input  logic [0:0]      we
 );
 
-    cache_ram #(.WORDS(64), .BITS(54), .MASK(54)) model (
+    cache_ram #(.WORDS(64), .BITS(22), .MASK(22)) model (
         .clk, .we, .addr_w, .wdata(D), .addr_r(addr_r0), .rdata(Q)
     );
 
@@ -109,16 +109,16 @@ module ram_256x64m8 (
 
 endmodule
 
-module ram_128x53m53 (
+module ram_128x21m21 (
     input  logic            clk,
-    input  logic [52:0]     D,
-    output logic [52:0]     Q,
+    input  logic [20:0]     D,
+    output logic [20:0]     Q,
     input  logic [6:0]      addr_w,
     input  logic [6:0]      addr_r0,
     input  logic [0:0]      we
 );
 
-    cache_ram #(.WORDS(128), .BITS(53), .MASK(53)) model (
+    cache_ram #(.WORDS(128), .BITS(21), .MASK(21)) model (
         .clk, .we, .addr_w, .wdata(D), .addr_r(addr_r0), .rdata(Q)
     );
 

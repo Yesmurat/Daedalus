@@ -9,7 +9,7 @@ is high.
 
 	mstatus   MIE, MPIE; MPP reads M     mie, mip  MSI, MTI, MEI
 	mtvec     direct or vectored         misa      RV64IM, read-only
-	mscratch, mepc (low bits zero), mcause, mtval (bad address or target)
+	mscratch, mepc (low bits zero), mcause, mtval (bad address, target or fetch)
 	mcycle, minstret (64-bit); cycle, time (= mtime), instret read-only
 	zero: mhpmcounter/mhpmevent3-31, mvendorid ... mconfigptr
 	any other CSR, PMP's included, is illegal
@@ -169,7 +169,7 @@ module csr #(parameter int XLEN = 64) (
         if (exc_all || intr) begin
             mepc_n   = exc_all ? pc[XLEN-1:2] : next_pc[XLEN-1:2];
             mcause_n = exc_all ? (exc ? XLEN'(exc_cause) : XLEN'(2)) : {1'b1, (XLEN-1)'(icause)};
-            mtval_n  = exc_all && exc ? exc_tval : '0;
+            mtval_n  = !(exc_all && exc) ? '0 : exc_cause == 4'd1 ? pc : exc_tval; // a refused fetch: its PC
             mpie_n   = mstatus_mie;
             mie_n    = 1'b0;
         end

@@ -3,7 +3,8 @@ The core: the pipeline (riscv.sv), its L1 caches (cache/l1.sv) on an AXI4
 master for main memory (bus/axi4_master.sv), and an AXI4-Lite master for
 the peripherals (bus/io_port.sv: 0x4xxx_xxxx, uncached; an error answer is
 a load or store access fault). Interrupts and the machine timer come in on
-wires (riscv.sv).
+wires (riscv.sv). Memory is below 2^PABITS: the caches refuse a fetch,
+load or store above it (an instruction, load or store access fault).
 */
 module core #(
 
@@ -17,7 +18,8 @@ module core #(
     parameter int        ICACHE_WAYS  = 4,    // 1, 2 or 4
     parameter int        DCACHE_WAYS  = 2,
     parameter bit        EARLY_RESTART = 1'b1, // the instruction cache's
-    parameter bit        PREFETCH      = 1'b0
+    parameter bit        PREFETCH      = 1'b0,
+    parameter int        PABITS        = 32    // physical address bits
 
 ) (
 
@@ -103,8 +105,8 @@ module core #(
 
     logic [31:0]       RD_instr;
     logic [XLEN-1:0]   IMemAddr, DMemAddrE, DMemWDataE, RD_data, cache_rd, io_rd;
-    logic              IMemStall, DMemStall, DMemReadE, DMemWriteE, DMemFenceIE, io_e;
-    logic              cache_stall, io_stall, io_sel, io_fault;
+    logic              IMemStall, IMemFault, DMemStall, DMemReadE, DMemWriteE, DMemFenceIE, io_e;
+    logic              cache_stall, cache_fault, io_stall, io_sel, io_fault;
     logic [XLEN/8-1:0] DMemBEE;
 
     riscv #(.XLEN(XLEN), .RESET_VECTOR(RESET_VECTOR)) cpu (
@@ -113,7 +115,8 @@ module core #(
         .clr          ( rst          ),
         .RD_instr     ( RD_instr     ),
         .RD_data      ( RD_data      ),
-        .DMemFault    ( io_fault     ),
+        .IMemFault    ( IMemFault    ),
+        .DMemFault    ( io_fault | cache_fault ),
         .IMemStall    ( IMemStall    ),
         .DMemStall    ( DMemStall    ),
         .irq_software ( irq_software ),
@@ -159,7 +162,8 @@ module core #(
         .ICACHE_WAYS  ( ICACHE_WAYS  ),
         .DCACHE_WAYS  ( DCACHE_WAYS  ),
         .EARLY_RESTART ( EARLY_RESTART ),
-        .PREFETCH     ( PREFETCH     )
+        .PREFETCH     ( PREFETCH     ),
+        .PABITS       ( PABITS       )
 
     ) mem (
 
@@ -168,6 +172,7 @@ module core #(
         .IMemAddr     ( IMemAddr           ),
         .RD_instr     ( RD_instr           ),
         .IMemStall    ( IMemStall          ),
+        .IMemFault    ( IMemFault          ),
         .DMemReadE    ( DMemReadE  & ~io_e ),
         .DMemWriteE   ( DMemWriteE & ~io_e ),
         .DMemAddrE    ( DMemAddrE          ),
@@ -177,6 +182,7 @@ module core #(
         .DMemHold     ( io_stall           ),
         .RD_data      ( cache_rd           ),
         .DMemStall    ( cache_stall        ),
+        .DMemFault    ( cache_fault        ),
         .m_req_valid  ( m_req_valid        ),
         .m_req_ready  ( m_req_ready        ),
         .m_req_write  ( m_req_write        ),

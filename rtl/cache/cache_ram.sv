@@ -45,13 +45,13 @@ module cache_ram #(
         else
 
     `CACHE_RAM_MACRO(32, 64, 64)  // 1 KB: a way of the instruction cache's data,
-    `CACHE_RAM_MACRO(16, 56, 56)  // 	of its tags,
+    `CACHE_RAM_MACRO(16, 24, 24)  // 	of its tags,
     `CACHE_RAM_MACRO(64, 64, 8)   // 	of the data cache's data,
-    `CACHE_RAM_MACRO(32, 55, 55)  // 	of its tags
+    `CACHE_RAM_MACRO(32, 23, 23)  // 	of its tags
     `CACHE_RAM_MACRO(128, 64, 64) // 4 KB
-    `CACHE_RAM_MACRO(64, 54, 54)
+    `CACHE_RAM_MACRO(64, 22, 22)
     `CACHE_RAM_MACRO(256, 64, 8)
-    `CACHE_RAM_MACRO(128, 53, 53)
+    `CACHE_RAM_MACRO(128, 21, 21)
     begin : g_none
         $error("cache_ram: no macro of this shape (asic/ram/Makefile)");
     end

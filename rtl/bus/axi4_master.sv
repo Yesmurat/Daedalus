@@ -1,7 +1,7 @@
 /*
 The caches' memory bus (cache/README.md) as an AXI4 master: line fills and
 line write-backs as bursts (reads wrapping, writes INCR), word writes (write-through) as single
-beats; 32-bit data, ID 0, one transaction at a time. The bus takes a
+beats; XLEN-bit data, ID 0, one transaction at a time. The bus takes a
 request whenever this is idle and registers it; its channel's VALID rises
 the next cycle and holds until the handshake. Every AXI4 output comes from
 a flip-flop, so the caches' RAMs and hit logic never reach the pins in the

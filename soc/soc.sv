@@ -43,6 +43,7 @@ module soc #(
         .RD_instr   ( RD_instr   ),
         .RD_data    ( RD_data    ),
         .DMemFault  ( io_err_q & access_q ), // a peripheral access outside the map
+        .IMemFault  ( 1'b0                ), // one RAM: every fetch is answered
         .IMemStall  ( 1'b0       ), // single-cycle RAM: never stalls
         .DMemStall  ( 1'b0       ),
         .irq_software ( irq_software ),
