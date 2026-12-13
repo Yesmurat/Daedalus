@@ -332,6 +332,21 @@ quarters of it clocking flip-flops, most of which keep their value (the
 register file alone about 18 mW with its share of the clock tree). Register
 file clock gating did not result in significantly reduced power consumption:
 82.9 mW before, 79.7 mW after (the same CoreMark measurement on the RAM chip).
+
+Frequency first (2026-12-13, branch `short-tags`). A clock sweep: the
+pipeline alone missed 8 ns by 0.05 ns; the SoC with caches built from RAM
+macros missed 9.5 and 9.0 ns by 0.04 and 0.05 ns, its worst path the data
+tag RAM through the 55-bit compare. The caches now store 32-bit physical
+addresses: tags of 24 and 23 bits instead of 56 and 55, and an access above
+4 GB is an access fault (load, store or instruction). Both SoC builds are
+signed off at 9.0 ns, 111 MHz (docs/asic.md): with caches built from RAM
+macros +0.16 ns, 1.298 mm², 98.6 mW of standard cells running CoreMark;
+with caches built from flip-flops +0.54 ns, 1.464 mm². The SoC now reaches
+the core's own limit, so the decoupled miss stall was dropped: its worst
+path is the core's, from a CSR instruction in MEM through the trap redirect
+to the fetch address, as in the pipeline alone. More clock from here takes
+a deeper pipeline (step 32). Open: three antenna violations in the SoC with
+caches built from RAM macros (two in its 10.5 ns build, unnoticed then).
 The design studies in docs/performance.md stay as measured, on RV32.
 
 ## Phase 9: dual-issue in-order (a week or more)
