@@ -183,36 +183,34 @@ cache_ram's model does over 200,000 random cycles (`sim/ram`).
 =  SKY130 (sky130hd), OpenROAD-flow-scripts                      =
 =                                                                =
 =  Clock target:   9 ns (111.1 MHz)                              =
-=  Timing:         setup slack +0.16 ns, hold slack +0.15 ns     =
-=  Fmax:           113.1 MHz                                     =
-=  Cells:          85616 standard cells, 6856 flip-flops         =
-=  Cell area:      628,938 um^2 in 3,527,560 um^2 of core (37%)  =
-=  Power:          81.6 mW (default activity)                    =
+=  Timing:         setup slack +0.10 ns, hold slack +0.15 ns     =
+=  Fmax:           112.4 MHz                                     =
+=  Cells:          86484 standard cells, 6856 flip-flops         =
+=  Cell area:      631,110 um^2 in 3,527,560 um^2 of core (37%)  =
+=  Power:          81.5 mW (default activity)                    =
 =  DRC:            clean                                         =
 =  LVS:            netlists match                                =
 ==================================================================
 ```
 
 Cell area is the standard cells outside the macros; with the 12 macros,
-1.298 mm². The power leaves the macros out, as their timing models carry
+1.300 mm². The power leaves the macros out, as their timing models carry
 none; timed alone with the same default activity they add 13.6 mW.
 
 | 1 KB caches | Flip-flops | RAM macros |
 |---|---|---|
 | Flip-flops | 26,259 | 6,856 (19,392 bits in the macros) |
-| Area, cells and macros | 1.464 mm² | 1.298 mm² |
+| Area, cells and macros | 1.464 mm² | 1.300 mm² |
 | Power (default activity) | 284.7 mW | 95 mW |
-| Clock | 9 ns, +0.54 | 9 ns, +0.16 |
+| Clock | 9 ns, +0.54 | 9 ns, +0.10 |
 
 The die is 1.90 x 1.90 mm, set by hand and not yet shrunk. The macros sit
 in pairs along the core's left edge, pins facing a routing channel
 (`asic/rams_place.tcl`), with their own power stripes
 (`asic/pdn_rams.tcl`). Its checks:
 
-- **DRC**: clean (KLayout, 48 minutes; its deck has no antenna rules). No
-  routing violations. Three antenna violations are left after the
-  router's repairs (OpenROAD's check, `drt_antennas.log`), one wire 1.9
-  times over its limit; the 10.5 ns build had two. Not fixed yet.
+- **DRC**: clean (KLayout, 31 minutes; its deck has no antenna rules). No
+  routing or antenna violations (OpenROAD's check, `drt_antennas.log`).
 - **LVS**: the layout matches the netlist, each macro's cells included
   (`asic/lvs.py` joins a macro's substrate to its ground).
 - **Gate-level simulation**: the routed netlist, the macros' gate netlists
@@ -241,6 +239,12 @@ What it took to meet the clock:
   sooner and the compares are less than half as wide; the chip met 9 ns
   by 0.16 ns, its worst path now the core's own, from a CSR instruction in
   MEM through the CSR unit and the trap redirect to the fetch address.
+- **More antenna repair** (`asic/antenna.tcl`, run after detail routing).
+  The route step's five rounds of repair left three wires over their
+  antenna limits, one 1.9 times over. Six more rounds, each aiming 20%
+  under the limits and rerouting what changed, left none, for 868 more
+  cells (diodes and buffers) and 0.06 ns of slack: the chip meets 9 ns by
+  0.10 ns.
 
 ![The routed chip with RAM caches](../asic/chip_ram_layout.webp)
 
@@ -257,21 +261,21 @@ often every net toggles over 100,000 cycles (a SAIF file, `+SAIF=` in
 with those rates (`asic/power.tcl`):
 
 ```
-== activity from /work/asic/build/power_base_ram1k_st.saif
-Annotated 180114 pin activities.
+== activity from /work/asic/build/power_base_ram1k.saif
+Annotated 180982 pin activities.
 Group                  Internal  Switching    Leakage      Total
 Sequential             3.51e-02   1.21e-03   7.12e-08   3.63e-02  36.8%
 Combinational          7.60e-03   1.79e-02   1.75e-07   2.55e-02  25.8%
-Clock                  2.02e-02   1.66e-02   1.36e-08   3.69e-02  37.4%
-Total                  6.29e-02   3.57e-02   2.59e-07   9.86e-02 100.0%
+Clock                  2.02e-02   1.66e-02   1.36e-08   3.68e-02  37.3%
+Total                  6.29e-02   3.57e-02   2.59e-07   9.87e-02 100.0%
 ```
 
 | RAM-macro SoC, standard cells | Default activity | CoreMark |
 |---|---:|---:|
-| Clock tree | 36.9 mW | 36.9 mW |
+| Clock tree | 36.8 mW | 36.8 mW |
 | Flip-flops | 35.2 mW | 36.3 mW |
 | Logic | 9.5 mW | 25.5 mW |
-| Total | 81.6 mW | 98.6 mW |
+| Total | 81.5 mW | 98.7 mW |
 
 At 10.5 ns, before the shorter tags, CoreMark took 82.9 mW: power grows
 with the clock, and 82.9 mW x 111/95 is 96.7 mW.

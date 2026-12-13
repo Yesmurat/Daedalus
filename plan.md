@@ -340,13 +340,15 @@ tag RAM through the 55-bit compare. The caches now store 32-bit physical
 addresses: tags of 24 and 23 bits instead of 56 and 55, and an access above
 4 GB is an access fault (load, store or instruction). Both SoC builds are
 signed off at 9.0 ns, 111 MHz (docs/asic.md): with caches built from RAM
-macros +0.16 ns, 1.298 mm², 98.6 mW of standard cells running CoreMark;
+macros +0.10 ns, 1.300 mm², 98.7 mW of standard cells running CoreMark;
 with caches built from flip-flops +0.54 ns, 1.464 mm². The SoC now reaches
 the core's own limit, so the decoupled miss stall was dropped: its worst
 path is the core's, from a CSR instruction in MEM through the trap redirect
 to the fetch address, as in the pipeline alone. More clock from here takes
-a deeper pipeline (step 32). Open: three antenna violations in the SoC with
-caches built from RAM macros (two in its 10.5 ns build, unnoticed then).
+a deeper pipeline (step 32). The SoC with caches built from RAM macros had
+three antenna violations left after routing (two in its 10.5 ns build,
+unnoticed then); asic/antenna.tcl repairs them in six more rounds, for
+0.06 ns of its slack.
 The design studies in docs/performance.md stay as measured, on RV32.
 
 ## Phase 9: dual-issue in-order (a week or more)

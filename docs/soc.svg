@@ -150,5 +150,5 @@
 <text x="575" y="1218" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="normal" dominant-baseline="middle">0.54 ns to spare, 1.464 mm²</text>
 <rect x="910" y="1160" width="630" height="84" fill="#00809d"/>
 <text x="1225" y="1188" font-size="19" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Caches built from RAM macros (12)</text>
-<text x="1225" y="1218" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="normal" dominant-baseline="middle">0.16 ns to spare, 1.298 mm² with the macros</text>
+<text x="1225" y="1218" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="normal" dominant-baseline="middle">0.10 ns to spare, 1.300 mm² with the macros</text>
 </svg>

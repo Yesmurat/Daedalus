@@ -54,6 +54,8 @@ export CORE_AREA           ?= 10 10 1890 1890
 # the timing repair aims 1.2 ns past the clock: detail routing adds that
 # much to long wires that detour around the macros (docs/asic.md, RAM caches)
 export SETUP_SLACK_MARGIN  ?= 1.2
+# antenna repair past the route step's own rounds (antenna.tcl)
+export POST_DETAIL_ROUTE_TCL = $(ASIC_DIR)/antenna.tcl
 else
 # Looser than the pipeline's: the arrays' read multiplexers crowd the lowest
 # metal, where routing doesn't converge at the platform's density (0.6)
