@@ -17,7 +17,8 @@ default 60) bounds the run.
 +BTRACE=<file> writes each branch and jump on the right path, "<pc> <target>
 <taken>" in hex, for bench/bpred_study.cpp; +BTRACE_MAX=<n> stops after n.
 +DTRACE=<file> likewise each load and store, "<pc> <address> <is a load>",
-for bench/dpref_study.cpp.
+for bench/dpref_study.cpp. +ITRACE=<file> writes every instruction on the
+right path, "<pc> <redirects>", for bench/pipe_study.cpp.
 */
 #include <cstdio>
 #include <cstdlib>
@@ -114,6 +115,13 @@ int main(int argc, char** argv) {
 		dtrace = std::fopen(trace_arg.c_str() + strlen("+DTRACE="), "w");
 	}
 
+	FILE* itrace = nullptr;
+	trace_arg    = contextp.commandArgsPlusMatch("ITRACE=");
+
+	if (trace_arg.size() > strlen("+ITRACE=")) {
+		itrace = std::fopen(trace_arg.c_str() + strlen("+ITRACE="), "w");
+	}
+
 	trace_arg = contextp.commandArgsPlusMatch("BTRACE_MAX=");
 
 	if (trace_arg.size() > strlen("+BTRACE_MAX=")) {
@@ -157,6 +165,10 @@ int main(int argc, char** argv) {
 				static_cast<unsigned long long>(top.dt_addr), top.dt_load);
 			btrace_max--;
 
+		}
+
+		if (itrace && !top.rst && top.it_valid) {
+			std::fprintf(itrace, "%llx %d\n", static_cast<unsigned long long>(top.it_pc), top.it_redirect);
 		}
 
 		// UART receiver: on a falling edge from idle, sample each bit in the
@@ -207,6 +219,10 @@ int main(int argc, char** argv) {
 
 	if (btrace) {
 		std::fclose(btrace);
+	}
+
+	if (itrace) {
+		std::fclose(itrace);
 	}
 
 	if (dtrace) {

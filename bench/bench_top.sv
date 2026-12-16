@@ -81,7 +81,12 @@ module bench_top #(
     output logic        dt_valid,
     output logic [63:0] dt_pc,
     output logic [63:0] dt_addr,
-    output logic        dt_load
+    output logic        dt_load,
+
+    // Each instruction on the right path, as it leaves EX (+ITRACE)
+    output logic        it_valid,
+    output logic [63:0] it_pc,
+    output logic        it_redirect      // it will redirect fetch from MEM
 );
 
     // The memory system's events (none without caches)
@@ -92,7 +97,7 @@ module bench_top #(
     logic pcsrc_m, redirect_m, branch_e, taken_e, pred_e, imm_msb_e, jump_e, jumpreg_e;
     logic lw_stall, div_busy, front_stall, pcsrc_e, mul_e;
     logic [XLEN-1:0] pc_e, target_e, daddr_e;
-    logic            dread_e, dwrite_e;
+    logic            dread_e, dwrite_e, valid_e;
 
     /* verilator lint_off PINCONNECTEMPTY */
     if (CACHED) begin : sys
@@ -150,6 +155,7 @@ module bench_top #(
         assign daddr_e     = u_soc.core.cpu.dp.DMemAddrE;
         assign dread_e     = u_soc.core.cpu.dp.DMemReadE;
         assign dwrite_e    = u_soc.core.cpu.dp.DMemWriteE;
+        assign valid_e     = u_soc.core.cpu.dp.ValidE;
 
     end else begin : sys
 
@@ -196,6 +202,7 @@ module bench_top #(
         assign daddr_e     = u_soc.core.dp.DMemAddrE;
         assign dread_e     = u_soc.core.dp.DMemReadE;
         assign dwrite_e    = u_soc.core.dp.DMemWriteE;
+        assign valid_e     = u_soc.core.dp.ValidE;
 
     end
     /* verilator lint_on PINCONNECTEMPTY */
@@ -225,6 +232,11 @@ module bench_top #(
     assign dt_pc    = 64'(pc_e);
     assign dt_addr  = 64'(daddr_e);
     assign dt_load  = dread_e;
+
+    // a multiply or divide leaves in its last cycle in EX
+    assign it_valid    = valid_e & ex_valid & ~div_busy;
+    assign it_pc       = 64'(pc_e);
+    assign it_redirect = pcsrc_e;
 
     always_ff @(posedge clk) begin
 
