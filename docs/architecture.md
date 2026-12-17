@@ -205,11 +205,12 @@ Machine mode only, privileged spec 1.12 (`rtl/common/csr.sv`):
 Everything is decided in MEM, where the core commits: what's older has
 retired, and nothing younger has had a lasting effect - a store from EX is
 the one thing that could, and it's held off. The instruction in MEM traps
-if it raised an exception on the way (ID's illegal instruction, `ecall` or
-`ebreak`; EX's misaligned access, which then doesn't go to memory, or
-misaligned target) or is a CSR access the core doesn't allow; it's
-replaced by a bubble, and `mepc` gets its PC. An interrupt is taken after
-it instead: it commits, and `mepc` gets the PC it would have gone on to.
+if it raised an exception on the way: ID's illegal instruction (a CSR
+access the core doesn't allow is one: `rtl/common/csr_check.sv`), `ecall`
+or `ebreak`; EX's misaligned access, which then doesn't go to memory, or
+misaligned target. It's replaced by a bubble, and `mepc` gets its PC. An
+interrupt is taken after it instead: it commits, and `mepc` gets the PC it
+would have gone on to.
 Either way, or for an `mret` or a `fence.i`, MEM redirects fetch like a
 mispredict (`RedirectM`) and everything younger is squashed. CSR instructions read
 and write in MEM too, so their result comes from MEM, like a load's.

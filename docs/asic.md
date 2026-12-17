@@ -27,11 +27,11 @@ file and branch predictor are flip-flops.
 =  SKY130 (sky130hd), OpenROAD-flow-scripts                      =
 =                                                                =
 =  Clock target:   9 ns (111.1 MHz)                              =
-=  Timing:         setup slack +0.58 ns, hold slack +0.40 ns     =
-=  Fmax:           118.8 MHz                                     =
-=  Cells:          52805 standard cells, 5323 flip-flops         =
-=  Cell area:      473,365 um^2 in 1,025,380 um^2 of core (46%)  =
-=  Power:          70.5 mW (default activity)                    =
+=  Timing:         setup slack +0.53 ns, hold slack +0.40 ns     =
+=  Fmax:           118.1 MHz                                     =
+=  Cells:          52429 standard cells, 5323 flip-flops         =
+=  Cell area:      472,379 um^2 in 1,019,840 um^2 of core (46%)  =
+=  Power:          68.0 mW (default activity)                    =
 =  DRC:            clean                                         =
 =  LVS:            netlists match                                =
 ==================================================================
@@ -49,9 +49,11 @@ Timing repair aims 1.0 ns past zero (`SETUP_SLACK_MARGIN`,
 `asic/config.mk`), since detailed routing takes back some that nothing
 repairs afterwards: aiming 0.5 ns past, 9 ns missed by 0.17 ns; aiming 1.0,
 it met with 0.58 ns to spare, and 8 ns missed by 0.05 ns. The worst path
-runs from a CSR instruction in MEM through the CSR unit and the trap
-redirect to the fetch address; EX's forwarding into the ALU and the jump
-target adder is within a few tenths of a nanosecond of it. (The 32-bit
+is EX's: the forwarded first operand into the data cache's address adder,
+with the ALU and the jump target adder close behind. Until the check for
+illegal CSR accesses moved to ID, it ran from a CSR instruction in MEM
+through that check and the trap redirect to the fetch address; the same
+path now has 2.43 ns to spare. (The 32-bit
 pipeline closed 7.4 ns, 135 MHz; its timing history is in this file at the
 `rv32-final` tag.)
 
@@ -95,11 +97,11 @@ With the caches in flip-flops, the default:
 =  SKY130 (sky130hd), OpenROAD-flow-scripts                        =
 =                                                                  =
 =  Clock target:   9 ns (111.1 MHz)                                =
-=  Timing:         setup slack +0.54 ns, hold slack +0.22 ns       =
-=  Fmax:           118.2 MHz                                       =
-=  Cells:          131247 standard cells, 26259 flip-flops         =
-=  Cell area:      1,464,350 um^2 in 3,497,610 um^2 of core (42%)  =
-=  Power:          284.7 mW (default activity)                     =
+=  Timing:         setup slack +0.48 ns, hold slack +0.36 ns       =
+=  Fmax:           117.3 MHz                                       =
+=  Cells:          130268 standard cells, 26259 flip-flops         =
+=  Cell area:      1,455,550 um^2 in 3,496,750 um^2 of core (42%)  =
+=  Power:          282.8 mW (default activity)                     =
 =  DRC:            clean                                           =
 =  LVS:            netlists match                                  =
 ====================================================================
@@ -112,13 +114,13 @@ The die is 1.87 x 1.87 mm. Its checks:
 - **LVS** (`asic/lvs.py`): the layout matches the netlist, and doesn't once
   two gates' outputs are swapped.
 - **Gate-level simulation** (`make chip-test`): the routed netlist passes
-  all 91 tests and the FreeRTOS demo, main memory outside, and 92 of 92
+  all 92 tests and the FreeRTOS demo, main memory outside, and 93 of 93
   runs take the RTL's cycle counts.
 
 Timing repair aims 1.0 ns past the clock, as for the pipeline: at the
 flow's 0.5 the same chip met 10.5 ns by 0.44 ns once and missed by 0.27
-another time. The worst path is the forwarded first operand into the
-multiplier's first stage. Until the caches stored 32-bit physical
+another time. The worst path is the forwarded first operand through the
+ALU. Until the caches stored 32-bit physical
 addresses (tags of 24 and 23 bits instead of 56 and 55; the
 [architecture](architecture.md) has the rest) the chip was signed off at
 10.5 ns, 95 MHz. Without the instruction cache's early restart the chip
@@ -135,7 +137,7 @@ noise, for 9.6% fewer cycles at these cache sizes. What it took to route:
 The 1 KB caches in flip-flops are two thirds of the area (26,300
 flip-flops against the pipeline's 5,300) and three quarters of the power;
 with RAM macros instead, below, the chip keeps its clock at 11% less area
-and 67% less power.
+and 68% less power.
 
 ![The routed chip](../asic/chip_layout.webp)
 
@@ -183,26 +185,26 @@ cache_ram's model does over 200,000 random cycles (`sim/ram`).
 =  SKY130 (sky130hd), OpenROAD-flow-scripts                      =
 =                                                                =
 =  Clock target:   9 ns (111.1 MHz)                              =
-=  Timing:         setup slack +0.10 ns, hold slack +0.15 ns     =
-=  Fmax:           112.4 MHz                                     =
-=  Cells:          86484 standard cells, 6856 flip-flops         =
-=  Cell area:      631,110 um^2 in 3,527,560 um^2 of core (37%)  =
-=  Power:          81.5 mW (default activity)                    =
+=  Timing:         setup slack +0.62 ns, hold slack +0.14 ns     =
+=  Fmax:           119.3 MHz                                     =
+=  Cells:          84964 standard cells, 6856 flip-flops         =
+=  Cell area:      621,313 um^2 in 3,527,560 um^2 of core (37%)  =
+=  Power:          76.7 mW (default activity)                    =
 =  DRC:            clean                                         =
 =  LVS:            netlists match                                =
 ==================================================================
 ```
 
 Cell area is the standard cells outside the macros; with the 12 macros,
-1.300 mm². The power leaves the macros out, as their timing models carry
+1.290 mm². The power leaves the macros out, as their timing models carry
 none; timed alone with the same default activity they add 13.6 mW.
 
 | 1 KB caches | Flip-flops | RAM macros |
 |---|---|---|
 | Flip-flops | 26,259 | 6,856 (19,392 bits in the macros) |
-| Area, cells and macros | 1.464 mm² | 1.300 mm² |
-| Power (default activity) | 284.7 mW | 95 mW |
-| Clock | 9 ns, +0.54 | 9 ns, +0.10 |
+| Area, cells and macros | 1.456 mm² | 1.290 mm² |
+| Power (default activity) | 282.8 mW | 90 mW |
+| Clock | 9 ns, +0.48 | 9 ns, +0.62 |
 
 The die is 1.90 x 1.90 mm, set by hand and not yet shrunk. The macros sit
 in pairs along the core's left edge, pins facing a routing channel
@@ -214,7 +216,7 @@ in pairs along the core's left edge, pins facing a routing channel
 - **LVS**: the layout matches the netlist, each macro's cells included
   (`asic/lvs.py` joins a macro's substrate to its ground).
 - **Gate-level simulation**: the routed netlist, the macros' gate netlists
-  inside it, passes all 91 tests and the FreeRTOS demo, and 92 of 92
+  inside it, passes all 92 tests and the FreeRTOS demo, and 93 of 93
   runs take the RTL's cycle counts.
 
 What it took to meet the clock:
@@ -243,8 +245,21 @@ What it took to meet the clock:
   The route step's five rounds of repair left three wires over their
   antenna limits, one 1.9 times over. Six more rounds, each aiming 20%
   under the limits and rerouting what changed, left none, for 868 more
-  cells (diodes and buffers) and 0.06 ns of slack: the chip meets 9 ns by
+  cells (diodes and buffers) and 0.06 ns of slack: the chip met 9 ns by
   0.10 ns.
+- **Illegal CSR accesses found in Decode** (`rtl/common/csr_check.sv`).
+  Whether a CSR exists and may be written follows from the instruction
+  alone, but it was worked out in MEM, ahead of the trap redirect and the
+  fetch address: the worst path since the shorter tags. Decided in ID and
+  carried down as any other illegal instruction, it leaves that path
+  2.59 ns to spare, with every program's cycle count unchanged.
+- **Placement density 0.40**, not the flip-flop build's 0.45. With the CSR
+  change the chip missed by 0.27 ns at 0.45, on an untouched path from an
+  instruction tag RAM; at 0.40 it meets 9 ns by 0.62 ns. The RTL before
+  the change gained from it too (+0.39 ns, against +0.10). The same path's
+  slack moves by up to a nanosecond from one build to the next, so one
+  build says little about a change this small. The worst path is now EX's,
+  the first operand through forwarding into the multiplier's first stage.
 
 ![The routed chip with RAM caches](../asic/chip_ram_layout.webp)
 
@@ -262,26 +277,26 @@ with those rates (`asic/power.tcl`):
 
 ```
 == activity from /work/asic/build/power_base_ram1k.saif
-Annotated 180982 pin activities.
+Annotated 178706 pin activities.
 Group                  Internal  Switching    Leakage      Total
-Sequential             3.51e-02   1.21e-03   7.12e-08   3.63e-02  36.8%
-Combinational          7.60e-03   1.79e-02   1.75e-07   2.55e-02  25.8%
-Clock                  2.02e-02   1.66e-02   1.36e-08   3.68e-02  37.3%
-Total                  6.29e-02   3.57e-02   2.59e-07   9.87e-02 100.0%
+Sequential             3.51e-02   1.11e-03   7.11e-08   3.62e-02  37.3%
+Combinational          7.11e-03   1.67e-02   1.69e-07   2.38e-02  24.5%
+Clock                  2.06e-02   1.64e-02   1.40e-08   3.71e-02  38.2%
+Total                  6.29e-02   3.42e-02   2.54e-07   9.71e-02 100.0%
 ```
 
 | RAM-macro SoC, standard cells | Default activity | CoreMark |
 |---|---:|---:|
-| Clock tree | 36.8 mW | 36.8 mW |
-| Flip-flops | 35.2 mW | 36.3 mW |
-| Logic | 9.5 mW | 25.5 mW |
-| Total | 81.5 mW | 98.7 mW |
+| Clock tree | 37.1 mW | 37.1 mW |
+| Flip-flops | 34.7 mW | 36.2 mW |
+| Logic | 5.0 mW | 23.8 mW |
+| Total | 76.7 mW | 97.1 mW |
 
 At 10.5 ns, before the shorter tags, CoreMark took 82.9 mW: power grows
 with the clock, and 82.9 mW x 111/95 is 96.7 mW.
 
 A window 1.2 million cycles later gave the same within 0.3% (at 10.5 ns).
-The logic takes nearly three times the rule of thumb; the clock tree and
+The logic takes nearly five times the rule of thumb; the clock tree and
 the flip-flops cost the same either way, since the clock toggles every
 cycle whatever the program does. Together they're three quarters of the
 power. Most of it clocks flip-flops that keep their value: 5,591 of the
@@ -293,11 +308,11 @@ without the clock tree driving them):
 |---|---:|---:|
 | Register file | 1,984 | 10.4 mW |
 | Multiplier | 879 | 4.6 mW |
-| Data cache | 513 | 3.0 mW |
-| Branch predictor | 526 | 2.7 mW |
+| Data cache | 513 | 2.9 mW |
+| Branch predictor | 526 | 2.8 mW |
 | ID/EX | 402 | 2.5 mW |
 | CSR unit | 450 | 2.1 mW |
-| EX/MEM | 316 | 1.8 mW |
+| EX/MEM | 316 | 1.7 mW |
 | Instruction cache | 362 | 1.7 mW |
 
 The register file writes at most one of its 31 registers a cycle, and

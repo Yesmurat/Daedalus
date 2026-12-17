@@ -351,6 +351,18 @@ unnoticed then); asic/antenna.tcl repairs them in six more rounds, for
 0.06 ns of its slack.
 The design studies in docs/performance.md stay as measured, on RV32.
 
+Step 32's study (2026-12-17, branches `deep-pipe-study` and `trap-path`): no
+deeper pipeline now. Replayed over the 21 benchmarks' traces, a second
+memory stage costs 5% more cycles, a second fetch stage 8%, both 13%, and a
+second execute stage on top 31% (docs/performance.md): the last, the only
+one that splits the stage limiting the clock, must reach 146 MHz to break
+even. Instead the trap path was shortened where it stood: illegal CSR
+accesses are found in ID, not MEM, at no cost in cycles. All three designs
+are signed off again at 9.0 ns: with caches built from RAM macros +0.62 ns
+(placement density 0.40 now), 1.290 mm², 97.1 mW of standard cells running
+CoreMark; with caches built from flip-flops +0.48 ns, 1.456 mm²; the
+pipeline alone +0.53 ns. EX limits all three.
+
 ## Phase 9: dual-issue in-order (a week or more)
 
 33. Trace study first: replay the benchmarks' instruction streams through a

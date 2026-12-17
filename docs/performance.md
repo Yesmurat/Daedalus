@@ -218,6 +218,35 @@ figures above.
 The step 28 premise was wrong: multiply-to-use is about 31% of CoreMark's
 load-use stalls, not most.
 
+### Phase 8: would a deeper pipeline pay?
+
+Splitting a stage buys clock and costs cycles. Before any RTL, the cost
+was measured (`plan.md`, step 32): `bench/pipe_study.cpp` replays a
+program's instruction trace (`+ITRACE=<file>`, `bench/sim_main.cpp`)
+through pipelines of other depths. Its model of today's pipeline counts
+the RTL's cycles within 0.00005% on all 21 programs. On RV64, with 1 KB
+caches and 10-cycle memory, the mean of CoreMark, Dhrystone and Embench:
+
+| Pipeline | Core alone | With caches | Clock to break even |
+|---|---:|---:|---:|
+| today's 5 stages | 1 | 1 | 111 MHz |
+| redirect a cycle later | +1.2% | +0.9% | 112 MHz |
+| a second memory stage | +6.6% | +5.0% | 117 MHz |
+| a second fetch stage | +11.3% | +8.1% | 120 MHz |
+| both | +17.7% | +12.9% | 125 MHz |
+| both, and a second execute stage | +43.1% | +31.3% | 146 MHz |
+
+The break-even clock is for a memory that speeds up with the core. One that
+takes the same time in nanoseconds costs a faster core more cycles: the
+clocks become 112, 118, 123, 130 and 157 MHz.
+
+Not now. The stages that limit the clock are EX's (forwarding into the ALU,
+the multiplier and the address adders; [asic.md](asic.md)), so a second
+fetch or memory stage alone buys little, and splitting EX takes back-to-back
+instructions with it: it needs 146 MHz or more just to be even. The one path
+of its own in MEM, from a CSR instruction to the fetch address, was shortened
+without a stage instead.
+
 ## Dhrystone
 
 `make dhrystone` (~10 s) runs Reinhold Weicker's Dhrystone 2.1

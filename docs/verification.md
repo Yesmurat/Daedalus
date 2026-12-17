@@ -4,7 +4,7 @@ Independent checks, all open source, all but Spike in CI:
 
 | | What it checks | Command |
 |---|---|---|
-| [riscv-tests](#riscv-tests) | 90 self-checking test programs: 53 base integer (`fence_i` included), 13 M, 15 machine-mode, and 9 of ours - 5 interrupt, an access fault, `fence.i`, reserved encodings, returns | `make test` |
+| [riscv-tests](#riscv-tests) | 91 self-checking test programs: 53 base integer (`fence_i` included), 13 M, 15 machine-mode, and 10 of ours - 5 interrupt, an access fault, `fence.i`, reserved encodings, illegal CSR accesses, returns | `make test` |
 | [Randomized initial state](#randomized-initial-state) | the same, with every unreset flop and RAM word random | `make rand-test` |
 | [Slow memory](#slow-memory) | the same, with both memories stalling at random | `make stall-test` |
 | [Caches](#caches) | the same through caches; the caches alone under random traffic; their replacement policy against a model | `make cache-test` |
@@ -29,7 +29,7 @@ at 32 bits (RV32, now at the `rv32-final` tag), with fewer tests.
 ## riscv-tests
 
 `make test` builds the Verilator simulator, assembles every vendored
-`rv64ui`, `rv64um` and `rv64mi` test and ours, and runs them - 90:
+`rv64ui`, `rv64um` and `rv64mi` test and ours, and runs them - 91:
 
 ```
 add          PASS (501 cycles)
@@ -94,10 +94,33 @@ Planted bugs in the trap logic, and what catches them:
 | An interrupt taken in the cycle of a CSR write, which it then undoes | `irq_software` |
 | Vectored `mtvec` ignored | `irq_vectored` |
 | `minstret` not counting | `instret_overflow` |
-| Unimplemented CSRs not trapping | formal's 8 `csr_ill` checks (no test notices) |
+| Unimplemented CSRs not trapping | formal's `csr_ill` checks (no test noticed then; `csr_illegal` does now) |
 
 The CSR-write one was a gap: no test caught it until `irq_software`
 gained a case that disables interrupts just as one arrives.
+
+**Illegal CSR accesses** are found in ID since Phase 8
+(`rtl/common/csr_check.sv`). `tests/decode/csr_illegal.S`, ours, tries 21
+accesses: CSRs that don't exist, some next to ones that do, every form of
+write to a read-only one, and the reads of read-only ones that are legal.
+Spike agrees with it. The check was also compared with the logic it
+replaced over all 32,768 combinations of address, operation and zero
+source: no difference. 21 bugs planted in it and around it, one at a time:
+
+| Bug | Caught by |
+|---|---|
+| Writes to read-only CSRs allowed: all, `csrrw` from `x0`, or set and clear | `csr_illegal` only |
+| A counter, its event or `mconfigptr` missing, or an address next to one accepted (6 bugs) | `csr_illegal` only |
+| The illegal access not raised, raised with the wrong cause, or every address accepted | `csr_illegal`, `reserved` |
+| Read-only told by one address bit instead of two | `csr_illegal`, `instret_overflow` |
+| `mip`, `minstret` or `mtval` missing | `irq_timer`; `instret_overflow`; 4 tests |
+| Reads of read-only CSRs trapping; the wrong instruction bits | 23 tests |
+| Any instruction checked as if it were a CSR one | every test |
+| A trapping instruction still writing its CSR | nothing |
+
+The last looks harmless: every trap raised before MEM is of an instruction
+that writes no CSR, or whose CSR doesn't exist or is read-only. All 26 of
+formal's CSR checks tried pass with it, and the gate stays as a guard.
 
 `io_fault` is ours too: a load and a store outside the peripherals' map
 must trap as access faults, with `mtval` the address, the load writing
@@ -147,17 +170,18 @@ fails 43 to 46.
 ## Caches
 
 `make cache-test` checks the caches ([rtl/cache/README.md](../rtl/cache/README.md))
-three ways. First the riscv-tests, on the core behind them, in fifteen
-configurations of both data-cache policies, chosen to reach the corners -
+three ways. First the riscv-tests, on the core behind them and an
+access-fault test of their own (`tests/pma/`), in sixteen configurations of
+both data-cache policies, chosen to reach the corners -
 lines evicted all the time, a write buffer of one entry, memory from 1 to 20
 cycles, random delays per request, direct-mapped to 4-way, and 2- and
 4-way caches of only two sets, where replacement decides almost every miss:
 
 ```
-I$  4096 B, D$  4096 B write-back, 4/2-way, 16 B lines, 4-entry buffer, latency 10+0 : 90/90 PASS
-I$  4096 B, D$  4096 B write-back, 1/1-way, 16 B lines, 4-entry buffer, latency 10+0 : 90/90 PASS
+I$  4096 B, D$  4096 B write-back, 4/2-way, 16 B lines, 4-entry buffer, latency 10+0 : 92/92 PASS
+I$  4096 B, D$  4096 B write-back, 1/1-way, 16 B lines, 4-entry buffer, latency 10+0 : 92/92 PASS
 ...
-I$   128 B, D$    64 B write-through, 2/2-way, 16 B lines, 1-entry buffer, latency  3+20: 90/90 PASS
+I$   128 B, D$    64 B write-through, 2/2-way, 16 B lines, 1-entry buffer, latency  3+20: 92/92 PASS
 ```
 
 Programs only reach so many of a cache's corners, so then the memory system
@@ -378,7 +402,7 @@ The checks hold that against the spec:
   `tests/decode/reserved.S`);
 - **`csrw`**, one per CSR (17): every CSR instruction on it - read, write,
   set, clear, register or immediate operand - returns the old value and
-  writes what the spec says; **`csr_ill`** (8): CSRs the core doesn't have
+  writes what the spec says; **`csr_ill`** (10): CSRs the core doesn't have
   trap; and **`csrc_*`**: the constant ones stay constant, `mscratch` holds
   what's written, `mcycle` and `minstret` count up, and reserved bits of
   `mstatus`, `mie` and `mip` read 0.

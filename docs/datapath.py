@@ -253,6 +253,13 @@ lab(752, R_IMM - 1, "ImmExtD")
 wire([(466, R_RD), (IDEX, R_RD)])
 text(471, R_RD - 3, "RdD [11:7]", 8)
 
+# an illegal CSR access joins ID's other exceptions
+box(606, 748, 100, 40, "CSR check", "csr_check.sv", size=10)
+wire([(466, 768), (606, 768)])
+text(471, 765, "[31:12]", 8)
+wire([(706, 768), (IDEX, 768)], CTRL)
+text(781, 765, "ExcD", 8.5, CTRL, anchor="end")
+
 # ================================================================ EXECUTE
 for c in ctrl:
 	text(X1 + 4, CY[c] - 3, c + "E", 8.5, CTRL)
@@ -271,6 +278,9 @@ wire([(X1, R_PREDC), (X1 + 66, R_PREDC)], CTRL, arrow=False)
 for yy, s in ((700, "ForwardAE (one-hot)"), (716, "ForwardBE (one-hot)")):
 	wire([(X1, yy), (X1 + 66, yy)], CTRL, arrow=False)
 	text(X1 + 4, yy - 3, s, 8.5, CTRL)
+
+wire([(X1, 768), (X1 + 34, 768)], CTRL, arrow=False)
+text(X1 + 4, 765, "ExcE", 8.5, CTRL)
 
 # forwarding
 # one-hot: the register file, WB's two results, MEM's ALU result
@@ -357,7 +367,7 @@ wire([(862, R_RDX), (862, HZ)], CTRL)
 
 # multiplier (stage 1) and divider
 box(1030, 760, 120, 40, "Multiplier", "4 × 16×16")
-box(1030, 808, 120, 38, "Divider", "1 bit/cycle, 34 cycles")
+box(1030, 808, 120, 38, "Divider", "1 bit/cycle, 66 cycles")
 wire([(892, 510), (892, 836)], arrow=False)
 wire([(880, 774), (1030, 774)])
 wire([(892, 788), (1030, 788)])

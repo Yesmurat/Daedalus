@@ -222,10 +222,10 @@ rect(230, 1100, 1340, 170, PANEL)
 text(900, 1130, "Two builds of the same SoC, both met at 9.0 ns (111 MHz), sky130_fd_sc_hd cells", 20)
 rect(260, 1160, 630, 84, TEAL)
 text(575, 1188, "Caches built from flip-flops", 19)
-text(575, 1218, "0.54 ns to spare, 1.464 mm²", 16, weight="normal")
+text(575, 1218, "0.48 ns to spare, 1.456 mm²", 16, weight="normal")
 rect(910, 1160, 630, 84, TEAL)
 text(1225, 1188, "Caches built from RAM macros (12)", 19)
-text(1225, 1218, "0.10 ns to spare, 1.300 mm² with the macros", 16, weight="normal")
+text(1225, 1218, "0.62 ns to spare, 1.290 mm² with the macros", 16, weight="normal")
 
 emit("</svg>")
 

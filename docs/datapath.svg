@@ -85,6 +85,9 @@
 <path d="M 466,640 L 606,640" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
 <path d="M 706,640 L 800,640" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
 <path d="M 466,668 L 800,668" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<rect x="606" y="748" width="100" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 466,768 L 606,768" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 706,768 L 800,768" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <path d="M 814,112 L 1250,112" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <path d="M 814,127 L 1250,127" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
 <path d="M 814,142 L 1250,142" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
@@ -101,6 +104,7 @@
 <path d="M 814,320 L 880,320" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
 <path d="M 814,700 L 880,700" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
 <path d="M 814,716 L 880,716" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<path d="M 814,768 L 848,768" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
 <path d="M 852,402 L 870,411 L 870,449 L 852,458 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
 <path d="M 861.0,462.5 L 861.0,453.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
 <path d="M 852,482 L 870,491 L 870,529 L 852,538 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
@@ -338,6 +342,10 @@
 <text x="471" y="637" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">[31:7]</text>
 <text x="752" y="636" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ImmExtD</text>
 <text x="471" y="665" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdD [11:7]</text>
+<text x="656.0" y="767.0" font-size="10" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">CSR check</text>
+<text x="656.0" y="780.0" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">csr_check.sv</text>
+<text x="471" y="765" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">[31:12]</text>
+<text x="781" y="765" font-size="8.5" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ExcD</text>
 <text x="818" y="109" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RegWriteE</text>
 <text x="818" y="124" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultSrcE</text>
 <text x="818" y="139" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MemWriteE</text>
@@ -354,6 +362,7 @@
 <text x="818" y="316" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predCtrE</text>
 <text x="818" y="697" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ForwardAE (one-hot)</text>
 <text x="818" y="713" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ForwardBE (one-hot)</text>
+<text x="818" y="765" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ExcE</text>
 <text x="855" y="413" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
 <text x="855" y="425" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
 <text x="855" y="437" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
@@ -403,7 +412,7 @@
 <text x="1090.0" y="779.0" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Multiplier</text>
 <text x="1090.0" y="792.0" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">4 × 16×16</text>
 <text x="1090.0" y="826.0" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Divider</text>
-<text x="1090.0" y="839.0" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1 bit/cycle, 34 cycles</text>
+<text x="1090.0" y="839.0" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1 bit/cycle, 66 cycles</text>
 <text x="900" y="771" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">rs1</text>
 <text x="900" y="785" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">rs2</text>
 <text x="1156" y="777" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">partial products</text>
