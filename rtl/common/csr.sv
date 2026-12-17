@@ -86,12 +86,9 @@ module csr #(parameter int XLEN = 64) (
     assign mepc_v    = {mepc, 2'b00};
 
     // ---------------------------------------------------------------
-    // Reads, and which CSRs exist
-    logic exists;
-
+    // Reads
     always_comb begin
-        exists = 1'b1;
-        rdata  = '0;
+        rdata = '0;
         case (addr)
             12'h300: rdata = mstatus_v;
             12'h301: rdata = MISA;
@@ -105,30 +102,26 @@ module csr #(parameter int XLEN = 64) (
             12'hB00, 12'hC00: rdata = mcycle[XLEN-1:0];
             12'hB02, 12'hC02: rdata = minstret[XLEN-1:0];
             12'hC01: rdata = mtime[XLEN-1:0];
-            12'hF11, 12'hF12, 12'hF13, 12'hF14, 12'hF15: rdata = '0; // IDs, mconfigptr
-            default:
-                // mhpmcounter3-31, mhpmevent3-31: zero
-                exists = (addr[11:5] == 7'b1011000 || addr[11:5] == 7'b0011001) && addr[4:0] >= 5'd3;
+            default: rdata = '0; // IDs, mconfigptr, the hpm counters and events
         endcase
     end
 
     // ---------------------------------------------------------------
     // The decision
-    logic            writes, illegal, exc_all, do_mret, do_fencei, csr_write;
+    logic            writes, exc_all, do_mret, do_fencei, csr_write;
     logic [2:0]      pending;
     logic [3:0]      icause;
     logic [XLEN-1:0] wval;
 
     assign writes    = csr && (op == 2'b01 || !src_zero);
-    assign illegal   = csr && (!exists || (addr[11:10] == 2'b11 && writes));
-    assign exc_all   = valid && (exc || illegal);
+    assign exc_all   = valid && exc;
     assign pending   = {irq_external & mie_meie, irq_software & mie_msie, irq_timer & mie_mtie};
     assign intr      = valid && !exc_all && !csr && !mret && mstatus_mie && |pending;
     assign icause    = pending[2] ? 4'd11 : pending[1] ? 4'd3 : 4'd7; // MEI > MSI > MTI
     assign trap      = exc_all;
     assign do_mret   = valid && mret && !exc_all;
     assign do_fencei = valid && fencei && !intr;
-    assign csr_write = valid && writes && !illegal;
+    assign csr_write = valid && writes && !exc;
 
     assign redirect  = exc_all || intr || do_mret || do_fencei;
     assign target    = do_mret                ? mepc_v
@@ -168,8 +161,8 @@ module csr #(parameter int XLEN = 64) (
 
         if (exc_all || intr) begin
             mepc_n   = exc_all ? pc[XLEN-1:2] : next_pc[XLEN-1:2];
-            mcause_n = exc_all ? (exc ? XLEN'(exc_cause) : XLEN'(2)) : {1'b1, (XLEN-1)'(icause)};
-            mtval_n  = !(exc_all && exc) ? '0 : exc_cause == 4'd1 ? pc : exc_tval; // a refused fetch: its PC
+            mcause_n = exc_all ? XLEN'(exc_cause) : {1'b1, (XLEN-1)'(icause)};
+            mtval_n  = !exc_all ? '0 : exc_cause == 4'd1 ? pc : exc_tval; // a refused fetch: its PC
             mpie_n   = mstatus_mie;
             mie_n    = 1'b0;
         end

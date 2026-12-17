@@ -266,6 +266,20 @@ module datapath #(
     assign Rs2D = InstrD[24:20];
     assign RdD  = InstrD[11:7];
 
+    // A CSR instruction naming no CSR, or writing a read-only one
+    logic badCsrD, csrIllegalD;
+
+    csr_check csrcheck (
+
+        .addr     ( InstrD[31:20] ),
+        .op       ( funct3D[1:0]  ),
+        .src_zero ( Rs1D == 5'd0  ), // rs1, or zimm
+        .illegal  ( badCsrD       )
+
+    );
+
+    assign csrIllegalD = CsrD & badCsrD;
+
     IFIDregister #(.XLEN(XLEN), .RW(RW)) ifidreg (
 
         .clk      ( clk          ),
@@ -360,8 +374,8 @@ module datapath #(
         .CsrD        ( CsrD         ),
         .MretD       ( MretD        ),
         .FenceID     ( FenceID      ),
-        .ExcD        ( IllegalD | EcallD | EbreakD ), // a refused fetch's zero word is illegal
-        .ExcCauseD   ( FaultD ? 4'd1 : IllegalD ? 4'd2 : EbreakD ? 4'd3 : 4'd11 ),
+        .ExcD        ( IllegalD | csrIllegalD | EcallD | EbreakD ), // a refused fetch's zero word is illegal
+        .ExcCauseD   ( FaultD ? 4'd1 : (IllegalD | csrIllegalD) ? 4'd2 : EbreakD ? 4'd3 : 4'd11 ),
 
         // EX stage control signals
         .RegWriteE   ( RegWriteE    ),
