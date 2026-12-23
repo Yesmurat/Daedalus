@@ -16,13 +16,13 @@ instruction-cache stall bubbles decode unless the pipeline is held anyway.
 */
 module bench_top #(
 
-    parameter int XLEN       = 64,
+    parameter int XLEN          = 64,
     parameter bit EARLY_RESTART = 1'b1, // the instruction cache's, with CACHED
     parameter bit PREFETCH      = 1'b0,
-    parameter int CLK_HZ     = 16_875_000,
-    parameter int BAUD       = 115_200,
-    parameter int MEM_DEPTH  = 32768,
-    parameter     MEM_INIT   = "",
+    parameter int CLK_HZ        = 16_875_000,
+    parameter int BAUD          = 115_200,
+    parameter int MEM_DEPTH     = 32768,
+    parameter     MEM_INIT      = "",
 
     // CACHED: the SoC with caches, configured by the rest
     parameter bit CACHED       = 1'b0,
@@ -94,21 +94,21 @@ module bench_top #(
 
         cached_soc #(
 
-            .XLEN         ( XLEN         ),
-            .EARLY_RESTART ( EARLY_RESTART ),
-            .PREFETCH     ( PREFETCH     ),
-            .CLK_HZ       ( CLK_HZ       ),
-            .BAUD         ( BAUD         ),
-            .ICACHE_BYTES ( ICACHE_BYTES ),
-            .DCACHE_BYTES ( DCACHE_BYTES ),
-            .LINE_BYTES   ( LINE_BYTES   ),
-            .WRITE_BACK   ( WRITE_BACK   ),
-            .WB_DEPTH     ( WB_DEPTH     ),
-            .ICACHE_WAYS  ( ICACHE_WAYS  ),
-            .DCACHE_WAYS  ( DCACHE_WAYS  ),
-            .MEM_LATENCY  ( MEM_LATENCY  ),
-            .MEM_DEPTH    ( MEM_DEPTH    ),
-            .MEM_INIT     ( MEM_INIT     )
+            .XLEN         ( XLEN            ),
+            .EARLY_RESTART ( EARLY_RESTART  ),
+            .PREFETCH     ( PREFETCH        ),
+            .CLK_HZ       ( CLK_HZ          ),
+            .BAUD         ( BAUD            ),
+            .ICACHE_BYTES ( ICACHE_BYTES    ),
+            .DCACHE_BYTES ( DCACHE_BYTES    ),
+            .LINE_BYTES   ( LINE_BYTES      ),
+            .WRITE_BACK   ( WRITE_BACK      ),
+            .WB_DEPTH     ( WB_DEPTH        ),
+            .ICACHE_WAYS  ( ICACHE_WAYS     ),
+            .DCACHE_WAYS  ( DCACHE_WAYS     ),
+            .MEM_LATENCY  ( MEM_LATENCY     ),
+            .MEM_DEPTH    ( MEM_DEPTH       ),
+            .MEM_INIT     ( MEM_INIT        )
 
         ) u_soc (
 
