@@ -101,8 +101,8 @@ module chip #(
     core #(.XLEN(XLEN), .ICACHE_BYTES(ICACHE_BYTES), .DCACHE_BYTES(DCACHE_BYTES), .ICACHE_WAYS(ICACHE_WAYS),
            .EARLY_RESTART(EARLY_RESTART), .PREFETCH(PREFETCH)) core (
 
-        .clk        ( clk             ),
-        .rst        ( rst             ),
+        .clk        ( clk ),
+        .rst        ( rst ),
 
         // the testbenches' observation ports
         .PCF        (     ),
