@@ -54,6 +54,9 @@ export CORE_AREA           ?= 10 10 1890 1890
 # the timing repair aims 1.2 ns past the clock: detail routing adds that
 # much to long wires that detour around the macros (docs/asic.md, RAM caches)
 export SETUP_SLACK_MARGIN  ?= 1.2
+# hold repair aims 0.3 ns past: at 8.5 ns the reroute after it left AXI read
+# data -> I$ RAM data pins (1.23 ns hold) up to 0.11 ns short
+export HOLD_SLACK_MARGIN   ?= 0.3
 # looser than the flip-flop build's: at 0.45 one build met 9 ns by 0.10 ns
 # and the next, after a small RTL change, missed by 0.27
 export PLACE_DENSITY       ?= 0.40
