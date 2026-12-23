@@ -64,4 +64,4 @@ module uart_tx #(
 
     end
 
-endmodule
+endmodule // uart_tx

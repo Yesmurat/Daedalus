@@ -23,14 +23,14 @@ module soc_io #(
     input  logic                take,
     input  logic                write,
     input  logic [XLEN-1:0]     addr,
-    input  logic [XLEN-1:0]     wdata,  // 	on the byte lanes it's for
+    input  logic [XLEN-1:0]     wdata,  // on the byte lanes it's for
     /* verilator lint_off UNUSEDSIGNAL */
-    input  logic [XLEN/8-1:0]   be,     // 	which registers of a pair
+    input  logic [XLEN/8-1:0]   be,     // which registers of a pair
     /* verilator lint_on UNUSEDSIGNAL */
 
     // the access in MEM: a peripheral's? and if so, its read data
     output logic                sel_q,
-    output logic                err_q,  // 	outside the peripherals' map
+    output logic                err_q,  // outside the peripherals' map
     output logic [XLEN-1:0]     rd,
 
     output logic [LED_BITS-1:0] leds,
@@ -46,12 +46,12 @@ module soc_io #(
 
     localparam int CLKS_PER_BIT = (CLK_HZ + BAUD / 2) / BAUD;
 
-    logic        store_q;     // the access registered out of EX: a store?
-    logic [3:0]  region_q;    // 	its address's top bits
-    logic        mapped_q;    // 	in a bank of the map
-    logic [1:0]  bank_q;      // 	which bank of registers
-    logic [1:0]  io_reg_q;    // 	which register in it
-    logic [XLEN-1:0]   wdata_q; // 	store data
+    logic              store_q;  // the access registered out of EX: a store?
+    logic [3:0]        region_q; // its address's top bits
+    logic              mapped_q; // in a bank of the map
+    logic [1:0]        bank_q;   // which bank of registers
+    logic [1:0]        io_reg_q; // which register in it
+    logic [XLEN-1:0]   wdata_q;  // store data
     logic [XLEN/8-1:0] be_q;
 
     always_ff @(posedge clk) begin
@@ -96,12 +96,12 @@ module soc_io #(
 
     uart_tx #(.CLKS_PER_BIT(CLKS_PER_BIT)) uart (
 
-        .clk   ( clk                    ),
-        .rst   ( rst                    ),
-        .start ( written[1]             ),
-        .data  ( hi[7:0]                ),
-        .busy  ( uart_busy              ),
-        .tx    ( uart_tx_o              )
+        .clk   ( clk        ),
+        .rst   ( rst        ),
+        .start ( written[1] ),
+        .data  ( hi[7:0]    ),
+        .busy  ( uart_busy  ),
+        .tx    ( uart_tx_o  )
 
     );
 
@@ -109,12 +109,12 @@ module soc_io #(
 
         if (rst) begin
 
-            leds         <= '0;
-            mtime        <= '0;
-            mtimecmp     <= '1;
-            msip         <= 1'b0;
-            uart_irq_en  <= 1'b0;
-            irq_timer    <= 1'b0;
+            leds        <= '0;
+            mtime       <= '0;
+            mtimecmp    <= '1;
+            msip        <= 1'b0;
+            uart_irq_en <= 1'b0;
+            irq_timer   <= 1'b0;
 
         end
 

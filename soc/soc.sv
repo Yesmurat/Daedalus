@@ -11,11 +11,11 @@ simulation.
 module soc #(
 
     parameter int XLEN      = 64,
-    parameter int CLK_HZ     = 12_000_000,
-    parameter int BAUD       = 115_200,
-    parameter int MEM_DEPTH  = 32768, // words: 128 KB
-    parameter     MEM_INIT   = "",    // a memory image (hex) to preload; else +MEM (ram.sv)
-    parameter int LED_BITS   = 7
+    parameter int CLK_HZ    = 12_000_000,
+    parameter int BAUD      = 115_200,
+    parameter int MEM_DEPTH = 32768, // words: 128 KB
+    parameter     MEM_INIT  = "",    // a memory image (hex) to preload; else +MEM (ram.sv)
+    parameter int LED_BITS  = 7
 
 ) (
 
@@ -38,37 +38,37 @@ module soc #(
 
     riscv #(.XLEN(XLEN)) core (
 
-        .clk        ( clk        ),
-        .clr        ( rst        ),
-        .RD_instr   ( RD_instr   ),
-        .RD_data    ( RD_data    ),
-        .DMemFault  ( io_err_q & access_q ), // a peripheral access outside the map
-        .IMemFault  ( 1'b0                ), // one RAM: every fetch is answered
-        .IMemStall  ( 1'b0       ), // single-cycle RAM: never stalls
-        .DMemStall  ( 1'b0       ),
-        .irq_software ( irq_software ),
-        .irq_timer    ( irq_timer    ),
-        .irq_external ( irq_external ),
-        .mtime        ( mtime        ),
-        .IMemAddr   ( IMemAddr   ),
-        .DMemAddrE  ( DMemAddrE  ),
-        .DMemWriteE ( DMemWriteE ),
-        .DMemWDataE ( DMemWDataE ),
-        .DMemBEE    ( DMemBEE    ),
+        .clk          ( clk                 ),
+        .clr          ( rst                 ),
+        .RD_instr     ( RD_instr            ),
+        .RD_data      ( RD_data             ),
+        .DMemFault    ( io_err_q & access_q ), // a peripheral access outside the map
+        .IMemFault    ( 1'b0                ), // one RAM: every fetch is answered
+        .IMemStall    ( 1'b0                ), // single-cycle RAM: never stalls
+        .DMemStall    ( 1'b0                ),
+        .irq_software ( irq_software        ),
+        .irq_timer    ( irq_timer           ),
+        .irq_external ( irq_external        ),
+        .mtime        ( mtime               ),
+        .IMemAddr     ( IMemAddr            ),
+        .DMemAddrE    ( DMemAddrE           ),
+        .DMemWriteE   ( DMemWriteE          ),
+        .DMemWDataE   ( DMemWDataE          ),
+        .DMemBEE      ( DMemBEE             ),
 
         // Observation-only outputs, for the RTL testbench
         /* verilator lint_off PINCONNECTEMPTY */
-        .DMemReadE  ( DMemReadE  ),
-        .DMemFenceIE (           ), // one memory: nothing for fence.i to do
-        .PCF        (            ),
-        .ALUResultM (            ),
-        .WriteDataM (            ),
-        .MemWriteM  (            ),
-        .byteEnable (            ),
-        .RegWriteW  (            ),
-        .RdW        (            ),
-        .ResultW    (            ),
-        .PCPlus4W   (            )
+        .DMemReadE    ( DMemReadE ),
+        .DMemFenceIE  (           ), // one memory: nothing for fence.i to do
+        .PCF          (           ),
+        .ALUResultM   (           ),
+        .WriteDataM   (           ),
+        .MemWriteM    (           ),
+        .byteEnable   (           ),
+        .RegWriteW    (           ),
+        .RdW          (           ),
+        .ResultW      (           ),
+        .PCPlus4W     (           )
         /* verilator lint_on PINCONNECTEMPTY */
 
     );
@@ -103,18 +103,18 @@ module soc #(
 
     soc_io #(.XLEN(XLEN), .CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
 
-        .clk       ( clk        ),
-        .rst       ( rst        ),
-        .take      ( 1'b1       ),
-        .write     ( DMemWriteE ),
-        .addr      ( DMemAddrE  ),
-        .wdata     ( io_wdata   ),
-        .be        ( DMemBEE    ),
-        .sel_q     ( io_sel_q   ),
-        .err_q     ( io_err_q   ),
-        .rd        ( io_rd      ),
-        .leds      ( leds       ),
-        .uart_tx_o ( uart_tx_o  ),
+        .clk          ( clk          ),
+        .rst          ( rst          ),
+        .take         ( 1'b1         ),
+        .write        ( DMemWriteE   ),
+        .addr         ( DMemAddrE    ),
+        .wdata        ( io_wdata     ),
+        .be           ( DMemBEE      ),
+        .sel_q        ( io_sel_q     ),
+        .err_q        ( io_err_q     ),
+        .rd           ( io_rd        ),
+        .leds         ( leds         ),
+        .uart_tx_o    ( uart_tx_o    ),
         .mtime        ( mtime        ),
         .irq_timer    ( irq_timer    ),
         .irq_software ( irq_software ),
@@ -129,4 +129,4 @@ module soc #(
         if (rst) access_q <= 1'b0;
         else     access_q <= DMemReadE | DMemWriteE;
 
-endmodule
+endmodule // soc

@@ -75,22 +75,22 @@ module io_axil #(
 
     soc_io #(.XLEN(XLEN), .CLK_HZ(CLK_HZ), .BAUD(BAUD), .LED_BITS(LED_BITS)) io (
 
-        .clk          ( clk                      ),
-        .rst          ( rst                      ),
+        .clk          ( clk                           ),
+        .rst          ( rst                           ),
         .take         ( state == TAKE || state == ACT ),
-        .write        ( state == TAKE && is_write ),
-        .addr         ( a_q                      ),
-        .wdata        ( d_q                      ),
-        .be           ( be_q                     ),
-        .sel_q        ( io_sel_q                 ),
-        .err_q        ( io_err_q                 ),
-        .rd           ( io_rd                    ),
-        .leds         ( leds                     ),
-        .uart_tx_o    ( uart_tx_o                ),
-        .mtime        ( mtime                    ),
-        .irq_timer    ( irq_timer                ),
-        .irq_software ( irq_software             ),
-        .irq_external ( irq_external             )
+        .write        ( state == TAKE && is_write     ),
+        .addr         ( a_q                           ),
+        .wdata        ( d_q                           ),
+        .be           ( be_q                          ),
+        .sel_q        ( io_sel_q                      ),
+        .err_q        ( io_err_q                      ),
+        .rd           ( io_rd                         ),
+        .leds         ( leds                          ),
+        .uart_tx_o    ( uart_tx_o                     ),
+        .mtime        ( mtime                         ),
+        .irq_timer    ( irq_timer                     ),
+        .irq_software ( irq_software                  ),
+        .irq_external ( irq_external                  )
 
     );
 
