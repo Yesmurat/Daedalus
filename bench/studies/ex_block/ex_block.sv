@@ -143,7 +143,9 @@ module ex_block #(
         );
 
         always_ff @(posedge clk) begin
+
             busy_m <= mul_busy ^ div_busy;
+
         end
 
     end
