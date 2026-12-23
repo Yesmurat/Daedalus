@@ -41,26 +41,26 @@ module bench_top #(
     input  logic        rst,
     output logic        uart_tx_o,
 
-    output logic [63:0] cycles,          // since reset
-    output logic [63:0] load_use_stalls, // cycles
-    output logic [63:0] mul_use_stalls,  //   of them, waiting on a multiply
-    output logic [63:0] div_stalls,      // cycles a divide held EX
-    output logic [63:0] mispredicts,     // conditional branches predicted wrong
-    output logic [63:0] jal_count,       // jal
-    output logic [63:0] jalr_count,      // jalr that redirected: not a predicted return
-    output logic [63:0] br_fwd_taken,    // conditional branches, by direction
-    output logic [63:0] br_fwd_not,      //   (forward / backward) and outcome
+    output logic [63:0] cycles,                 // since reset
+    output logic [63:0] load_use_stalls,        // cycles
+    output logic [63:0] mul_use_stalls,         // of them, waiting on a multiply
+    output logic [63:0] div_stalls,             // cycles a divide held EX
+    output logic [63:0] mispredicts,            // conditional branches predicted wrong
+    output logic [63:0] jal_count,              // jal
+    output logic [63:0] jalr_count,             // jalr that redirected: not a predicted return
+    output logic [63:0] br_fwd_taken,           // conditional branches, by direction
+    output logic [63:0] br_fwd_not,             // (forward / backward) and outcome
     output logic [63:0] br_bwd_taken,
     output logic [63:0] br_bwd_not,
-    output logic [63:0] redirects,       // cycles with PCSrcM: mispredicts plus jalr
-    output logic [63:0] trap_redirects,  // traps, interrupts and mret (and not PCSrcM)
-    output logic [63:0] icache_bubbles,  // cycles an instruction-cache miss held fetch
-    output logic [63:0] dcache_load_stalls,  // cycles frozen on data-cache misses
-    output logic [63:0] dcache_store_stalls, //   and on a full write buffer (write-through)
-    output logic [63:0] io_stalls,       // cycles frozen on I/O accesses (AXI4-Lite)
-    output logic [63:0] icache_misses,   // line fills
+    output logic [63:0] redirects,              // cycles with PCSrcM: mispredicts plus jalr
+    output logic [63:0] trap_redirects,         // traps, interrupts and mret (and not PCSrcM)
+    output logic [63:0] icache_bubbles,         // cycles an instruction-cache miss held fetch
+    output logic [63:0] dcache_load_stalls,     // cycles frozen on data-cache misses
+    output logic [63:0] dcache_store_stalls,    // and on a full write buffer (write-through)
+    output logic [63:0] io_stalls,              // cycles frozen on I/O accesses (AXI4-Lite)
+    output logic [63:0] icache_misses,          // line fills
     output logic [63:0] dcache_misses,
-    output logic [63:0] dcache_writebacks, // dirty lines written back (write-back)
+    output logic [63:0] dcache_writebacks,      // dirty lines written back (write-back)
 
     // Each branch and jump on the right path, as it leaves EX (+BTRACE)
     output logic        bt_valid,
@@ -94,21 +94,21 @@ module bench_top #(
 
         cached_soc #(
 
-            .XLEN         ( XLEN            ),
-            .EARLY_RESTART ( EARLY_RESTART  ),
-            .PREFETCH     ( PREFETCH        ),
-            .CLK_HZ       ( CLK_HZ          ),
-            .BAUD         ( BAUD            ),
-            .ICACHE_BYTES ( ICACHE_BYTES    ),
-            .DCACHE_BYTES ( DCACHE_BYTES    ),
-            .LINE_BYTES   ( LINE_BYTES      ),
-            .WRITE_BACK   ( WRITE_BACK      ),
-            .WB_DEPTH     ( WB_DEPTH        ),
-            .ICACHE_WAYS  ( ICACHE_WAYS     ),
-            .DCACHE_WAYS  ( DCACHE_WAYS     ),
-            .MEM_LATENCY  ( MEM_LATENCY     ),
-            .MEM_DEPTH    ( MEM_DEPTH       ),
-            .MEM_INIT     ( MEM_INIT        )
+            .XLEN          ( XLEN          ),
+            .EARLY_RESTART ( EARLY_RESTART ),
+            .PREFETCH      ( PREFETCH      ),
+            .CLK_HZ        ( CLK_HZ        ),
+            .BAUD          ( BAUD          ),
+            .ICACHE_BYTES  ( ICACHE_BYTES  ),
+            .DCACHE_BYTES  ( DCACHE_BYTES  ),
+            .LINE_BYTES    ( LINE_BYTES    ),
+            .WRITE_BACK    ( WRITE_BACK    ),
+            .WB_DEPTH      ( WB_DEPTH      ),
+            .ICACHE_WAYS   ( ICACHE_WAYS   ),
+            .DCACHE_WAYS   ( DCACHE_WAYS   ),
+            .MEM_LATENCY   ( MEM_LATENCY   ),
+            .MEM_DEPTH     ( MEM_DEPTH     ),
+            .MEM_INIT      ( MEM_INIT      )
 
         ) u_soc (
 
@@ -213,10 +213,10 @@ module bench_top #(
     assign div       = div_busy & ~dstall;
     assign ibubble   = istall & ~front_stall & ex_valid; // fetch held up by the cache alone
 
-    assign bt_valid = branch | jump;
-    assign bt_pc    = 64'(pc_e);
+    assign bt_valid  = branch | jump;
+    assign bt_pc     = 64'(pc_e);
     assign bt_target = 64'(target_e);
-    assign bt_taken = jump | (branch & taken);
+    assign bt_taken  = jump | (branch & taken);
 
     // an access in EX is taken by the memory in a cycle it doesn't stall
     assign dt_valid = (dread_e | dwrite_e) & ~dstall;
@@ -232,19 +232,19 @@ module bench_top #(
     always_ff @(posedge clk) begin
 
         if (rst) begin
-            cycles          <= '0;
-            load_use_stalls <= '0;
-            mul_use_stalls  <= '0;
-            div_stalls      <= '0;
-            mispredicts     <= '0;
-            jal_count       <= '0;
-            jalr_count      <= '0;
-            br_fwd_taken    <= '0;
-            br_fwd_not      <= '0;
-            br_bwd_taken    <= '0;
-            br_bwd_not      <= '0;
-            redirects       <= '0;
-            trap_redirects  <= '0;
+            cycles              <= '0;
+            load_use_stalls     <= '0;
+            mul_use_stalls      <= '0;
+            div_stalls          <= '0;
+            mispredicts         <= '0;
+            jal_count           <= '0;
+            jalr_count          <= '0;
+            br_fwd_taken        <= '0;
+            br_fwd_not          <= '0;
+            br_bwd_taken        <= '0;
+            br_bwd_not          <= '0;
+            redirects           <= '0;
+            trap_redirects      <= '0;
             icache_bubbles      <= '0;
             dcache_load_stalls  <= '0;
             dcache_store_stalls <= '0;
@@ -256,25 +256,25 @@ module bench_top #(
 
         else begin
             cycles <= cycles + 1;
-            if (stall)                           load_use_stalls <= load_use_stalls + 1;
-            if (stall && mul_e)                  mul_use_stalls  <= mul_use_stalls + 1;
-            if (div)                             div_stalls      <= div_stalls + 1;
-            if (branch && taken != predicted)    mispredicts     <= mispredicts + 1;
-            if (jump && !jump_reg)               jal_count       <= jal_count + 1;
-            if (jump && jump_reg && pcsrc_e)     jalr_count      <= jalr_count + 1;
-            if (branch && !backward && taken)    br_fwd_taken    <= br_fwd_taken + 1;
-            if (branch && !backward && !taken)   br_fwd_not      <= br_fwd_not + 1;
-            if (branch && backward && taken)     br_bwd_taken    <= br_bwd_taken + 1;
-            if (branch && backward && !taken)    br_bwd_not      <= br_bwd_not + 1;
-            if (pcsrc_m && !dstall) redirects   <= redirects + 1;
-            if (redirect_m && !pcsrc_m && !dstall) trap_redirects <= trap_redirects + 1;
-            if (ibubble)                         icache_bubbles  <= icache_bubbles + 1;
-            if (dstall && !dstall_store && !iostall) dcache_load_stalls <= dcache_load_stalls + 1;
-            if (iostall)                         io_stalls       <= io_stalls + 1;
-            if (dstall && dstall_store)          dcache_store_stalls <= dcache_store_stalls + 1;
-            if (ifill)                           icache_misses   <= icache_misses + 1;
-            if (dfill)                           dcache_misses   <= dcache_misses + 1;
-            if (dwback)                          dcache_writebacks <= dcache_writebacks + 1;
+            if (stall)                               load_use_stalls     <= load_use_stalls + 1;
+            if (stall && mul_e)                      mul_use_stalls      <= mul_use_stalls + 1;
+            if (div)                                 div_stalls          <= div_stalls + 1;
+            if (branch && taken != predicted)        mispredicts         <= mispredicts + 1;
+            if (jump && !jump_reg)                   jal_count           <= jal_count + 1;
+            if (jump && jump_reg && pcsrc_e)         jalr_count          <= jalr_count + 1;
+            if (branch && !backward && taken)        br_fwd_taken        <= br_fwd_taken + 1;
+            if (branch && !backward && !taken)       br_fwd_not          <= br_fwd_not + 1;
+            if (branch && backward && taken)         br_bwd_taken        <= br_bwd_taken + 1;
+            if (branch && backward && !taken)        br_bwd_not          <= br_bwd_not + 1;
+            if (pcsrc_m && !dstall)                  redirects           <= redirects + 1;
+            if (redirect_m && !pcsrc_m && !dstall)   trap_redirects      <= trap_redirects + 1;
+            if (ibubble)                             icache_bubbles      <= icache_bubbles + 1;
+            if (dstall && !dstall_store && !iostall) dcache_load_stalls  <= dcache_load_stalls + 1;
+            if (iostall)                             io_stalls           <= io_stalls + 1;
+            if (dstall && dstall_store)              dcache_store_stalls <= dcache_store_stalls + 1;
+            if (ifill)                               icache_misses       <= icache_misses + 1;
+            if (dfill)                               dcache_misses       <= dcache_misses + 1;
+            if (dwback)                              dcache_writebacks   <= dcache_writebacks + 1;
         end
 
     end
