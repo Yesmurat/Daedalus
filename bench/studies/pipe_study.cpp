@@ -7,7 +7,10 @@ Usage: pipe_study <hex> <trace>, a program's memory image and its +ITRACE
 an instruction enters EX a cycle after the one before, later if an operand
 isn't ready, the unit is busy or fetch was redirected. Prints one "name cycles
 instructions operand-stalls unit-stalls redirect-cycles taken-cycles" line per
-pipeline. "base" is today's, and should count as the RTL does.
+pipeline. "base" is today's, and should count as the RTL does. A last
+column counts the taken branches and jumps a branch target buffer (BTB) found
+in time (plan.md, step 33's alternative: a second fetch stage with a BTB in
+the first, and a multiply of three cycles in EX).
 */
 #include <cstdint>
 #include <cstdio>
@@ -23,11 +26,37 @@ struct Pipeline {
 	unsigned    load;      // the same for a load, lui, jal, jalr or CSR read
 	unsigned    mul;       // and for a multiply or divide
 	unsigned    taken;     // cycles lost to a correctly predicted taken branch or jump
+	unsigned    mulbusy;   // cycles a multiply holds EX beyond its first
+	unsigned    btb;       // entries of a direct-mapped branch target buffer, 0 for none:
+	                       // a hit makes a taken branch or jump free
 
-	uint64_t next = 0, operand = 0, unit = 0, redirected = 0, jumped = 0;
+	uint64_t next = 0, operand = 0, unit = 0, redirected = 0, jumped = 0, hits = 0;
 	uint64_t ready[32] = {};
+	std::vector<uint64_t> btb_pc, btb_target;
 
-	void instruction(uint32_t insn, bool redirects, bool falls_through) {
+	// whether the BTB has this taken branch's target, then learns it
+	bool lookup(uint64_t pc, uint64_t target) {
+
+		if (!btb) {
+			return false;
+		}
+
+		if (btb_pc.empty()) {
+			btb_pc.assign(btb, ~0ull);
+			btb_target.assign(btb, 0);
+		}
+
+		unsigned index = (pc >> 2) % btb;
+		bool     hit   = btb_pc[index] == pc && btb_target[index] == target;
+
+		btb_pc[index]     = pc;
+		btb_target[index] = target;
+
+		return hit;
+
+	}
+
+	void instruction(uint32_t insn, uint64_t pc, uint64_t target, bool redirects, bool falls_through) {
 
 		unsigned opcode = insn & 0x7f, rd = insn >> 7 & 0x1f, funct3 = insn >> 12 & 7;
 		unsigned rs1 = insn >> 15 & 0x1f, rs2 = insn >> 20 & 0x1f;
@@ -49,8 +78,8 @@ struct Pipeline {
 
 		operand += issue - next;
 
-		// EX is held: a multiply a cycle; a divide its setup and a bit a cycle
-		unsigned busy = !muldiv ? 0 : funct3 < 4 ? 1 : opcode == 0x3b ? 33 : 65;
+		// EX is held: a multiply a cycle or more; a divide its setup and a bit a cycle
+		unsigned busy = !muldiv ? 0 : funct3 < 4 ? mulbusy : opcode == 0x3b ? 33 : 65;
 
 		unit += busy;
 		next  = issue + 1 + busy;
@@ -65,8 +94,20 @@ struct Pipeline {
 		}
 
 		else if (!falls_through) {
-			next   += taken;
-			jumped += taken;
+
+			if (lookup(pc, target)) {
+				hits++;
+			}
+
+			else {
+				next   += taken;
+				jumped += taken;
+			}
+
+		}
+
+		if (redirects && !falls_through) {
+			lookup(pc, target);
 		}
 
 	}
@@ -116,16 +157,26 @@ int main(int argc, char** argv) {
 
 	std::vector<uint32_t> mem = load(argv[1]);
 
-	//                  name              redirect alu load mul taken
+	//                  name                    redirect alu load mul taken mulbusy btb
 	std::vector<Pipeline> pipes = {
-		{ "base",                 3, 1, 2, 2, 0 },
-		{ "redirect+1",           4, 1, 2, 2, 0 },
-		{ "mem2",                 3, 1, 3, 3, 0 },
-		{ "mem2,redirect+1",      4, 1, 3, 3, 0 },
-		{ "if2",                  4, 1, 2, 2, 1 },
-		{ "if2,mem2",             4, 1, 3, 3, 1 },
-		{ "if2,mem2,redirect+1",  5, 1, 3, 3, 1 },
-		{ "if2,mem2,ex2",         5, 2, 4, 4, 1 },
+		{ "base",                       3, 1, 2, 2, 0, 1, 0 },
+		{ "redirect+1",                 4, 1, 2, 2, 0, 1, 0 },
+		{ "mem2",                       3, 1, 3, 3, 0, 1, 0 },
+		{ "mem2,redirect+1",            4, 1, 3, 3, 0, 1, 0 },
+		{ "if2",                        4, 1, 2, 2, 1, 1, 0 },
+		{ "if2,mem2",                   4, 1, 3, 3, 1, 1, 0 },
+		{ "if2,mem2,redirect+1",        5, 1, 3, 3, 1, 1, 0 },
+		{ "if2,mem2,ex2",               5, 2, 4, 4, 1, 1, 0 },
+		{ "if2,btb16",                  4, 1, 2, 2, 1, 1, 16 },
+		{ "if2,btb64",                  4, 1, 2, 2, 1, 1, 64 },
+		{ "if2,btb256",                 4, 1, 2, 2, 1, 1, 256 },
+		{ "if2,mem2,btb16",             4, 1, 3, 3, 1, 1, 16 },
+		{ "if2,mem2,btb64",             4, 1, 3, 3, 1, 1, 64 },
+		{ "if2,mem2,btb256",            4, 1, 3, 3, 1, 1, 256 },
+		{ "mul3",                       3, 1, 2, 2, 0, 2, 0 },
+		{ "mul3pipe",                   3, 1, 2, 3, 0, 0, 0 },
+		{ "if2,mem2,btb64,mul3",        4, 1, 3, 3, 1, 2, 64 },
+		{ "if2,mem2,btb64,mul3pipe",    4, 1, 3, 5, 1, 0, 64 },
 	};
 
 	FILE* f = std::strcmp(argv[2], "-") ? std::fopen(argv[2], "r") : stdin;
@@ -148,7 +199,7 @@ int main(int argc, char** argv) {
 		bool     falls_through = !more || next_pc == pc + 4;
 
 		for (auto& p : pipes)
-			p.instruction(insn, redirects, falls_through);
+			p.instruction(insn, pc, next_pc, redirects, falls_through);
 
 		instructions++;
 		pc        = next_pc;
@@ -157,9 +208,9 @@ int main(int argc, char** argv) {
 	}
 
 	for (auto& p : pipes)
-		std::printf("%s %llu %llu %llu %llu %llu %llu\n", p.name, (unsigned long long)p.next,
+		std::printf("%s %llu %llu %llu %llu %llu %llu %llu\n", p.name, (unsigned long long)p.next,
 			(unsigned long long)instructions, (unsigned long long)p.operand, (unsigned long long)p.unit,
-			(unsigned long long)p.redirected, (unsigned long long)p.jumped);
+			(unsigned long long)p.redirected, (unsigned long long)p.jumped, (unsigned long long)p.hits);
 
 	return 0;
 

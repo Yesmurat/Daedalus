@@ -247,6 +247,47 @@ instructions with it: it needs 146 MHz or more just to be even. The one path
 of its own in MEM, from a CSR instruction to the fetch address, was shortened
 without a stage instead.
 
+### Phase 8, again: seven stages with a single-cycle ALU?
+
+A second fetch stage with a branch target buffer (BTB) in the first, so a
+taken branch it knows costs nothing; a second memory stage; and a multiply
+of three EX cycles instead of two. The ALU stays a cycle, so back-to-back
+instructions stay back to back (`bench/studies/pipe_study.cpp`, 2026-12-23;
+the core alone, the mean of CoreMark, Dhrystone and Embench):
+
+| Pipeline | Core alone |
+|---|---:|
+| both extra stages, no BTB | +17.9% |
+| with a 16-, 64- or 256-entry BTB | +10.4%, +9.6%, +8.7% |
+| 64 entries, and the longer multiply | +11.1% |
+
+It has to run 11% faster to break even: 123 MHz against 111.
+
+Then whether the single-cycle ALU can. `bench/studies/ex_block/` builds
+EX's loop alone in SKY130: the ID/EX registers, forwarding from five
+sources (the seven-stage pipeline's), the operand muxes, the ALU, the branch
+compare and the address adder, into EX/MEM. The ALU is today's or one with
+a single adder for add, subtract and the compares, of a chosen shape. One
+build each, the slowest path into the ALU's result register:
+
+| ALU | Alone | With the multiplier and divider on its operands |
+|---|---:|---:|
+| today's (`rtl/common/alu.sv`) | 5.28 ns | 7.56 ns |
+| one adder, the tools' | 5.27 ns | - |
+| one adder, Kogge-Stone | 5.18 ns | - |
+| one adder, Sklansky | 5.16 ns | 7.02 ns |
+
+The ALU alone is fast. Its operands' other loads, the multiplier's partial
+products above all, cost 2 ns; the multiplier's own first stage is slower
+still (7.7 to 7.8 ns, what its third cycle would split). In the whole
+pipeline today's ALU takes 8.28 ns, 0.7 ns more than here, for the wiring.
+Sklansky's 7.02 ns would so be about 7.7 ns: 129 MHz, 16% faster for 11%
+more cycles, 5% in all, for two new stages, a BTB, a longer multiply and
+verification and sign-off over again. Not worth it: dual-issue (Phase 9)
+next. One build per point, and builds of the same design have differed by
+up to 1 ns on a path; the cost with caches wasn't measured (step 32's
+caches took about a quarter off it).
+
 ## Dhrystone
 
 `make dhrystone` (~10 s) runs Reinhold Weicker's Dhrystone 2.1

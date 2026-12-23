@@ -363,6 +363,13 @@ are signed off again at 9.0 ns: with caches built from RAM macros +0.62 ns
 CoreMark; with caches built from flip-flops +0.48 ns, 1.456 mm²; the
 pipeline alone +0.53 ns. EX limits all three.
 
+Seven stages with a single-cycle ALU (2026-12-23, branch
+`seven-stage-study`, no core RTL changed): a second fetch stage with a
+64-entry BTB, a second memory stage and a three-cycle multiply cost 11% more
+cycles, and EX's loop alone in SKY130 (bench/studies/ex_block) puts the
+pipeline at about 129 MHz with a Sklansky adder in the ALU: 5% net. Not
+built; dual-issue next (docs/performance.md).
+
 ## Phase 9: dual-issue in-order (a week or more)
 
 33. Trace study first: replay the benchmarks' instruction streams through a
