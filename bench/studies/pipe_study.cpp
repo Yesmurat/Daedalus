@@ -10,7 +10,8 @@ instructions operand-stalls unit-stalls redirect-cycles taken-cycles" line per
 pipeline. "base" is today's, and should count as the RTL does. A last
 column counts the taken branches and jumps a branch target buffer (BTB) found
 in time (plan.md, step 33's alternative: a second fetch stage with a BTB in
-the first, and a multiply of three cycles in EX).
+the first, and a multiply of three cycles in EX). The div rows retire 2, 3
+or 4 quotient bits a cycle; div0 is a divide as fast as an add, the bound.
 */
 #include <cstdint>
 #include <cstdio>
@@ -29,6 +30,8 @@ struct Pipeline {
 	unsigned    mulbusy;   // cycles a multiply holds EX beyond its first
 	unsigned    btb;       // entries of a direct-mapped branch target buffer, 0 for none:
 	                       // a hit makes a taken branch or jump free
+	unsigned    div32 = 33; // cycles a divide holds EX beyond its first: the W forms
+	unsigned    div64 = 65; // and the 64-bit ones (1 bit a cycle, after a cycle's setup)
 
 	uint64_t next = 0, operand = 0, unit = 0, redirected = 0, jumped = 0, hits = 0;
 	uint64_t ready[32] = {};
@@ -79,7 +82,7 @@ struct Pipeline {
 		operand += issue - next;
 
 		// EX is held: a multiply a cycle or more; a divide its setup and a bit a cycle
-		unsigned busy = !muldiv ? 0 : funct3 < 4 ? mulbusy : opcode == 0x3b ? 33 : 65;
+		unsigned busy = !muldiv ? 0 : funct3 < 4 ? mulbusy : opcode == 0x3b ? div32 : div64;
 
 		unit += busy;
 		next  = issue + 1 + busy;
@@ -177,6 +180,10 @@ int main(int argc, char** argv) {
 		{ "mul3pipe",                   3, 1, 2, 3, 0, 0, 0 },
 		{ "if2,mem2,btb64,mul3",        4, 1, 3, 3, 1, 2, 64 },
 		{ "if2,mem2,btb64,mul3pipe",    4, 1, 3, 5, 1, 0, 64 },
+		{ "div2bit",                    3, 1, 2, 2, 0, 1, 0, 17, 33 },
+		{ "div3bit",                    3, 1, 2, 2, 0, 1, 0, 12, 23 },
+		{ "div4bit",                    3, 1, 2, 2, 0, 1, 0, 9, 17 },
+		{ "div0",                       3, 1, 2, 2, 0, 1, 0, 0, 0 },
 	};
 
 	FILE* f = std::strcmp(argv[2], "-") ? std::fopen(argv[2], "r") : stdin;

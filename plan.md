@@ -370,6 +370,11 @@ cycles, and EX's loop alone in SKY130 (bench/studies/ex_block) puts the
 pipeline at about 129 MHz with a Sklansky adder in the ALU: 5% net. Not
 built; dual-issue next (docs/performance.md).
 
+Before dual-issue, two cheaper studies (2026-12-23, branch `cpi-study`): a
+divider of 2 bits a cycle saves 3.3% of Embench's cycles and 3.8% of
+Dhrystone's (4 bits: 4.9% and 5.7%), CoreMark none; GCC's other pipeline
+models are no better than the default (docs/performance.md).
+
 ## Phase 9: dual-issue in-order (a week or more)
 
 33. Trace study first: replay the benchmarks' instruction streams through a

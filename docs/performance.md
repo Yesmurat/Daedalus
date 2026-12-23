@@ -288,6 +288,42 @@ next. One build per point, and builds of the same design have differed by
 up to 1 ns on a path; the cost with caches wasn't measured (step 32's
 caches took about a quarter off it).
 
+### Before dual-issue: a faster divider, the compiler's scheduling
+
+Two cheaper ideas, measured on the core alone (2026-12-23, branch
+`cpi-study`).
+
+A divider that retires more quotient bits a cycle (today 1, after a cycle
+of setup: 33 cycles in EX for the W forms, 65 for the rest), replayed in
+`bench/studies/pipe_study.cpp`, cycles of the whole run:
+
+| Divider | CoreMark | Dhrystone | Embench (mean) |
+|---|---:|---:|---:|
+| 2 bits a cycle | 0 | -3.8% | -3.3% |
+| 3 bits a cycle | 0 | -5.0% | -4.3% |
+| 4 bits a cycle | 0 | -5.7% | -4.9% |
+| as fast as an add, the bound | 0 | -7.8% | -6.6% |
+
+CoreMark divides nothing; in Embench it's eight programs, soft floating
+point and `ud` most (2 bits: `ud` -16%, `st` -10%, `minver` -9%, `wikisort`
+-8%, `cubic` -7%), and eleven don't change.
+
+GCC's other pipeline models, the benchmarks rebuilt with each and run in
+full (each benchmark's own count; CoreMark, Dhrystone, Embench's geometric
+mean; the core alone, then with 1 KB caches at 10-cycle memory):
+
+| Tuning, on top of `-O2` | CoreMark | Dhrystone | Embench |
+|---|---:|---:|---:|
+| `-mtune=sifive-7-series` | +3.1%, +3.1% | +1.3%, -1.4% | +1.7%, +1.1% |
+| `-mtune=thead-c906` | 0, +0.1% | 0, 0 | -0.6%, -0.9% (18 programs) |
+
+Positive is more cycles. The default model (Rocket's: in order, single
+issue) already suits the pipeline; SiFive 7's is for a dual-issue core, and
+`-fschedule-insns` changes no instruction with either. The C906 model
+assumes misaligned accesses are cheap: `nettle-sha256` stores a word at a
+misaligned address, which this core traps, so it isn't usable without
+`-mstrict-align`. The default stays.
+
 ## Dhrystone
 
 `make dhrystone` (~10 s) runs Reinhold Weicker's Dhrystone 2.1
