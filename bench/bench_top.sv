@@ -1,27 +1,19 @@
-// Benchmark top: the SoC (soc/soc.sv), or with CACHED the SoC with caches
-// (soc/cached_soc.sv), plus counters that break the run's clock cycles
-// down by where they go, read by bench/sim_main.cpp. Simulation only.
-//
-// The counters watch the core's pipeline through hierarchical references,
-// so the core itself carries nothing for them. Each counts per instruction
-// in EX that is on the right path - a redirect from MEM (RedirectM: a taken
-// branch or jump, a trap, an interrupt or mret) squashes the one in EX, so
-// those cycles are skipped.
-//
-// Cycle costs, given how the pipeline works (see rtl/riscv.sv): a branch or
-// jump predicted correctly at fetch (rtl/common/branch_predict.sv) costs
-// nothing; a mispredicted branch or a jalr redirects fetch from MEM,
-// discarding the 3 instructions fetched behind it, as does a trap, an
-// interrupt or mret (rtl/common/csr.sv); a load-use stall costs
-// 1 cycle (as does an instruction using the result of the multiply, lui,
-// jal or jalr just ahead of it - see rtl/control/hazard.sv - counted with
-// them); a divide holds EX for 34 cycles, 33 of them stalls (RV64: 66,
-// and a multiply for 2 - counted with the divides).
-//
-// With caches, a data-cache stall freezes the whole pipeline: those cycles
-// are counted as such and nothing else is (the instruction in EX is held,
-// not repeated). An instruction-cache stall sends a bubble into decode
-// each cycle it lasts, unless the pipeline is held up anyway.
+/*
+Benchmark top: the SoC (soc/soc.sv), or with CACHED the SoC with caches
+(soc/cached_soc.sv), plus counters of where the run's cycles go, read by
+bench/sim_main.cpp. Simulation only: they watch the pipeline through
+hierarchical references, so the core carries nothing for them.
+
+They count per right-path instruction in EX (a RedirectM squashes the one in
+EX). Cycle costs (see rtl/riscv.sv):
+	predicted branch or jump   0
+	mispredict, jalr, trap     3 (fetch redirects from MEM)
+	load-use, use of a multiply, lui, jal or jalr result   1
+	divide                     34 in EX, 33 of them stalls (RV64: 66)
+
+With caches, a data-cache stall freezes the pipeline and is counted alone. An
+instruction-cache stall bubbles decode unless the pipeline is held anyway.
+*/
 module bench_top #(
 
     parameter int XLEN       = 64,
@@ -60,8 +52,7 @@ module bench_top #(
     output logic [63:0] br_fwd_not,      //   (forward / backward) and outcome
     output logic [63:0] br_bwd_taken,
     output logic [63:0] br_bwd_not,
-    output logic [63:0] redirects,       // cycles with PCSrcM: should equal the
-                                         //   mispredicts plus jalr
+    output logic [63:0] redirects,       // cycles with PCSrcM: mispredicts plus jalr
     output logic [63:0] trap_redirects,  // traps, interrupts and mret (and not PCSrcM)
     output logic [63:0] icache_bubbles,  // cycles an instruction-cache miss held fetch
     output logic [63:0] dcache_load_stalls,  // cycles frozen on data-cache misses
@@ -92,8 +83,7 @@ module bench_top #(
     // The memory system's events (none without caches)
     logic istall, dstall, dstall_store, iostall, ifill, dfill, dwback;
 
-    // The pipeline's signals the counters follow (riscv.sv's datapath and
-    // hazard unit), from whichever SoC this is
+    // The pipeline's signals the counters follow, from whichever SoC this is
     logic pcsrc_m, redirect_m, branch_e, taken_e, pred_e, imm_msb_e, jump_e, jumpreg_e;
     logic lw_stall, div_busy, front_stall, pcsrc_e, mul_e;
     logic [XLEN-1:0] pc_e, target_e, daddr_e;
@@ -157,7 +147,9 @@ module bench_top #(
         assign dwrite_e    = u_soc.core.cpu.dp.DMemWriteE;
         assign valid_e     = u_soc.core.cpu.dp.ValidE;
 
-    end else begin : sys
+    end
+
+    else begin : sys
 
         soc #(
 
@@ -207,8 +199,7 @@ module bench_top #(
     end
     /* verilator lint_on PINCONNECTEMPTY */
 
-    // The instruction in EX, if it's on the right path - and moving on, not
-    // frozen by a data-cache stall.
+    // The instruction in EX, if on the right path and not frozen by a data-cache stall
     logic ex_valid, branch, taken, predicted, backward, jump, jump_reg, stall, div, ibubble;
 
     assign ex_valid  = ~redirect_m & ~dstall;
@@ -261,7 +252,9 @@ module bench_top #(
             icache_misses       <= '0;
             dcache_misses       <= '0;
             dcache_writebacks   <= '0;
-        end else begin
+        end
+
+        else begin
             cycles <= cycles + 1;
             if (stall)                           load_use_stalls <= load_use_stalls + 1;
             if (stall && mul_e)                  mul_use_stalls  <= mul_use_stalls + 1;
@@ -286,4 +279,4 @@ module bench_top #(
 
     end
 
-endmodule
+endmodule // bench_top

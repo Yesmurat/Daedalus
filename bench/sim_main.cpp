@@ -15,10 +15,10 @@ Exits non-zero unless the program passed. +MAX_SECONDS=<s> (simulated,
 default 60) bounds the run.
 
 +BTRACE=<file> writes each branch and jump on the right path, "<pc> <target>
-<taken>" in hex, for bench/bpred_study.cpp; +BTRACE_MAX=<n> stops after n.
+<taken>" in hex, for bench/studies/bpred_study.cpp; +BTRACE_MAX=<n> stops after n.
 +DTRACE=<file> likewise each load and store, "<pc> <address> <is a load>",
-for bench/dpref_study.cpp. +ITRACE=<file> writes every instruction on the
-right path, "<pc> <redirects>", for bench/pipe_study.cpp.
+for bench/studies/dpref_study.cpp. +ITRACE=<file> writes every instruction on the
+right path, "<pc> <redirects>", for bench/studies/pipe_study.cpp.
 */
 #include <cstdio>
 #include <cstdlib>

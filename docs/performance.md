@@ -207,12 +207,12 @@ figures above.
 | Idea | Measured | Kept? |
 |---|---|---|
 | 4-entry return-address stack | CoreMark +1.5%, Dhrystone +7% (returns were 6% of its cycles); 4% more cell area, 7.4 ns still met | yes |
-| Bigger counter table, gshare (`bench/bpred_study.cpp`, the benchmarks' branch traces) | at best +1.1% over 21 programs, and CoreMark worse with short histories | no |
+| Bigger counter table, gshare (`bench/studies/bpred_study.cpp`, the benchmarks' branch traces) | at best +1.1% over 21 programs, and CoreMark worse with short histories | no |
 | Branch target buffer for other `jalr` | +0.2%: almost every `jalr` is a return | no |
 | Shorter multiply-to-use | a third of CoreMark's load-use stalls, near none in most of Embench; chaining MEM's multiply sum (0.6 ns spare) into EX (0.9 ns spare) can't fit 7.4 ns | no |
 | Instruction cache: critical word first, early restart | +9.6% with 1 KB caches at 10-cycle memory, +3.4% with 4 KB (21 programs) | yes |
 | Next-line instruction prefetcher | -1% to -9% across cache sizes and latencies, FreeRTOS slower too: the bus takes one transaction at a time, so a wrong prefetch holds up the next real miss | no (off; for Phase 10's non-blocking caches) |
-| Stride prefetcher for data (`bench/dpref_study.cpp`, load traces) | at most +2.5% with 1 KB caches even if free and always in time, half of it one program; ~3,000 flip-flops | no |
+| Stride prefetcher for data (`bench/studies/dpref_study.cpp`, load traces) | at most +2.5% with 1 KB caches even if free and always in time, half of it one program; ~3,000 flip-flops | no |
 | Data cache early restart | at most +1.8% (1 KB caches, 10-cycle memory) | no |
 
 The step 28 premise was wrong: multiply-to-use is about 31% of CoreMark's
@@ -221,7 +221,7 @@ load-use stalls, not most.
 ### Phase 8: would a deeper pipeline pay?
 
 Splitting a stage buys clock and costs cycles. Before any RTL, the cost
-was measured (`plan.md`, step 32): `bench/pipe_study.cpp` replays a
+was measured (`plan.md`, step 32): `bench/studies/pipe_study.cpp` replays a
 program's instruction trace (`+ITRACE=<file>`, `bench/sim_main.cpp`)
 through pipelines of other depths. Its model of today's pipeline counts
 the RTL's cycles within 0.00005% on all 21 programs. On RV64, with 1 KB
