@@ -1,6 +1,6 @@
 /*
 	The caches' RAM macros (asic/ram) as cache_ram's model, for the chip's
-	netlist in simulation (asic/Makefile, RAMS=1): sim/ram checks each
+	netlist in simulation (asic/Makefile): sim/ram checks each
 	macro's netlist against that model.
 */
 

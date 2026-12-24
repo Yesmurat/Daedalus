@@ -1,7 +1,7 @@
 # RTL to GDSII in SkyWater SKY130, with OpenROAD-flow-scripts (ORFS) running
 # in Docker: the pipeline alone (config.mk), the fast loop; or, with
-# DESIGN=chip, the chip - core, caches, peripherals (chip.mk, soc/chip.sv) -
-# for sign-off. Constraints: constraint.sdc.
+# DESIGN=chip, the chip - core, caches in RAM macros, peripherals (chip.mk,
+# soc/chip.sv) - for sign-off. Constraints: constraint.sdc.
 #
 #   make           the whole flow - synthesis, floorplan, placement, clock
 #                  tree, routing - to the final GDS, then a summary
@@ -36,9 +36,9 @@ DESIGN ?= pipeline
 # its own variant
 EARLY    ?= 1
 PREFETCH ?= 0
-# RAMS=1: the caches' arrays as RAM macros of KB-byte caches (asic/ram,
-# chip.mk), a variant of its own
-RAMS ?= 0
+# The chip's caches: KB kilobytes each, every array a RAM macro (asic/ram,
+# chip.mk); RAMS marks a build with them
+override RAMS := $(if $(filter chip,$(DESIGN)),1,0)
 KB   ?= 1
 include ram/shapes.mk
 # TAG=<name>: a variant of that name, for a trial
@@ -47,9 +47,7 @@ TAG  ?=
 ifeq ($(DESIGN),chip)
 NICKNAME       := daedalus_chip
 CONFIG         := chip.mk
-# the flip-flop caches' build misses 8.5 ns and stays signed off at 9.0,
-# with chip_clock.mk's old clock rate (docs/asic.md, The chip)
-DEFAULT_PERIOD := $(if $(filter 1,$(RAMS)),$(CHIP_PERIOD),9.0)
+DEFAULT_PERIOD := $(CHIP_PERIOD)
 LOG            := $(BUILD)/chip_
 else
 NICKNAME       := daedalus
@@ -100,7 +98,7 @@ NETLIST := $(BUILD)/riscv_netlist_$(VARIANT).v
 TOPCMD  := hierarchy -top riscv; rename riscv riscv_netlist
 endif
 
-# With RAMS=1 the macros are cache_ram's model (sim/ram/ram_models.sv),
+# The chip's macros are cache_ram's model (sim/ram/ram_models.sv),
 # which sim/ram checks each macro's netlist against.
 $(NETLIST): $(RESULTS)/6_final.v
 	@$(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && yosys -q -l /work/asic/$(BUILD)/gls_$(VARIANT).log -p "\

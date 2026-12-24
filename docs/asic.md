@@ -85,85 +85,20 @@ Each also shown to fail on a planted fault:
 memory is off the chip. Its pins are the clock, an asynchronous active-low
 reset, the AXI4 master, the UART's output and 8 LEDs.
 
+Each cache array is a RAM macro of its own (Phase 8):
+`rtl/cache/cache_ram.sv` is one way's data or tags - a behavioral model in
+simulation, a macro in the chip. The macros come from OpenROAD's
+`generate_ram` (in the ORFS image): a flip-flop per bit, words clock-gated,
+read through and-or trees, placed in a regular array - so the standard
+cells' DRC and LVS work on them, unlike SRAM bit cells.
+
 ```
-make chip                 # RTL -> GDSII (~60 min)
-make chip-signoff         # DRC and LVS (~50 min)
+make -C asic/ram KB=1     # the four macros, first
+make -C asic/ram check    # DRC and LVS on each
+make -C sim/ram           # each netlist against cache_ram's model
+make chip                 # RTL -> GDSII (~45 min)
+make chip-signoff         # DRC and LVS (~45 min)
 make chip-test            # the tests and FreeRTOS on the routed netlist (~10 min)
-```
-
-With the caches in flip-flops, the default, signed off at 9 ns:
-
-```
-====================================================================
-=  SKY130 (sky130hd), OpenROAD-flow-scripts                        =
-=                                                                  =
-=  Clock target:   9 ns (111.1 MHz)                                =
-=  Timing:         setup slack +0.48 ns, hold slack +0.36 ns       =
-=  Fmax:           117.3 MHz                                       =
-=  Cells:          130268 standard cells, 26259 flip-flops         =
-=  Cell area:      1,455,550 um^2 in 3,496,750 um^2 of core (42%)  =
-=  Power:          282.8 mW (default activity)                     =
-=  DRC:            clean                                           =
-=  LVS:            netlists match                                  =
-====================================================================
-```
-
-The die is 1.87 x 1.87 mm. Its checks:
-
-- **DRC**: clean (KLayout, 30 minutes). No routing or antenna
-  violations.
-- **LVS** (`asic/lvs.py`): the layout matches the netlist, and doesn't once
-  two gates' outputs are swapped.
-- **Gate-level simulation** (`make chip-test`): the routed netlist passes
-  all 92 tests and the FreeRTOS demo, main memory outside, and 93 of 93
-  runs take the RTL's cycle counts.
-
-It stays at 9 ns: at the RAM-macro build's 8.5 ns it misses by 0.11 ns,
-and by 0.21 ns at placement density 0.40, its slack gone already after
-global routing. `make chip` keeps 9 ns for it, but the netlist has the
-UART's bit time for the clock rate in `asic/chip_clock.mk`, now 117.6 MHz:
-rebuilding it, or `make chip-test` on it, takes the 9 ns build's
-`CHIP_CLK_HZ := 111111111` there.
-
-Timing repair aims 1.0 ns past the clock, as for the pipeline: at the
-flow's 0.5 the same chip met 10.5 ns by 0.44 ns once and missed by 0.27
-another time. The worst path is the forwarded first operand through the
-ALU. Until the caches stored 32-bit physical
-addresses (tags of 24 and 23 bits instead of 56 and 55; the
-[architecture](architecture.md) has the rest) the chip was signed off at
-10.5 ns, 95 MHz. Without the instruction cache's early restart the chip
-met 10.5 ns with 0.12 ns more (at 0.5): inside the flow's run-to-run
-noise, for 9.6% fewer cycles at these cache sizes. What it took to route:
-
-- **Placement density 0.45** (and 35% utilization): the arrays' read
-  multiplexers crowd the lowest metal. At the platform's 0.6, detail
-  routing starts from some 60,000 violations, mostly shorts there, and
-  converges slowly.
-- **One-hot way select** in both caches, off fetch's longest path (cycle
-  counts unchanged).
-
-The 1 KB caches in flip-flops are two thirds of the area (26,300
-flip-flops against the pipeline's 5,300) and three quarters of the power;
-with RAM macros instead, below, the chip met the same 9 ns at 11% less area
-and 68% less power, and it closes 8.5 ns too.
-
-![The routed chip](../asic/chip_layout.webp)
-
-## RAM caches
-
-The same chip with each cache array in a RAM macro of its own
-(`RAMS=1`, Phase 8): `rtl/cache/cache_ram.sv` is one way's data or tags -
-a behavioral model in simulation, a macro in the chip. The macros come from
-OpenROAD's `generate_ram` (in the ORFS image): a flip-flop per bit, words
-clock-gated, read through and-or trees, placed in a regular array - so the
-standard cells' DRC and LVS work on them, unlike SRAM bit cells.
-
-```
-make -C asic/ram KB=1                          # the four macros
-make -C asic/ram check                         # DRC and LVS on each
-make -C sim/ram                                # each netlist against cache_ram's model
-make -C asic DESIGN=chip RAMS=1                # the chip (~55 min)
-make -C asic DESIGN=chip RAMS=1 drc lvs test
 ```
 
 | Macro | Array (one way) | Size | Read, clock to Q |
@@ -208,12 +143,10 @@ Cell area is the standard cells outside the macros; with the 12 macros,
 none; timed alone with the same default activity they add 13.6 mW at 9 ns,
 about 14.4 mW at 8.5.
 
-| 1 KB caches, both at 9 ns | Flip-flops | RAM macros |
-|---|---|---|
-| Flip-flops | 26,259 | 6,856 (19,392 bits in the macros) |
-| Area, cells and macros | 1.456 mm² | 1.290 mm² |
-| Power (default activity) | 282.8 mW | 90 mW |
-| Clock | 9 ns, +0.48 | 9 ns, +0.62 |
+The macros won over cache arrays in flip-flops, the chip's first form: at
+9 ns that build took 1.456 mm² and 283 mW at default activity (26,259
+flip-flops), against the macros' 1.290 mm² and 90 mW, 11% less area and
+68% less power, and it missed 8.5 ns.
 
 The die is 1.90 x 1.90 mm, set by hand and not yet shrunk. The macros sit
 in pairs along the core's left edge, pins facing a routing channel
@@ -262,7 +195,7 @@ What it took to meet the clock:
   fetch address: the worst path since the shorter tags. Decided in ID and
   carried down as any other illegal instruction, it leaves that path
   2.59 ns to spare, with every program's cycle count unchanged.
-- **Placement density 0.40**, not the flip-flop build's 0.45. With the CSR
+- **Placement density 0.40**, not 0.45. With the CSR
   change the chip missed by 0.27 ns at 0.45, on an untouched path from an
   instruction tag RAM; at 0.40 it met 9 ns by 0.62 ns. The RTL before
   the change gained from it too (+0.39 ns, against +0.10). The same path's
@@ -288,7 +221,7 @@ Not done yet: 4 KB caches in macros (their shapes are in
 ## Power
 
 The reports above take ORFS's default switching activity, a rule of thumb.
-`make -C asic power DESIGN=chip RAMS=1` (~12 min) measures it instead: the
+`make -C asic power DESIGN=chip` (~12 min) measures it instead: the
 routed netlist runs CoreMark in the chip's testbench, which records how
 often every net toggles over 100,000 cycles (a SAIF file, `+SAIF=` in
 `sim/chip_main.cpp`, 0.85 ms at 117.6 MHz), and OpenROAD reports the power

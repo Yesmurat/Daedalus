@@ -560,8 +560,8 @@ Planted bugs in the chip top, each caught:
 
 ## RAM macros
 
-With `RAMS=1` the chip's cache arrays are RAM macros from OpenROAD's
-`generate_ram` ([asic.md](asic.md#ram-caches)); in every other build they
+In the chip the cache arrays are RAM macros from OpenROAD's
+`generate_ram` ([asic.md](asic.md#the-chip)); in every other build they
 are `rtl/cache/cache_ram.sv`'s model. Three things tie the two together:
 
 - `make -C sim/ram` runs each macro's gate netlist, with functional models

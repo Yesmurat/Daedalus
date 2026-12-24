@@ -14,7 +14,7 @@ and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 | **Memory** | split L1: 4 KB instruction (4-way) and data (2-way) caches, LRU, write-back or write-through with a write buffer; one address space; the core ends at AXI4 (memory) and AXI4-Lite (peripherals); or single-cycle RAM |
 | **Performance** | 2.408 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.16), 2.422 with single-cycle memory; 1.53 DMIPS/MHz (Dhrystone 2.1); Embench-IoT 1.0: 1.06 per MHz (0.86 with the caches) |
 | **Software** | FreeRTOS V11.3.3 (its generic RISC-V port, unmodified): a self-checking demo of tasks, queues, semaphores, mutexes, software timers, the tick and an interrupt-driven UART |
-| **ASIC** | SKY130: the RV64 chip (core, 1 KB caches, peripherals), DRC/LVS clean - its caches in RAM macros (`generate_ram`) at 117.6 MHz, 1.31 mm² and 103 mW, or in flip-flops at 111 MHz, 1.46 mm² and 283 mW; the pipeline alone also at 117.6 MHz |
+| **ASIC** | SKY130: the RV64 chip (core, 1 KB caches in RAM macros from `generate_ram`, peripherals) at 117.6 MHz, DRC/LVS clean, 1.31 mm² and 103 mW; the pipeline alone also at 117.6 MHz |
 | **Verification** | 81 riscv-tests and 9 of ours (interrupts, an access fault, `fence.i`, reserved encodings, returns), 56 riscv-arch-tests, Spike trace comparison, 218 riscv-formal checks (with single-cycle and with stalling memories), randomized cache tests, AXI protocol checkers and proofs of both bus masters, gate-level simulation of every netlist |
 
 ## Architecture
@@ -78,7 +78,7 @@ Tested on Ubuntu 24.04, as in CI.
 | `make asic` / `asic-test` | the pipeline: SKY130 RTL to GDSII / riscv-tests on the routed netlist (needs Docker) | under 1 h |
 | `make chip-rtl-test` | the tests and FreeRTOS on the chip's RTL (`soc/chip.sv`) | seconds |
 | `make chip` / `chip-signoff` / `chip-test` | the chip: RTL to GDSII / DRC and LVS / the tests and FreeRTOS on the routed netlist (needs Docker) | hours |
-| `make -C asic power DESIGN=chip RAMS=1` | the routed chip's power from CoreMark's simulated activity | ~12 min |
+| `make -C asic power DESIGN=chip` | the routed chip's power from CoreMark's simulated activity | ~12 min |
 
 ## Documentation
 

@@ -1,4 +1,4 @@
-# The caches' RAM macros (chip.mk, RAMS=1) in one column along the die's
+# The caches' RAM macros (chip.mk) in one column along the die's
 # left edge, the logic in one piece to its right: the macros leave little to
 # route over them, so a column in the middle split the logic and congested.
 # Two of a shape face each other across a channel, pins in (the lower one

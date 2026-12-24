@@ -42,8 +42,8 @@ data, tag and valid arrays are read with the address the core gives a cycle
 ahead, synchronously, and the tags are compared the next cycle, the hits
 selecting their way's word (one-hot) - so the arrays can be RAM. Each way's
 data and tags are a `cache_ram.sv`: a model with that timing, or with
-`CACHE_RAM_MACROS` defined, a RAM macro of its shape - in the chip with
-`RAMS=1` (docs/asic.md, RAM caches); the valid and dirty bits stay
+`CACHE_RAM_MACROS` defined, a RAM macro of its shape - in the chip
+(docs/asic.md, The chip); the valid and dirty bits stay
 flip-flops.
 
 Memory is below 2^`PABITS` (32 bits, 4 GB, from `rtl/core.sv`), so the tags

@@ -217,15 +217,12 @@ ix = IX + 2 * (iw + 14) + iw / 2
 path([(QX + QW / 2, 767), (QX + QW / 2, 790), (680, 790), (680, 1040), (ix, 1040), (ix, CY + 560)])
 text(1000, 1062, "interrupts (timer, software, external) and mtime", 16, SOFT, weight="normal")
 
-# The two builds
+# The build
 rect(230, 1100, 1340, 170, PANEL)
-text(900, 1130, "Two builds of the same SoC, sky130_fd_sc_hd cells", 20)
-rect(260, 1160, 630, 84, TEAL)
-text(575, 1188, "Caches built from flip-flops", 19)
-text(575, 1218, "9.0 ns (111 MHz), 0.48 ns to spare, 1.456 mm²", 16, weight="normal")
-rect(910, 1160, 630, 84, TEAL)
-text(1225, 1188, "Caches built from RAM macros (12)", 19)
-text(1225, 1218, "8.5 ns (117.6 MHz), 0.06 ns to spare, 1.306 mm² with the macros", 16, weight="normal")
+text(900, 1130, "Signed off in SKY130, sky130_fd_sc_hd cells", 20)
+rect(260, 1160, 1280, 84, TEAL)
+text(900, 1188, "Caches built from RAM macros (12)", 19)
+text(900, 1218, "8.5 ns (117.6 MHz), 0.06 ns to spare, 1.306 mm² with the macros", 16, weight="normal")
 
 emit("</svg>")
 

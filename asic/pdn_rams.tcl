@@ -1,5 +1,5 @@
 # The platform's power grid (sky130hd pdn.tcl) and one for the caches' RAM
-# macros (chip.mk, RAMS=1): their supplies are met3 straps (asic/ram), so
+# macros (chip.mk): their supplies are met3 straps (asic/ram), so
 # met4 stripes over each, onto the straps and up to the met5 stripes.
 
 set_voltage_domain -name {CORE} -power {VDD} -ground {VSS}
