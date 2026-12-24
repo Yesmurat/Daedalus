@@ -1,7 +1,6 @@
 # OpenROAD-flow-scripts design config: the pipeline (rtl/riscv.sv) alone, as a
 # hard macro in SkyWater SKY130 (sky130hd standard cells). Its memory buses
-# are pins; the register file and
-# branch predictor's table become flip-flops.
+# are pins; the register file and branch predictor's table become flip-flops.
 
 HERE     := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 ASIC_DIR := $(patsubst %/,%,$(dir $(HERE)))
