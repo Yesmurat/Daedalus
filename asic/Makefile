@@ -16,8 +16,8 @@
 #                  (DESIGN=chip only)
 #   make clean
 #
-#   CLOCK_PERIOD=<ns>   the clock to close timing at (default 9: 111 MHz for
-#                       the pipeline; chip_clock.mk's for the chip)
+#   CLOCK_PERIOD=<ns>   the clock to close timing at (default 8.5: 117.6
+#                       MHz for the pipeline; chip_clock.mk's for the chip)
 #
 # Needs Docker; the first run builds the image (ORFS plus KLayout, see
 # Dockerfile). Results land in build/results/sky130hd/daedalus[_chip]/<variant>/,
@@ -47,12 +47,14 @@ TAG  ?=
 ifeq ($(DESIGN),chip)
 NICKNAME       := daedalus_chip
 CONFIG         := chip.mk
-DEFAULT_PERIOD := $(CHIP_PERIOD)
+# the flip-flop caches' build misses 8.5 ns and stays signed off at 9.0,
+# with chip_clock.mk's old clock rate (docs/asic.md, The chip)
+DEFAULT_PERIOD := $(if $(filter 1,$(RAMS)),$(CHIP_PERIOD),9.0)
 LOG            := $(BUILD)/chip_
 else
 NICKNAME       := daedalus
 CONFIG         := config.mk
-DEFAULT_PERIOD := 9
+DEFAULT_PERIOD := 8.5
 LOG            := $(BUILD)/
 endif
 

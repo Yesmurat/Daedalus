@@ -375,6 +375,15 @@ divider of 2 bits a cycle saves 3.3% of Embench's cycles and 3.8% of
 Dhrystone's (4 bits: 4.9% and 5.7%), CoreMark none; GCC's other pipeline
 models are no better than the default (docs/performance.md).
 
+Signed off at 8.5 ns, 117.6 MHz (2026-12-24, branch `signoff-8p5`): the
+SoC with caches built from RAM macros +0.06 ns, with hold repair aiming
+0.3 ns past (at 0 the reroute left 42 paths, AXI read data into the
+instruction data RAMs, up to 0.11 ns short), 1.306 mm², 104 mW of standard
+cells running CoreMark; the pipeline alone +0.25 ns. The SoC with caches
+built from flip-flops missed 8.5 ns (-0.11 ns, -0.21 at placement density
+0.40) and stays signed off at 9.0 ns. At 117.6 MHz the seven-stage
+pipeline's 129 MHz no longer pays for its 11% more cycles.
+
 ## Phase 9: dual-issue in-order (a week or more)
 
 33. Trace study first: replay the benchmarks' instruction streams through a

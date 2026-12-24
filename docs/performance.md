@@ -238,7 +238,8 @@ caches and 10-cycle memory, the mean of CoreMark, Dhrystone and Embench:
 
 The break-even clock is for a memory that speeds up with the core. One that
 takes the same time in nanoseconds costs a faster core more cycles: the
-clocks become 112, 118, 123, 130 and 157 MHz.
+clocks become 112, 118, 123, 130 and 157 MHz. All against 111 MHz, the
+clock then; against today's 117.6 MHz (8.5 ns), each is 6% higher.
 
 Not now. The stages that limit the clock are EX's (forwarding into the ALU,
 the multiplier and the address adders; [asic.md](asic.md)), so a second
@@ -261,7 +262,8 @@ the core alone, the mean of CoreMark, Dhrystone and Embench):
 | with a 16-, 64- or 256-entry BTB | +10.4%, +9.6%, +8.7% |
 | 64 entries, and the longer multiply | +11.1% |
 
-It has to run 11% faster to break even: 123 MHz against 111.
+It has to run 11% faster to break even: 123 MHz against 111, the clock
+then; 131 MHz against today's 117.6.
 
 Then whether the single-cycle ALU can. `bench/studies/ex_block/` builds
 EX's loop alone in SKY130: the ID/EX registers, forwarding from five
@@ -284,7 +286,8 @@ pipeline today's ALU takes 8.28 ns, 0.7 ns more than here, for the wiring.
 Sklansky's 7.02 ns would so be about 7.7 ns: 129 MHz, 16% faster for 11%
 more cycles, 5% in all, for two new stages, a BTB, a longer multiply and
 verification and sign-off over again. Not worth it: dual-issue (Phase 9)
-next. One build per point, and builds of the same design have differed by
+next. Since the five stages closed 8.5 ns (117.6 MHz), 129 MHz is only 10%
+faster, about 1% slower in all. One build per point, and builds of the same design have differed by
 up to 1 ns on a path; the cost with caches wasn't measured (step 32's
 caches took about a quarter off it).
 

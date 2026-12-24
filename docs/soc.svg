@@ -144,11 +144,11 @@
 <path d="M 480.0,767.0 L 480.0,790.0 L 680.0,790.0 L 680.0,1040.0 L 1489.0,1040.0 L 1489.0,902.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
 <text x="1000" y="1062" font-size="16" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">interrupts (timer, software, external) and mtime</text>
 <rect x="230" y="1100" width="1340" height="170" fill="#3a3b3f"/>
-<text x="900" y="1130" font-size="20" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Two builds of the same SoC, both met at 9.0 ns (111 MHz), sky130_fd_sc_hd cells</text>
+<text x="900" y="1130" font-size="20" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Two builds of the same SoC, sky130_fd_sc_hd cells</text>
 <rect x="260" y="1160" width="630" height="84" fill="#00809d"/>
 <text x="575" y="1188" font-size="19" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Caches built from flip-flops</text>
-<text x="575" y="1218" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="normal" dominant-baseline="middle">0.48 ns to spare, 1.456 mm²</text>
+<text x="575" y="1218" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="normal" dominant-baseline="middle">9.0 ns (111 MHz), 0.48 ns to spare, 1.456 mm²</text>
 <rect x="910" y="1160" width="630" height="84" fill="#00809d"/>
 <text x="1225" y="1188" font-size="19" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Caches built from RAM macros (12)</text>
-<text x="1225" y="1218" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="normal" dominant-baseline="middle">0.62 ns to spare, 1.290 mm² with the macros</text>
+<text x="1225" y="1218" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="normal" dominant-baseline="middle">8.5 ns (117.6 MHz), 0.06 ns to spare, 1.306 mm² with the macros</text>
 </svg>
