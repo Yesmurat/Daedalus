@@ -23,14 +23,11 @@ FONT  = "Open Sans, Segoe UI, Helvetica, Arial, sans-serif"
 
 out = []
 
-
 def emit(s):
 	out.append(s)
 
-
 def esc(s):
 	return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
 
 def text(x, y, s, size=18, color=WHITE, anchor="middle", weight="bold", rotate=False):
 
@@ -39,18 +36,18 @@ def text(x, y, s, size=18, color=WHITE, anchor="middle", weight="bold", rotate=F
 	emit(f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" text-anchor="{anchor}" '
 	     f'font-weight="{weight}" dominant-baseline="middle"{turn}>{esc(s)}</text>')
 
-
 def rect(x, y, w, h, fill, stroke=None):
 
 	line = f' stroke="{stroke}" stroke-width="1.5"' if stroke else ""
 
 	emit(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}"{line}/>')
 
-
 def box(x, y, w, h, title, sub=None, size=18):
+
 	"""
 	A dark block: a bold title, and under it a smaller line or two
 	"""
+
 	rect(x, y, w, h, BOX, EDGE)
 
 	lines = sub.split("\n") if sub else []
@@ -61,12 +58,13 @@ def box(x, y, w, h, title, sub=None, size=18):
 	for i, l in enumerate(lines):
 		text(x + w / 2, top + 24 + 20 * i, l, 14, SOFT, weight="normal")
 
-
 def head(tip, back):
+
 	"""
 	An arrowhead at tip, pointing away from back; returns where the line
 	should stop, at the head's base
 	"""
+
 	dx, dy = tip[0] - back[0], tip[1] - back[1]
 	n      = math.hypot(dx, dy)
 	ux, uy = dx / n, dy / n
@@ -77,12 +75,13 @@ def head(tip, back):
 
 	return (bx, by)
 
-
 def path(pts, both=False):
+
 	"""
 	A teal line through pts, with a head at the end (and the start if both);
 	heads are polygons, as not every SVG viewer draws markers
 	"""
+
 	pts     = list(pts)
 	pts[-1] = head(pts[-1], pts[-2])
 
@@ -93,10 +92,8 @@ def path(pts, both=False):
 
 	emit(f'<path d="{d}" fill="none" stroke="{TEAL}" stroke-width="2.5"/>')
 
-
 def arrow(x1, y1, x2, y2, both=True):
 	path([(x1, y1), (x2, y2)], both)
-
 
 emit(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
      f'font-family="{FONT}">')
@@ -116,8 +113,10 @@ text(PX + PW / 2, 620, "Chip pins", 22, rotate=True)
 pins = [(430, "uart_tx", False), (530, "leds[7:0]", False), (860, "rst_n", True), (930, "clk", True)]
 
 for y, name, into in pins:
+
 	if into:
 		arrow(30, y, PX - 6, y, both=False)
+
 	else:
 		arrow(PX - 6, y, 30, y, both=False)
 
@@ -162,18 +161,18 @@ arrow(790, 685, CX + 18, 685)
 IX = CX + 136
 IW = CX + CW - 24 - IX
 
-
 def row(y, h, cells, gap=14):
+
 	"""
 	Boxes side by side across the core's inside, equal widths
 	"""
+
 	w = (IW - gap * (len(cells) - 1)) / len(cells)
 
 	for i, (title, sub) in enumerate(cells):
 		box(IX + i * (w + gap), y, w, h, title, sub)
 
 	return w
-
 
 row(CY + 20, 64, [("Memory arbiter", "one bus request at a time")])
 

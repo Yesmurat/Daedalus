@@ -49,7 +49,7 @@ def box(x, y, w, h, title, sub=None, dashed=False, fill="#ffffff"):
 
 	emit(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}" stroke="{DATA}" '
 	     f'stroke-width="1.5"{dash}/>')
-	
+
 	sub_lines = sub.split("\n") if sub else []
 	top       = y + h / 2 - (13 + 12 * len(sub_lines)) / 2 + 10
 

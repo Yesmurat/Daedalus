@@ -23,7 +23,6 @@ spec.loader.exec_module(stock)
 
 THREADS = stock.THREADS
 
-
 def is_empty(circuit):
 
 	if circuit.dont_purge:
@@ -31,27 +30,29 @@ def is_empty(circuit):
 
 	return not any(True for _ in circuit.each_device()) and not any(True for _ in circuit.each_subcircuit())
 
-
 def join_substrate(netlist):
 
 	for circuit in netlist.each_circuit():
+
 		if not circuit.name.startswith("ram_"):
 			continue
 
 		pins = {p.name(): p.id() for p in circuit.each_pin()}
+
 		if "VSS" not in pins or "VNB" not in pins:
 			continue
 
 		refs = list(circuit.each_ref())
 		nets = [(r.net_for_pin(pins["VSS"]), r.net_for_pin(pins["VNB"])) for r in refs]
+
 		if not refs or any(a is None or b is None or a.expanded_name() != b.expanded_name() for a, b in nets):
 			print("lvs.py: %s has VSS and VNB apart in the chip" % circuit.name)
+
 			continue
 
 		circuit.join_nets(circuit.net_for_pin(pins["VSS"]), circuit.net_for_pin(pins["VNB"]))
 		circuit.remove_pin(pins["VNB"])
 		print("lvs.py: %s: VNB joined to VSS (%d instances)" % (circuit.name, len(refs)))
-
 
 def simplify(netlist):
 
@@ -59,7 +60,6 @@ def simplify(netlist):
 	netlist.flatten_circuits([c for c in netlist.each_circuit() if is_empty(c)])
 	netlist.combine_devices()
 	join_substrate(netlist)
-
 
 def lvs(deck):
 

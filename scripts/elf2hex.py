@@ -41,6 +41,7 @@ def segments(elf):
 	out = []
 
 	for i in range(phnum):
+
 		p_type, p_offset, p_paddr, p_filesz = struct.unpack_from(fields, data, phoff + i * phentsize)
 
 		if p_type == PT_LOAD and p_filesz:

@@ -18,18 +18,22 @@ import sys
 
 import klayout.db as db
 
-TEXT		= {"li1": (67, 5), "met1": (68, 5), "met2": (69, 5), "met3": (70, 5), "met4": (71, 5), "met5": (72, 5)}
-
+TEXT = {"li1": (67, 5), "met1": (68, 5), "met2": (69, 5), "met3": (70, 5), "met4": (71, 5), "met5": (72, 5)}
 
 def draw_pins(layout, top, lef_path):
 
-	lef		= open(lef_path).read()
-	drawn		= 0
+	lef   = open(lef_path).read()
+	drawn = 0
+
 	for name, body in re.findall(r"\n  PIN (\S+)\n(.*?)\n  END \1(?=\n)", lef, re.S):
+
 		layer = None
+
 		for l, r in re.findall(r"LAYER (\w+) ;|RECT\s+([\d. ]+) ;", body):
+
 			if l:
 				layer = l
+
 				continue
 
 			if layer not in TEXT:
@@ -41,24 +45,26 @@ def draw_pins(layout, top, lef_path):
 
 	return drawn
 
-
 def main():
 
 	def_path, gds_path, top_name, lef_path = sys.argv[1:5]
-	text		= open(def_path).read()
-	units		= int(re.search(r"UNITS DISTANCE MICRONS (\d+)", text).group(1))
-	nets		= text[text.index("\nNETS "):text.index("\nEND NETS")]
+	text                                   = open(def_path).read()
+	units                                  = int(re.search(r"UNITS DISTANCE MICRONS (\d+)", text).group(1))
+	nets                                   = text[text.index("\nNETS "):text.index("\nEND NETS")]
 
-	layout		= db.Layout()
+	layout = db.Layout()
 	layout.read(gds_path)
-	top		= layout.cell(top_name)
-	scale		= 1.0 / (units * layout.dbu)
-	layers		= {k: layout.layer(*v) for k, v in TEXT.items()}
+	top    = layout.cell(top_name)
+	scale  = 1.0 / (units * layout.dbu)
+	layers = {k: layout.layer(*v) for k, v in TEXT.items()}
 
-	labelled	= 0
+	labelled = 0
+
 	for blk in nets.split("\n    - ")[1:]:
+
 		name = blk.split()[0].replace("\\", "")
-		m = re.search(r"\+ ROUTED (\w+) (?:\d+ )?\( (\d+) (\d+)", blk)
+		m    = re.search(r"\+ ROUTED (\w+) (?:\d+ )?\( (\d+) (\d+)", blk)
+
 		if not m or m.group(1) not in layers:
 			continue
 
@@ -66,9 +72,8 @@ def main():
 		top.shapes(layers[m.group(1)]).insert(db.Text(name, db.Trans(x, y)))
 		labelled += 1
 
-	drawn		= draw_pins(layout, top, lef_path)
+	drawn = draw_pins(layout, top, lef_path)
 	layout.write(gds_path)
 	print("label_nets: %d nets labelled, %d pin shapes drawn" % (labelled, drawn))
-
 
 main()

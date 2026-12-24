@@ -33,8 +33,8 @@ def run(sim, prog, args):
 	# the simulator is <build>/<configuration>/Vbench_top
 	build = os.path.join(os.path.dirname(os.path.dirname(sim)), "embench")
 	cmd   = [sim, f"+MEM={build}/{prog}.hex", "+MAX_SECONDS=10"] + args
-	out = subprocess.run(cmd, cwd=BENCH, capture_output=True, text=True).stdout
-	m   = PASS_RE.search(out)
+	out   = subprocess.run(cmd, cwd=BENCH, capture_output=True, text=True).stdout
+	m     = PASS_RE.search(out)
 
 	if not m or m.group(1) != prog:
 		return prog, None, out

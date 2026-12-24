@@ -32,7 +32,6 @@ COMMIT_RE = re.compile(
 	r"core\s+\d+:\s+\d+\s+(0x[0-9a-f]+)\s+\((0x[0-9a-f]+)\)\s+x(\d+)\s+(0x[0-9a-f]+)"
 )
 
-
 """
 CSRs whose values the two may rightly differ on: implementation IDs
 (Spike has its own marchid), and counters, which depend on timing. A
