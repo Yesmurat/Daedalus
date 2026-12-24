@@ -15,7 +15,9 @@ export PLATFORM        = sky130hd
 export VERILOG_FILES = $(filter-out %/rtl/top.sv %/memory/ram.sv %/rtl/core.sv \
                        $(wildcard $(ROOT_DIR)/rtl/cache/*.sv $(ROOT_DIR)/rtl/bus/*.sv),\
                        $(sort $(wildcard $(ROOT_DIR)/rtl/*.sv $(ROOT_DIR)/rtl/*/*.sv)))
-export SDC_FILE      = $(ASIC_DIR)/common/constraint.sdc
+
+export SDC_FILE = $(ASIC_DIR)/common/constraint.sdc
+
 export VERILOG_TOP_PARAMS = XLEN 64
 
 # ORFS's LVS deck, its slow netlist clean-up replaced (common/lvs.py)
