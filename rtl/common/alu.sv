@@ -2,7 +2,7 @@ module alu #(parameter int XLEN = 64) (
 
     input  logic [XLEN-1:0] d0,
     input  logic [XLEN-1:0] d1,
-    input  logic [3:0 ]     s,
+    input  logic [3:0]      s,
     input  logic            word, // the W forms: 32 bits, sign-extended
     output logic [XLEN-1:0] y
 

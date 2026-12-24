@@ -2,7 +2,7 @@ module branch_unit #(parameter int XLEN = 64) (
 
     input  logic [XLEN-1:0] SrcAE,
     input  logic [XLEN-1:0] SrcBE,
-    input  logic [2:0 ]     funct3E,
+    input  logic [2:0]      funct3E,
     output logic            branchTakenE
 
 );
