@@ -16,9 +16,11 @@ limitations under the License.
 Original Author: Shay Gal-on
 */
 
-/* CoreMark port for the Daedalus SoC - see core_portme.h. Adapted from
- * upstream's barebones/core_portme.c: timing from the SoC's cycle timer,
- * output through its UART. */
+/*
+CoreMark port for the Daedalus SoC - see core_portme.h. Adapted from
+upstream's barebones/core_portme.c: timing from the SoC's cycle timer,
+output through its UART.
+*/
 #include "coremark.h"
 #include "core_portme.h"
 #include "soc.h"
@@ -41,8 +43,8 @@ volatile ee_s32 seed3_volatile = 0x8;
 volatile ee_s32 seed4_volatile = ITERATIONS;
 volatile ee_s32 seed5_volatile = 0;
 
-/* Timing: one tick per clock cycle. TIMER is 32 bits, so a run must stay
- * under 2^32 cycles (about 4 minutes at the simulated 16.875 MHz). */
+// Timing: one tick per clock cycle. TIMER is 32 bits, so a run must stay
+// under 2^32 cycles (about 4 minutes at the simulated 16.875 MHz).
 static CORETIMETYPE start_time_val, stop_time_val;
 
 void
@@ -71,7 +73,7 @@ time_in_secs(CORE_TICKS ticks)
 
 ee_u32 default_num_contexts = 1;
 
-/* Output for ee_printf.c. */
+// Output for ee_printf.c
 void
 uart_send_char(char c)
 {

@@ -16,15 +16,17 @@ limitations under the License.
 Original Author: Shay Gal-on
 */
 
-/* CoreMark port for the Daedalus SoC (soc/soc.sv): bare metal, RV64IM, no
- * libc. Adapted from upstream's barebones/core_portme.h - the porting
- * template - with the configuration below filled in.
- *
- * Timing comes from the SoC's TIMER register (clock cycles since reset), so
- * a tick is one clock cycle, and its CLK_HZ register converts ticks to
- * seconds. No floating point: printing it would need libm, which this
- * toolchain doesn't ship for bare metal. bench/sim_main.cpp works out the
- * exact score from the tick and iteration counts CoreMark prints instead. */
+/*
+CoreMark port for the Daedalus SoC (soc/soc.sv): bare metal, RV64IM, no
+libc. Adapted from upstream's barebones/core_portme.h - the porting
+template - with the configuration below filled in.
+
+Timing comes from the SoC's TIMER register (clock cycles since reset), so
+a tick is one clock cycle, and its CLK_HZ register converts ticks to
+seconds. No floating point: printing it would need libm, which this
+toolchain doesn't ship for bare metal. bench/sim_main.cpp works out the
+exact score from the tick and iteration counts CoreMark prints instead.
+*/
 #ifndef CORE_PORTME_H
 #define CORE_PORTME_H
 
@@ -37,7 +39,7 @@ Original Author: Shay Gal-on
 #define HAS_PRINTF 0
 
 #define COMPILER_VERSION "GCC" __VERSION__
-#define COMPILER_FLAGS   FLAGS_STR /* from the Makefile */
+#define COMPILER_FLAGS   FLAGS_STR // from the Makefile
 #define MEM_LOCATION     "STATIC"
 
 typedef signed short   ee_s16;
@@ -46,11 +48,11 @@ typedef signed int     ee_s32;
 typedef double         ee_f32;
 typedef unsigned char  ee_u8;
 typedef unsigned int   ee_u32;
-typedef unsigned long  ee_ptr_int; /* as wide as a pointer */
+typedef unsigned long  ee_ptr_int; // as wide as a pointer
 typedef size_t         ee_size_t;
 
-/* Align an offset to point to a 32-bit value (used by the matrix
- * algorithm to set up its input). */
+// Align an offset to point to a 32-bit value (used by the matrix
+// algorithm to set up its input)
 #define align_mem(x) (void *)(4 + (((ee_ptr_int)(x)-1) & ~3))
 
 #define CORETIMETYPE ee_u32
@@ -90,4 +92,4 @@ void portable_fini(core_portable *p);
 
 int ee_printf(const char *fmt, ...);
 
-#endif /* CORE_PORTME_H */
+#endif // CORE_PORTME_H
