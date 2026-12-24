@@ -316,13 +316,13 @@ at 9 ns, and 97.1 mW x 9/8.5 is 102.8 mW; the rest is the 2.6% more cell
 area that 8.5 ns took.
 
 A window 1.2 million cycles later gave the same within 0.3% (at 10.5 ns).
-The logic takes nearly five times the rule of thumb; the clock tree and
-the flip-flops cost the same either way, since the clock toggles every
-cycle whatever the program does. Together they're three quarters of the
-power. Most of it clocks flip-flops that keep their value: 5,591 of the
-6,856 are enable flip-flops (`edfxtp`), clocked every cycle whether they
-load or not - 30 mW by themselves. By block (the flip-flops' own power,
-without the clock tree driving them, at 9 ns):
+The logic takes 2.4 times the rule of thumb (nearly five times at 9 ns);
+the clock tree and the flip-flops cost the same either way, since the
+clock toggles every cycle whatever the program does. Together they're
+three quarters of the power. Most of it clocks flip-flops that keep their
+value: 5,591 of the 6,856 are enable flip-flops (`edfxtp`), clocked every
+cycle whether they load or not - 30 mW by themselves at 9 ns. By block
+(the flip-flops' own power, without the clock tree driving them, at 9 ns):
 
 | Block | Flip-flops | Power |
 |---|---:|---:|
