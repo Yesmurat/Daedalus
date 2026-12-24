@@ -48,7 +48,7 @@ CACHE_SOURCES   := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) cache_top.sv a
 # from its pins only. NETLIST_CHIP=<file> builds the routed netlist in its
 # place (`make chip-test`, see asic/Makefile). Flip-flops start at random
 # (+verilator+rand+reset+2), so the chip must come up from its reset pin.
-include ../asic/chip_clock.mk
+include ../asic/chip/clock.mk
 CHIP_SOURCES   := chip_top.sv axi_mem.sv axi4_check.sv
 CHIP_RTL       := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) \
                   $(addprefix ../soc/,chip.sv io_axil.sv soc_io.sv uart_tx.sv)
@@ -99,7 +99,7 @@ $(CACHE_BUILD_DIR)/Vtop: $(CACHE_SOURCES) sim_main.cpp
 		-o Vtop
 
 $(CHIP_BUILD_DIR)/Vchip_top: $(CHIP_SOURCES) $(if $(NETLIST_CHIP),$(NETLIST_CHIP),$(CHIP_RTL)) \
-		chip_main.cpp ../asic/chip_clock.mk
+		chip_main.cpp ../asic/chip/clock.mk
 	$(VERILATOR) --cc --exe --build -j 0 --assert --x-assign unique --x-initial unique $(CHIP_VFLAGS) \
 		$(if $(NETLIST_CHIP),-DNETLIST -Wno-UNOPTFLAT -Wno-PINMISSING,-Wall -Wno-UNUSEDSIGNAL -GCLK_HZ=$(CHIP_CLK_HZ)) \
 		--top-module chip_top -Mdir $(CHIP_BUILD_DIR) \

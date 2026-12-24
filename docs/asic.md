@@ -40,13 +40,13 @@ file and branch predictor are flip-flops.
 The die is about 1 x 1 mm. Half the flip-flops are the register file (31
 registers of 64 bits) and the branch predictor's table.
 
-![The routed core](../asic/layout.webp)
+![The routed core](images/pipeline_layout.webp)
 
 ## Speed
 
 ORFS works only as hard as the clock it's asked for (`CLOCK_PERIOD=<ns>`).
 Timing repair aims 1.0 ns past zero (`SETUP_SLACK_MARGIN`,
-`asic/config.mk`), since detailed routing takes back some that nothing
+`asic/pipeline/config.mk`), since detailed routing takes back some that nothing
 repairs afterwards: aiming 0.5 ns past, 9 ns missed by 0.17 ns; aiming 1.0,
 it met with 0.58 ns to spare, 8.5 ns (the clock now) with 0.25 ns, and 8 ns
 missed by 0.05 ns. The worst path
@@ -66,7 +66,7 @@ Each also shown to fail on a planted fault:
   standard cells come pre-verified): clean. A met1 spacing violation added
   to the GDS is caught.
 - **LVS** (KLayout): the layout matches the netlist. Cross-wiring two gates
-  makes it fail. The deck is ORFS's with one step replaced (`asic/lvs.py`):
+  makes it fail. The deck is ORFS's with one step replaced (`asic/common/lvs.py`):
   its netlist clean-up removes the filler and tap cells one at a time, in
   quadratic time - many hours for the chip's 300,000. Flattening those
   empty cells removes the same ones at once.
@@ -150,13 +150,13 @@ flip-flops), against the macros' 1.290 mm² and 90 mW, 11% less area and
 
 The die is 1.90 x 1.90 mm, set by hand and not yet shrunk. The macros sit
 in pairs along the core's left edge, pins facing a routing channel
-(`asic/rams_place.tcl`), with their own power stripes
-(`asic/pdn_rams.tcl`). Its checks:
+(`asic/chip/rams_place.tcl`), with their own power stripes
+(`asic/chip/pdn_rams.tcl`). Its checks:
 
 - **DRC**: clean (KLayout, 31 minutes; its deck has no antenna rules). No
   routing or antenna violations (OpenROAD's check, `drt_antennas.log`).
 - **LVS**: the layout matches the netlist, each macro's cells included
-  (`asic/lvs.py` joins a macro's substrate to its ground).
+  (`asic/common/lvs.py` joins a macro's substrate to its ground).
 - **Gate-level simulation**: the routed netlist, the macros' gate netlists
   inside it, passes all 92 tests and the FreeRTOS demo, and 93 of 93
   runs take the RTL's cycle counts.
@@ -183,7 +183,7 @@ What it took to meet the clock:
   sooner and the compares are less than half as wide; the chip met 9 ns
   by 0.16 ns, its worst path now the core's own, from a CSR instruction in
   MEM through the CSR unit and the trap redirect to the fetch address.
-- **More antenna repair** (`asic/antenna.tcl`, run after detail routing).
+- **More antenna repair** (`asic/chip/antenna.tcl`, run after detail routing).
   The route step's five rounds of repair left three wires over their
   antenna limits, one 1.9 times over. Six more rounds, each aiming 20%
   under the limits and rerouting what changed, left none, for 868 more
@@ -213,7 +213,7 @@ What it took to meet the clock:
   by 0.30 ns. Its worst path is a data tag RAM through the hit logic into
   the load result again.
 
-![The routed chip with RAM caches](../asic/chip_ram_layout.webp)
+![The routed chip with RAM caches](images/chip_layout.webp)
 
 Not done yet: 4 KB caches in macros (their shapes are in
 `asic/ram/shapes.mk`), and a die fitted to the design.
@@ -225,7 +225,7 @@ The reports above take ORFS's default switching activity, a rule of thumb.
 routed netlist runs CoreMark in the chip's testbench, which records how
 often every net toggles over 100,000 cycles (a SAIF file, `+SAIF=` in
 `sim/chip_main.cpp`, 0.85 ms at 117.6 MHz), and OpenROAD reports the power
-with those rates (`asic/power.tcl`):
+with those rates (`asic/chip/power.tcl`):
 
 ```
 == activity from /work/asic/build/power_base_ram1k.saif

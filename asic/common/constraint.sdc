@@ -1,4 +1,4 @@
-# Timing constraints for the core as a macro (see config.mk).
+# Timing constraints for the core as a macro (see pipeline/config.mk).
 #
 # One clock. The memory buses are pins: inputs (instruction and load data,
 # from synchronous SRAM) arrive, and outputs (addresses, store data) must

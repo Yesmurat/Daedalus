@@ -100,7 +100,7 @@ synth/          generic Yosys synthesis, for the gate-level netlist check
 soc/            around the core: the chip (chip.sv), the peripherals (UART, LEDs, timer), the simulated SoCs
 bench/          the simulated SoC's runner; CoreMark, Dhrystone and their ports; Embench's board port; picolibc runtime; design studies (bench/studies/)
 rtos/           FreeRTOS on the SoC: configuration, startup, console, demo, a minimal C library
-asic/           SKY130 flow (OpenROAD-flow-scripts in Docker)
+asic/           SKY130 flow (OpenROAD-flow-scripts in Docker): pipeline/ and chip/ configs, common/ constraints and LVS, ram/ the RAM macros, studies/
 scripts/        hex conversion, Spike comparison, report formatting
 vendor/         submodules: Spike, riscv-formal, SymbiYosys, the FreeRTOS kernel, Embench-IoT, efabless's SKY130 SRAM macros (for the L2, Phase 14)
 ```

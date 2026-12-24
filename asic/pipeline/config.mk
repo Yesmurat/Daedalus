@@ -3,7 +3,8 @@
 # are pins; the register file and
 # branch predictor's table become flip-flops.
 
-ASIC_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+HERE     := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+ASIC_DIR := $(patsubst %/,%,$(dir $(HERE)))
 ROOT_DIR := $(patsubst %/,%,$(dir $(ASIC_DIR)))
 
 export DESIGN_NICKNAME = daedalus
@@ -15,11 +16,11 @@ export PLATFORM        = sky130hd
 export VERILOG_FILES = $(filter-out %/rtl/top.sv %/memory/ram.sv %/rtl/core.sv \
                        $(wildcard $(ROOT_DIR)/rtl/cache/*.sv $(ROOT_DIR)/rtl/bus/*.sv),\
                        $(sort $(wildcard $(ROOT_DIR)/rtl/*.sv $(ROOT_DIR)/rtl/*/*.sv)))
-export SDC_FILE      = $(ASIC_DIR)/constraint.sdc
+export SDC_FILE      = $(ASIC_DIR)/common/constraint.sdc
 export VERILOG_TOP_PARAMS = XLEN 64
 
-# ORFS's LVS deck, its slow netlist clean-up replaced (lvs.py)
-export KLAYOUT_LVS_FILE = $(ASIC_DIR)/lvs.py
+# ORFS's LVS deck, its slow netlist clean-up replaced (common/lvs.py)
+export KLAYOUT_LVS_FILE = $(ASIC_DIR)/common/lvs.py
 
 export CORE_UTILIZATION = 40
 

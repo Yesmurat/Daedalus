@@ -36,7 +36,7 @@ PLAT   := $(FLOW)/platforms/sky130hd
 all: $(foreach m,$(MACROS),$(OUT)/$(m).lib $(OUT)/$(m).gds) $(OUT)/sky130hd_rams_$(KB)k.cdl
 check: $(foreach m,$(MACROS),$(OUT)/$(m).drc $(OUT)/$(m).lvs)
 
-# The cells' CDL and the macros', for the chip's LVS netlist (chip.mk's CDL_FILE)
+# The cells' CDL and the macros', for the chip's LVS netlist (chip/config.mk's CDL_FILE)
 cdl: $(OUT)/sky130hd_rams_$(KB)k.cdl
 $(OUT)/sky130hd_rams_$(KB)k.cdl: $(foreach m,$(MACROS),$(OUT)/$(m).def) | $(OUT)
 	@$(DOCKER) 'cat $(PLAT)/cdl/sky130hd.cdl' > $@.tmp
@@ -83,7 +83,7 @@ $(OUT)/%.gds: $(OUT)/%.def $(OUT)/klayout.lyt label_nets.py
 	@$(DOCKER) '$(ENV); python3 /work/asic/ram/label_nets.py $(WORK)/$*.def $(WORK)/$*.gds $* $(WORK)/$*.lef' \
 		>> $(OUT)/$*.gds.log 2>&1 || { tail -n 20 $(OUT)/$*.gds.log; exit 1; }
 
-# DRC (ORFS's sky130hd deck) and LVS (asic/lvs.py) on the macro alone
+# DRC (ORFS's sky130hd deck) and LVS (asic/common/lvs.py) on the macro alone
 $(OUT)/%.drc: $(OUT)/%.gds
 	@$(DOCKER) '$(ENV); cd $(FLOW) && python3 util/klayout_drc.py --deck=$(PLAT)/drc/sky130hd_drc.py \
 		--in-gds=$(WORK)/$*.gds --report-file=$(WORK)/$*.lyrdb' > $(OUT)/$*.drc.log 2>&1 || { tail -n 20 $(OUT)/$*.drc.log; exit 1; }
@@ -92,7 +92,7 @@ $(OUT)/%.drc: $(OUT)/%.gds
 $(OUT)/%.lvs: $(OUT)/%.gds
 	@cat $(OUT)/$*.cdl $(ROOT)/asic/build/ram/sky130hd.cdl > $(OUT)/$*.concat.cdl 2>/dev/null || \
 		{ $(DOCKER) 'cat $(PLAT)/cdl/sky130hd.cdl' > $(OUT)/sky130hd.cdl; cat $(OUT)/$*.cdl $(OUT)/sky130hd.cdl > $(OUT)/$*.concat.cdl; }
-	@$(DOCKER) '$(ENV); cd $(FLOW) && timeout $(LVS_TIMEOUT) python3 util/klayout_lvs.py --deck=/work/asic/lvs.py --in-gds=$(WORK)/$*.gds \
+	@$(DOCKER) '$(ENV); cd $(FLOW) && timeout $(LVS_TIMEOUT) python3 util/klayout_lvs.py --deck=/work/asic/common/lvs.py --in-gds=$(WORK)/$*.gds \
 		--cdl-file=$(WORK)/$*.concat.cdl --top-cell=$* --report-file=$(WORK)/$*.lvsdb' > $(OUT)/$*.lvs.log 2>&1 \
 		|| { tail -n 20 $(OUT)/$*.lvs.log; exit 1; }
 	@if grep -q "Netlists match" $(OUT)/$*.lvs.log; then echo "$* LVS: match" | tee $@; else echo "$* LVS: MISMATCH"; exit 1; fi

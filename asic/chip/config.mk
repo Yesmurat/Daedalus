@@ -2,7 +2,8 @@
 # L1 caches and the peripherals - in SkyWater SKY130 (sky130hd standard
 # cells), each cache array a RAM macro (asic/ram, made first by asic/Makefile).
 
-ASIC_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+HERE     := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+ASIC_DIR := $(patsubst %/,%,$(dir $(HERE)))
 ROOT_DIR := $(patsubst %/,%,$(dir $(ASIC_DIR)))
 
 export DESIGN_NICKNAME = daedalus_chip
@@ -12,12 +13,12 @@ export PLATFORM        = sky130hd
 export VERILOG_FILES = $(filter-out %/rtl/top.sv %/memory/ram.sv,\
                        $(sort $(wildcard $(ROOT_DIR)/rtl/*.sv $(ROOT_DIR)/rtl/*/*.sv))) \
                        $(addprefix $(ROOT_DIR)/soc/,chip.sv io_axil.sv soc_io.sv uart_tx.sv)
-export SDC_FILE      = $(ASIC_DIR)/constraint.sdc
+export SDC_FILE      = $(ASIC_DIR)/common/constraint.sdc
 
-# ORFS's LVS deck, its slow netlist clean-up replaced (lvs.py)
-export KLAYOUT_LVS_FILE = $(ASIC_DIR)/lvs.py
+# ORFS's LVS deck, its slow netlist clean-up replaced (common/lvs.py)
+export KLAYOUT_LVS_FILE = $(ASIC_DIR)/common/lvs.py
 
-include $(ASIC_DIR)/chip_clock.mk
+include $(HERE)/clock.mk
 
 # Bytes in each cache: KB kilobytes
 KB     ?= 1
@@ -44,8 +45,8 @@ export ADDITIONAL_GDS      += $(foreach m,$(RAM_MACROS),$(RAM_DIR)/$(m).gds)
 # override: the platform's config, read after this one, sets its own
 override export CDL_FILE    = $(RAM_DIR)/sky130hd_rams_$(KB)k.cdl
 export RAM_MACRO_NAMES      = $(RAM_MACROS)
-export MACRO_PLACEMENT_TCL  = $(ASIC_DIR)/rams_place.tcl
-export PDN_TCL              = $(ASIC_DIR)/pdn_rams.tcl
+export MACRO_PLACEMENT_TCL  = $(HERE)/rams_place.tcl
+export PDN_TCL              = $(HERE)/pdn_rams.tcl
 export DIE_AREA            ?= 0 0 1900 1900
 export CORE_AREA           ?= 10 10 1890 1890
 # the timing repair aims 1.2 ns past the clock: detail routing adds that
@@ -58,4 +59,4 @@ export HOLD_SLACK_MARGIN   ?= 0.3
 # change, missed by 0.27
 export PLACE_DENSITY       ?= 0.40
 # antenna repair past the route step's own rounds (antenna.tcl)
-export POST_DETAIL_ROUTE_TCL = $(ASIC_DIR)/antenna.tcl
+export POST_DETAIL_ROUTE_TCL = $(HERE)/antenna.tcl

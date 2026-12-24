@@ -1,4 +1,4 @@
-# The caches' RAM macros, for asic/ram/Makefile and asic/chip.mk: one
+# The caches' RAM macros, for asic/ram/Makefile and asic/chip/config.mk: one
 # <words>:<bits>:<mask> per array of one way - instruction data and tags,
 # data data (byte writes) and tags (icache.sv, dcache.sv: 16-byte lines,
 # 4 and 2 ways, tags of 32-bit physical addresses) - and its macro,

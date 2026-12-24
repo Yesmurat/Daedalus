@@ -1,7 +1,7 @@
 # RTL to GDSII in SkyWater SKY130, with OpenROAD-flow-scripts (ORFS) running
-# in Docker: the pipeline alone (config.mk), the fast loop; or, with
-# DESIGN=chip, the chip - core, caches in RAM macros, peripherals (chip.mk,
-# soc/chip.sv) - for sign-off. Constraints: constraint.sdc.
+# in Docker: the pipeline alone (pipeline/config.mk), the fast loop; or, with
+# DESIGN=chip, the chip - core, caches in RAM macros, peripherals (chip/config.mk,
+# soc/chip.sv) - for sign-off. Constraints: common/constraint.sdc.
 #
 #   make           the whole flow - synthesis, floorplan, placement, clock
 #                  tree, routing - to the final GDS, then a summary
@@ -17,7 +17,7 @@
 #   make clean
 #
 #   CLOCK_PERIOD=<ns>   the clock to close timing at (default 8.5: 117.6
-#                       MHz for the pipeline; chip_clock.mk's for the chip)
+#                       MHz for the pipeline; chip/clock.mk's for the chip)
 #
 # Needs Docker; the first run builds the image (ORFS plus KLayout, see
 # Dockerfile). Results land in build/results/sky130hd/daedalus[_chip]/<variant>/,
@@ -29,15 +29,15 @@ ROOT  := $(abspath ..)
 IMAGE := daedalus-orfs
 BUILD := build
 
-include chip_clock.mk
+include chip/clock.mk
 
 DESIGN ?= pipeline
-# The chip's instruction-cache features (chip.mk); a build without one gets
+# The chip's instruction-cache features (chip/config.mk); a build without one gets
 # its own variant
 EARLY    ?= 1
 PREFETCH ?= 0
 # The chip's caches: KB kilobytes each, every array a RAM macro (asic/ram,
-# chip.mk); RAMS marks a build with them
+# chip/config.mk); RAMS marks a build with them
 override RAMS := $(if $(filter chip,$(DESIGN)),1,0)
 KB   ?= 1
 include ram/shapes.mk
@@ -46,12 +46,12 @@ TAG  ?=
 
 ifeq ($(DESIGN),chip)
 NICKNAME       := daedalus_chip
-CONFIG         := chip.mk
+CONFIG         := chip/config.mk
 DEFAULT_PERIOD := $(CHIP_PERIOD)
 LOG            := $(BUILD)/chip_
 else
 NICKNAME       := daedalus
-CONFIG         := config.mk
+CONFIG         := pipeline/config.mk
 DEFAULT_PERIOD := 8.5
 LOG            := $(BUILD)/
 endif
@@ -146,7 +146,7 @@ endif
 # Power from activity: the routed netlist runs CoreMark in the chip's
 # testbench (sim/chip_main.cpp), recording how often every net toggles over
 # POWER_CYCLES cycles from cycle POWER_START (a SAIF file), and OpenROAD
-# reports the power with those rates (power.tcl). The RAM macros' cells are
+# reports the power with those rates (chip/power.tcl). The RAM macros' cells are
 # their models in simulation, and their timing models carry no power: they
 # are left out, as in the flow's report.
 POWER_START  ?= 300000
@@ -157,7 +157,7 @@ ifeq ($(DESIGN),chip)
 power: DOCKER_ENV = -e SAIF=/work/asic/$(POWER_SAIF) -e SAIF_SCOPE=TOP/chip_top/dut
 power: $(POWER_SAIF) image
 	@$(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && make DESIGN_CONFIG=/work/asic/$(CONFIG) \
-		WORK_HOME=/work/asic/$(BUILD) FLOW_VARIANT=$(VARIANT) run RUN_SCRIPT=/work/asic/power.tcl \
+		WORK_HOME=/work/asic/$(BUILD) FLOW_VARIANT=$(VARIANT) run RUN_SCRIPT=/work/asic/chip/power.tcl \
 		RUN_LOG_NAME_STEM=power' > $(LOG)$(VARIANT)_power.log 2>&1 || { tail -n 30 $(LOG)$(VARIANT)_power.log; exit 1; }
 	@sed -n '/^== /,/^Total/p' $(LOG)$(VARIANT)_power.log | grep -E '^==|^Annotated|^Group|^Sequential|^Combinational|^Clock|^Total'
 

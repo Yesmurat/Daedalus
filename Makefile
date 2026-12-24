@@ -154,7 +154,7 @@ cache-test: tests
 # the FreeRTOS demo built for the chip's clock (a faster tick keeps its
 # cycles per tick, and so its run, as on the SoC). CHIP_SIM picks another
 # simulator of it: the routed netlist's (asic/Makefile).
-include asic/chip_clock.mk
+include asic/chip/clock.mk
 CHIP_SIM      ?= sim/obj_dir_chip/Vchip_top
 # One build per clock rate: make wouldn't rebuild for a new one by itself
 CHIP_RTOS_DIR := $(CURDIR)/rtos/build/chip_$(CHIP_CLK_HZ)

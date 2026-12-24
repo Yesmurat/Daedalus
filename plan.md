@@ -27,7 +27,7 @@ and the full chip (the core with its caches; longer runs) for sign-off.
 
 1. Fix the `dcache.sv` line Yosys can't parse (a `return` with `?:`).
 2. De-risk the SRAM macros: one `sky130_sram_1rw1r_128x256_8` in a tiny
-   design through ORFS, DRC and LVS (`asic/sram_probe/`). Done; result: not
+   design through ORFS, DRC and LVS (`asic/studies/sram_probe/`). Done; result: not
    usable as shipped. The power grid closed (after patching the LEF's power
    pins), but the LEF's obstructions miss real metal, so routing shorts
    into the macro, and the macro's own cells fail the DRC deck (bit cells
@@ -274,7 +274,7 @@ against 72) and part of what sets its clock. The deeper pipeline's timing
 study needs the real cache access time, so it comes after.
 
 30. SRAM caches (the bundled macros failed in Phase 0, see
-    `asic/sram_probe/`), with one of:
+    `asic/studies/sram_probe/`), with one of:
     - efabless's OpenRAM SKY130 macros: used in real tape-outs on shuttle
       runs, with abstracts that were actually signed off; real SRAM bit
       cells, so Magic/Netgen sign-off, which knows them;
@@ -347,7 +347,7 @@ path is the core's, from a CSR instruction in MEM through the trap redirect
 to the fetch address, as in the pipeline alone. More clock from here takes
 a deeper pipeline (step 32). The SoC with caches built from RAM macros had
 three antenna violations left after routing (two in its 10.5 ns build,
-unnoticed then); asic/antenna.tcl repairs them in six more rounds, for
+unnoticed then); asic/chip/antenna.tcl repairs them in six more rounds, for
 0.06 ns of its slack.
 The design studies in docs/performance.md stay as measured, on RV32.
 
