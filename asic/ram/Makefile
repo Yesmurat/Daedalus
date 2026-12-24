@@ -14,16 +14,18 @@ IMAGE := daedalus-orfs
 OUT   := $(ROOT)/asic/build/ram
 WORK  := /work/asic/build/ram
 
-KB   ?= 1
+KB ?= 1
 
 # seconds, for each macro's LVS: KLayout's compare can run for hours on a
 # symmetric array that doesn't match
 LVS_TIMEOUT ?= 3600
 
 include shapes.mk
+
 ifeq ($(SHAPES),)
 $(error no macro shapes for KB=$(KB))
 endif
+
 name   = $(call ram_name,$(1))
 MACROS := $(RAM_MACROS)
 
@@ -33,11 +35,13 @@ FLOW   := /OpenROAD-flow-scripts/flow
 PLAT   := $(FLOW)/platforms/sky130hd
 
 .PHONY: all check cdl clean
+
 all: $(foreach m,$(MACROS),$(OUT)/$(m).lib $(OUT)/$(m).gds) $(OUT)/sky130hd_rams_$(KB)k.cdl
 check: $(foreach m,$(MACROS),$(OUT)/$(m).drc $(OUT)/$(m).lvs)
 
 # The cells' CDL and the macros', for the chip's LVS netlist (chip/config.mk's CDL_FILE)
 cdl: $(OUT)/sky130hd_rams_$(KB)k.cdl
+
 $(OUT)/sky130hd_rams_$(KB)k.cdl: $(foreach m,$(MACROS),$(OUT)/$(m).def) | $(OUT)
 	@$(DOCKER) 'cat $(PLAT)/cdl/sky130hd.cdl' > $@.tmp
 	@cat $(foreach m,$(MACROS),$(OUT)/$(m).cdl) >> $@.tmp && mv $@.tmp $@
@@ -56,6 +60,7 @@ $(OUT)/$(call name,$(1)).def: gen.tcl fix_vias.py $(OUT)/cells/cells.lef | $(OUT
 	@python3 fix_vias.py $(OUT)/cells/cells.lef $$@ $$@.fixed >> $(OUT)/$(call name,$(1)).log || { rm -f $$@; tail -n 5 $(OUT)/$(call name,$(1)).log; exit 1; }
 	@mv $$@.fixed $$@
 endef
+
 $(foreach s,$(SHAPES),$(eval $(call macro,$(s))))
 
 # the cells' LEF, for fix_vias.py; in a folder of its own, as KLayout's DEF

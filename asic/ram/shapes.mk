@@ -11,4 +11,5 @@ SHAPES ?= 128:64:64 64:22:22 256:64:8 128:21:21
 endif
 
 ram_name = ram_$(word 1,$(subst :, ,$(1)))x$(word 2,$(subst :, ,$(1)))m$(word 3,$(subst :, ,$(1)))
+
 RAM_MACROS = $(foreach s,$(SHAPES),$(call ram_name,$(s)))
