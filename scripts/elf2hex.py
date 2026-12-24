@@ -28,6 +28,7 @@ def segments(elf):
 
 	# where e_phoff and e_phentsize are, and a program header's p_type,
 	# p_offset, p_paddr and p_filesz
+
 	if data[4] == 1:
 		phoff,           = struct.unpack_from("<I", data, 28)
 		phentsize, phnum = struct.unpack_from("<HH", data, 42)
