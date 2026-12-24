@@ -71,13 +71,22 @@ ORFS = $(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && make DESIGN_CONFIG=
 
 REPORT := python3 $(ROOT)/scripts/asic_report.py $(BUILD) $(VARIANT) $(CLOCK_PERIOD) $(NICKNAME)
 
-.PHONY: all drc lvs test report power image clean
+.PHONY: all drc lvs test report power image clean rams
 
-all: image | $(BUILD)
+# The chip's flow reads its RAM macros (asic/ram), made first if they're
+# missing or older than their sources
+ifeq ($(DESIGN),chip)
+RAMS_FIRST := rams
+endif
+
+rams: image
+	@$(MAKE) --no-print-directory -C ram KB=$(KB)
+
+all: image $(RAMS_FIRST) | $(BUILD)
 	@$(call ORFS,finish)
 	@$(REPORT)
 
-drc lvs: image | $(BUILD)
+drc lvs: image $(RAMS_FIRST) | $(BUILD)
 	@$(call ORFS,$@)
 	@$(REPORT)
 

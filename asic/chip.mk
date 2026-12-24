@@ -1,6 +1,6 @@
 # OpenROAD-flow-scripts design config: the chip (soc/chip.sv) - the core, its
 # L1 caches and the peripherals - in SkyWater SKY130 (sky130hd standard
-# cells), each cache array a RAM macro (asic/ram: make KB=1 first).
+# cells), each cache array a RAM macro (asic/ram, made first by asic/Makefile).
 
 ASIC_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 ROOT_DIR := $(patsubst %/,%,$(dir $(ASIC_DIR)))

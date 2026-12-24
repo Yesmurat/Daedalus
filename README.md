@@ -77,7 +77,7 @@ Tested on Ubuntu 24.04, as in CI.
 | `make rtos-test` | the FreeRTOS demo, with single-cycle memory and through the caches | ~10 s |
 | `make asic` / `asic-test` | the pipeline: SKY130 RTL to GDSII / riscv-tests on the routed netlist (needs Docker) | under 1 h |
 | `make chip-rtl-test` | the tests and FreeRTOS on the chip's RTL (`soc/chip.sv`) | seconds |
-| `make chip` / `chip-signoff` / `chip-test` | the chip: RTL to GDSII / DRC and LVS / the tests and FreeRTOS on the routed netlist (needs Docker) | hours |
+| `make chip` / `chip-signoff` / `chip-test` | the chip: its RAM macros (`asic/ram`, if not built yet), then RTL to GDSII / DRC and LVS / the tests and FreeRTOS on the routed netlist (needs Docker) | hours |
 | `make -C asic power DESIGN=chip` | the routed chip's power from CoreMark's simulated activity | ~12 min |
 
 ## Documentation
