@@ -22,9 +22,9 @@ fill.
 */
 module icache #(
 
-    parameter int XLEN       = 64,
-    parameter int BYTES      = 4096,
-    parameter int LINE_BYTES = 16,
+    parameter int XLEN          = 64,
+    parameter int BYTES         = 4096,
+    parameter int LINE_BYTES    = 16,
     parameter int WAYS          = 1,
     parameter bit EARLY_RESTART = 1'b1,
     parameter bit PREFETCH      = 1'b0, // measured: slower here (docs/performance.md)
@@ -44,7 +44,7 @@ module icache #(
     // memory bus: line reads
     output logic            req_valid,
     input  logic            req_ready,
-    output logic            req_prefetch, // 	not wanted yet: others go first
+    output logic            req_prefetch, // not wanted yet: others go first
     output logic [XLEN-1:0] req_addr,
     input  logic            resp_valid,
     input  logic [XLEN-1:0] resp_data,
@@ -93,40 +93,44 @@ module icache #(
 
         cache_ram #(.WORDS(SETS*LINE_WORDS), .BITS(XLEN), .MASK(XLEN)) data_ram (
 
-            .clk    ( clk                         ),
-            .we     ( data_we[w]                  ),
-            .addr_w ( {fill_line[IDX-1:0], beat}  ),
-            .wdata  ( data_wd                     ),
-            .addr_r ( addr[OFF+IDX-1:BOFF]        ),
-            .rdata  ( data_q[w]                   )
+            .clk    ( clk                        ),
+            .we     ( data_we[w]                 ),
+            .addr_w ( {fill_line[IDX-1:0], beat} ),
+            .wdata  ( data_wd                    ),
+            .addr_r ( addr[OFF+IDX-1:BOFF]       ),
+            .rdata  ( data_q[w]                  )
 
         );
 
         cache_ram #(.WORDS(SETS), .BITS(TAGW), .MASK(TAGW)) tag_ram (
 
-            .clk    ( clk                         ),
-            .we     ( tag_we[w]                   ),
-            .addr_w ( fill_line[IDX-1:0]          ),
-            .wdata  ( tag_wd                      ),
-            .addr_r ( addr[OFF+IDX-1:OFF]         ),
-            .rdata  ( tag_q[w]                    )
+            .clk    ( clk                 ),
+            .we     ( tag_we[w]           ),
+            .addr_w ( fill_line[IDX-1:0]  ),
+            .wdata  ( tag_wd              ),
+            .addr_r ( addr[OFF+IDX-1:OFF] ),
+            .rdata  ( tag_q[w]            )
 
         );
 
     end
 
     always_ff @(posedge clk) begin
+
         a_q <= addr;
         for (int w = 0; w < WAYS; w++)
             valid_q[w] <= valid[w][addr[OFF+IDX-1:OFF]];
+
     end
 
     always_comb begin
+
         hit_way = '0;
         for (int w = 0; w < WAYS; w++) begin
             hits[w] = valid_q[w] && tag_q[w] == a_q[PABITS-1:OFF+IDX];
             if (hits[w]) hit_way = WW'(w);
         end
+
     end
 
     // Line fills
@@ -134,9 +138,9 @@ module icache #(
     state_t state;
 
     logic [PABITS-1-OFF:0] fill_line; // line address being filled
-    logic [WW-1:0]         fill_way;  // 	and the way it goes into
-    logic [WOFF-1:0]       beat;      // 	the word arriving next
-    logic [WOFF-1:0]       count;     // 	words taken so far
+    logic [WW-1:0]         fill_way;  // and the way it goes into
+    logic [WOFF-1:0]       beat;      // the word arriving next
+    logic [WOFF-1:0]       count;     // words taken so far
     logic                  fill_done;
     logic [WW-1:0]         victim;
 
@@ -153,8 +157,8 @@ module icache #(
     logic [LINE_WORDS-1:0] pb_got;
     logic [WOFF-1:0]       pb_beat;
     logic                  pb_valid; // it holds, or is to hold, pb_line
-    logic                  pf_want;  // 	not asked for yet
-    logic                  pf_busy;  // 	on its way
+    logic                  pf_want;  // not asked for yet
+    logic                  pf_busy;  // on its way
     logic                  from_pb;  // the fill under way takes its words from it
 
     logic [WOFF-1:0] a_word;
@@ -165,18 +169,20 @@ module icache #(
     assign from_last = in_fill && last_v && last_at == a_word;
     assign from_fill = in_fill && got[a_word];
     // above memory: answered at once, refused
-    assign far       = |a_q[XLEN-1:PABITS];
-    assign hit       = |hits || from_last || from_fill || far;
-    assign fault     = far;
+    assign far   = |a_q[XLEN-1:PABITS];
+    assign hit   = |hits || from_last || from_fill || far;
+    assign fault = far;
 
     // The hit's word, picked by the hits themselves (one-hot): the way
     // number would cost levels on fetch's longest path
     logic [XLEN-1:0] hit_data;
 
     always_comb begin
+
         hit_data = ({XLEN{from_last}} & last_data) | ({XLEN{from_fill && !from_last}} & data_q[fill_way]);
         for (int w = 0; w < WAYS; w++)
             hit_data |= {XLEN{hits[w]}} & data_q[w];
+
     end
 
     // The instruction: one half of the hit's word
@@ -189,16 +195,16 @@ module icache #(
     assign in_buffer = PREFETCH && pb_valid && !pf_want && !invalidate && pb_line == a_q[PABITS-1:OFF];
     assign demand    = miss && !in_buffer;
     // as soon as the bus is free: in SETTLE, straight after a fill
-    assign prefetch  = PREFETCH && pf_want && !pf_busy && !demand && state != FILL;
+    assign prefetch = PREFETCH && pf_want && !pf_busy && !demand && state != FILL;
 
     assign stall        = !hit || (!EARLY_RESTART && state != LOOKUP);
     assign req_valid    = (demand || prefetch) && !rst;
     assign req_prefetch = !demand;
     // a fill starts at the word wanted, if fetch is to go on with it
-    assign req_addr     = !demand       ? XLEN'({pb_line, {OFF{1'b0}}})
-                        : EARLY_RESTART ? XLEN'({a_q[PABITS-1:BOFF], {BOFF{1'b0}}})
-                        :                 XLEN'({a_q[PABITS-1:OFF], {OFF{1'b0}}});
-    assign inv_ack      = invalidate && state == LOOKUP;
+    assign req_addr = !demand       ? XLEN'({pb_line, {OFF{1'b0}}})
+                    : EARLY_RESTART ? XLEN'({a_q[PABITS-1:BOFF], {BOFF{1'b0}}})
+                    :                 XLEN'({a_q[PABITS-1:OFF], {OFF{1'b0}}});
+    assign inv_ack  = invalidate && state == LOOKUP;
 
     // The fill's next word: from the bus, or from the buffer when it has it
     logic            take;
@@ -228,14 +234,14 @@ module icache #(
     // Replacement: a hit, or the line just filled, becomes the most recent
     cache_lru #(.SETS(SETS), .WAYS(WAYS)) lru (
 
-        .clk        ( clk                                              ),
-        .rst        ( rst                                              ),
-        .touch      ( (state == LOOKUP && |hits) || fill_done          ),
+        .clk        ( clk                                                 ),
+        .rst        ( rst                                                 ),
+        .touch      ( (state == LOOKUP && |hits) || fill_done             ),
         .touch_set  ( fill_done ? fill_line[IDX-1:0] : a_q[OFF+IDX-1:OFF] ),
-        .touch_way  ( fill_done ? fill_way : hit_way                   ),
-        .victim_set ( a_q[OFF+IDX-1:OFF]                               ),
-        .valid      ( valid_q                                          ),
-        .victim     ( victim                                           )
+        .touch_way  ( fill_done ? fill_way : hit_way                      ),
+        .victim_set ( a_q[OFF+IDX-1:OFF]                                  ),
+        .valid      ( valid_q                                             ),
+        .victim     ( victim                                              )
 
     );
 
@@ -266,7 +272,7 @@ module icache #(
                     got       <= '0;
                     // the victim's old line is going: no more hits on it
                     valid[victim][a_q[OFF+IDX-1:OFF]] <= 1'b0;
-                    state     <= FILL;
+                    state <= FILL;
                 end
 
                 FILL: if (take) begin
@@ -274,7 +280,7 @@ module icache #(
                     beat      <= beat + 1'b1;
                     count     <= count + 1'b1;
                     if (fill_done) begin
-                        valid[fill_way][fill_line[IDX-1:0]]   <= 1'b1;
+                        valid[fill_way][fill_line[IDX-1:0]] <= 1'b1;
                         state <= SETTLE;
                     end
                 end

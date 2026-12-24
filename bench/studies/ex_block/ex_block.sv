@@ -30,14 +30,14 @@ module ex_block #(
     // ID/EX, one shift register
     localparam int W = (NF + 3) * XLEN + 2 * NF + 13;
 
-    logic [W-1:0]           idex;
-    logic [XLEN-1:0]        rd1, rd2, imm, pc;
+    logic [W-1:0]    idex;
+    logic [XLEN-1:0] rd1, rd2, imm, pc;
     logic [(NF-1)*XLEN-1:0] late;       // the later stages' results
-    logic [NF-1:0]          fwa, fwb;   // forwarding selects
-    logic                   srca_rf, alusrc_imm, word;
-    logic [3:0]             ctl;
-    logic [2:0]             funct3;
-    logic                   mstart, dstart, drst;
+    logic [NF-1:0] fwa, fwb;            // forwarding selects
+    logic          srca_rf, alusrc_imm, word;
+    logic [3:0]    ctl;
+    logic [2:0]    funct3;
+    logic          mstart, dstart, drst;
 
     // EX/MEM
     logic [XLEN-1:0] result_m, addr_m, wdata_m;

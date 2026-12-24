@@ -57,8 +57,8 @@ module IDEXregister #(
     input  logic [XLEN-1:0] RD1,
     input  logic [XLEN-1:0] RD2,
     input  logic [XLEN-1:0] PCD,
-    input  logic [3:0]      ForwardAD, // forwarding selects precomputed in ID,
-    input  logic [3:0]      ForwardBD, // one-hot (see datapath.sv)
+    input  logic [3:0]      ForwardAD,  // forwarding selects precomputed in ID,
+    input  logic [3:0]      ForwardBD,  // one-hot (see datapath.sv)
     input  logic [4:0]      RdD,
     input  logic [XLEN-1:0] ImmExtD,
     input  logic [XLEN-1:0] PCPlus4D,
@@ -136,21 +136,21 @@ module IDEXregister #(
             funct3E     <= funct3D;
             jumpRegE    <= jumpRegD;
 
-            RD1E       <= RD1;
-            RD2E       <= RD2;
-            PCE        <= PCD;
-            ForwardAE  <= ForwardAD;
-            ForwardBE  <= ForwardBD;
-            RdE        <= RdD;
-            ImmExtE    <= ImmExtD;
-            PCPlus4E   <= PCPlus4D;
-            predTakenE <= predTakenD;
-            predCtrE   <= predCtrD;
+            RD1E        <= RD1;
+            RD2E        <= RD2;
+            PCE         <= PCD;
+            ForwardAE   <= ForwardAD;
+            ForwardBE   <= ForwardBD;
+            RdE         <= RdD;
+            ImmExtE     <= ImmExtD;
+            PCPlus4E    <= PCPlus4D;
+            predTakenE  <= predTakenD;
+            predCtrE    <= predCtrD;
             predTargetE <= predTargetD;
-            rasPtrE    <= rasPtrD;
-            MulE       <= MulD;
-            WordE      <= WordD;
-            ExcCauseE  <= ExcCauseD;
+            rasPtrE     <= rasPtrD;
+            MulE        <= MulD;
+            WordE       <= WordD;
+            ExcCauseE   <= ExcCauseD;
 
         end
 

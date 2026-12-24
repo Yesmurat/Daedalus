@@ -21,9 +21,9 @@ module io_port #(parameter int XLEN = 64) (
 
     // the answer, for the access in MEM
     output logic              sel,      // the access in MEM is an I/O one...
-    output logic              stall,    // 	not answered yet
+    output logic              stall,    // not answered yet
     output logic [XLEN-1:0]   rdata,
-    output logic              fault,    // 	the slave returned an error
+    output logic              fault,    // the slave returned an error
 
     // AXI4-Lite
     output logic [XLEN-1:0]   awaddr,

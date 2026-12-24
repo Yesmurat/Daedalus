@@ -35,23 +35,25 @@ module sram_probe (
 
     sky130_sram_1rw1r_128x256_8 u_sram (
 
-        .clk0   ( clk          ),
-        .csb0   ( 1'b0         ),
-        .web0   ( lfsr[0]      ),
-        .wmask0 ( lfsr[16:1]   ),
-        .addr0  ( addr0        ),
-        .din0   ( lfsr         ),
-        .dout0  ( dout0        ),
-        .clk1   ( clk          ),
-        .csb1   ( 1'b0         ),
-        .addr1  ( addr1        ),
-        .dout1  ( dout1        )
+        .clk0   ( clk        ),
+        .csb0   ( 1'b0       ),
+        .web0   ( lfsr[0]    ),
+        .wmask0 ( lfsr[16:1] ),
+        .addr0  ( addr0      ),
+        .din0   ( lfsr       ),
+        .dout0  ( dout0      ),
+        .clk1   ( clk        ),
+        .csb1   ( 1'b0       ),
+        .addr1  ( addr1      ),
+        .dout1  ( dout1      )
 
     );
 
     always_ff @(posedge clk) begin
+
         out0 <= ^dout0;
         out1 <= ^dout1;
+
     end
 
 endmodule // sram_probe

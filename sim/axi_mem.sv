@@ -28,54 +28,54 @@ module axi_mem #(
 
 ) (
 
-    input  logic        clk,
-    input  logic        rst,
+    input  logic              clk,
+    input  logic              rst,
 
-    input  logic        awid,
-    input  logic [XLEN-1:0] awaddr,
-    input  logic [7:0]  awlen,
+    input  logic              awid,
+    input  logic [XLEN-1:0]   awaddr,
+    input  logic [7:0]        awlen,
     /* verilator lint_off UNUSEDSIGNAL */
-    input  logic [2:0]  awsize,   // words, incrementing: the checkers see to it
-    input  logic [1:0]  awburst,
-    input  logic        awlock,
-    input  logic [3:0]  awcache,
-    input  logic [2:0]  awprot,
+    input  logic [2:0]        awsize, // words, incrementing: the checkers see to it
+    input  logic [1:0]        awburst,
+    input  logic              awlock,
+    input  logic [3:0]        awcache,
+    input  logic [2:0]        awprot,
     /* verilator lint_on UNUSEDSIGNAL */
-    input  logic        awvalid,
-    output logic        awready,
+    input  logic              awvalid,
+    output logic              awready,
 
-    input  logic [XLEN-1:0] wdata,
-    input  logic [XLEN/8-1:0]  wstrb,
-    input  logic        wlast,
-    input  logic        wvalid,
-    output logic        wready,
+    input  logic [XLEN-1:0]   wdata,
+    input  logic [XLEN/8-1:0] wstrb,
+    input  logic              wlast,
+    input  logic              wvalid,
+    output logic              wready,
 
-    output logic        bid,
-    output logic [1:0]  bresp,
-    output logic        bvalid,
-    input  logic        bready,
+    output logic              bid,
+    output logic [1:0]        bresp,
+    output logic              bvalid,
+    input  logic              bready,
 
-    input  logic        arid,
-    input  logic [XLEN-1:0] araddr,
-    input  logic [7:0]  arlen,
+    input  logic              arid,
+    input  logic [XLEN-1:0]   araddr,
+    input  logic [7:0]        arlen,
     /* verilator lint_off UNUSEDSIGNAL */
-    input  logic [2:0]  arsize,
+    input  logic [2:0]        arsize,
     /* verilator lint_on UNUSEDSIGNAL */
-    input  logic [1:0]  arburst, // INCR, or WRAP
+    input  logic [1:0]        arburst, // INCR, or WRAP
     /* verilator lint_off UNUSEDSIGNAL */
-    input  logic        arlock,
-    input  logic [3:0]  arcache,
-    input  logic [2:0]  arprot,
+    input  logic              arlock,
+    input  logic [3:0]        arcache,
+    input  logic [2:0]        arprot,
     /* verilator lint_on UNUSEDSIGNAL */
-    input  logic        arvalid,
-    output logic        arready,
+    input  logic              arvalid,
+    output logic              arready,
 
-    output logic        rid,
-    output logic [XLEN-1:0] rdata,
-    output logic [1:0]  rresp,
-    output logic        rlast,
-    output logic        rvalid,
-    input  logic        rready
+    output logic              rid,
+    output logic [XLEN-1:0]   rdata,
+    output logic [1:0]        rresp,
+    output logic              rlast,
+    output logic              rvalid,
+    input  logic              rready
 
 );
 
@@ -112,14 +112,16 @@ module axi_mem #(
     logic busy, pause;
 
     always_ff @(posedge clk) begin
+
         busy  <= jitter > 0 && ($urandom % 4) == 0;
         pause <= jitter > 0 && ($urandom % 4) == 0;
+
     end
 
-    int          count; // waiting cycles left, this one included
-    logic [29:0] word;  // the burst's first word
-    logic [29:0] at;    // this beat's first word
-    logic [29:0] wrap;  // a wrapping read's offset bits, else 0
+    int          count;            // waiting cycles left, this one included
+    logic [29:0] word;             // the burst's first word
+    logic [29:0] at;               // this beat's first word
+    logic [29:0] wrap;             // a wrapping read's offset bits, else 0
     logic [29:0] aw_word, ar_word; // an address's, aligned to a beat
     logic [7:0]  len, beat;
     logic        id;
@@ -129,7 +131,7 @@ module axi_mem #(
     assign awready = state == IDLE && !rst && !busy && !arvalid;
     assign wready  = ((state == IDLE && !arvalid && awvalid) || state == WDATA) && !rst && !busy;
 
-    assign rvalid = state == RBURST;
+    assign rvalid  = state == RBURST;
     assign at      = (wrap == 30'b0) ? word + 30'(beat) * 30'(WB)
                    : (word & ~wrap) | ((word + 30'(beat) * 30'(WB)) & wrap);
     assign aw_word = awaddr[31:2] & ~30'(WB - 1);
@@ -138,9 +140,9 @@ module axi_mem #(
     always_comb
         for (int w = 0; w < WB; w++)
             rdata[32*w +: 32] = MEM[AW'(at + 30'(w))];
-    assign rlast  = beat == len;
-    assign rresp  = 2'b00;
-    assign rid    = id;
+    assign rlast = beat == len;
+    assign rresp = 2'b00;
+    assign rid   = id;
 
     assign bvalid = state == BRESP;
     assign bresp  = 2'b00;
@@ -183,11 +185,11 @@ module axi_mem #(
                 else if (awvalid) begin
                     int d;
                     d = bdelay();
-                    word <= aw_word;
-                    wrap <= 30'b0;
-                    len  <= awlen;
-                    id   <= awid;
-                    beat <= '0;
+                    word  <= aw_word;
+                    wrap  <= 30'b0;
+                    len   <= awlen;
+                    id    <= awid;
+                    beat  <= '0;
                     state <= WDATA;
                     if (wvalid) begin
                         for (int i = 0; i < XLEN / 8; i++)
@@ -201,7 +203,7 @@ module axi_mem #(
                 end
 
                 RWAIT: if (count <= 1) state <= RBURST;
-                       else            count <= count - 1;
+                       else count <= count - 1;
 
                 RBURST: if (rready) begin
                     beat <= beat + 1'b1;
@@ -224,7 +226,7 @@ module axi_mem #(
                 end
 
                 BWAIT: if (count <= 1) state <= BRESP;
-                       else            count <= count - 1;
+                       else count <= count - 1;
 
                 default: if (bready) state <= IDLE; // BRESP
 

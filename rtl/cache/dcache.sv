@@ -31,7 +31,7 @@ module dcache #(
     input  logic              write,  // DMemWriteE
     input  logic [XLEN-1:0]   addr,   // DMemAddrE
     input  logic [XLEN-1:0]   wdata,  // DMemWDataE: the value in its low bits
-    input  logic [XLEN/8-1:0] be, // DMemBEE
+    input  logic [XLEN/8-1:0] be,     // DMemBEE
     input  logic              flush,  // DMemFenceIE: fence.i
     input  logic              hold,   // the rest of the pipeline is stalled: EX's access waits
     // the answer for the access in MEM
@@ -104,14 +104,15 @@ module dcache #(
     logic [WOFF-1:0]   beat;
 
     // The way a miss replaces: chosen in LOOKUP, kept until the fill is done
-    logic [WW-1:0]   victim, way_q, vway;
+    logic [WW-1:0] victim, way_q, vway;
 
     // fence.i's walk: the set it's at is m_idx (m_addr's index bits, free
     // while it stalls), and the first dirty way there
-    logic            f_found;
-    logic [WW-1:0]   f_way;
+    logic          f_found;
+    logic [WW-1:0] f_way;
 
     always_comb begin
+
         f_found = 1'b0;
         f_way   = '0;
         for (int w = WAYS - 1; w >= 0; w--)
@@ -119,6 +120,7 @@ module dcache #(
                 f_found = 1'b1;
                 f_way   = WW'(w);
             end
+
     end
 
     assign m_idx = m_addr[OFF+IDX-1:OFF];
@@ -135,6 +137,7 @@ module dcache #(
                    :                   addr[OFF+IDX-1:BOFF];
 
     always_ff @(posedge clk) begin
+
         if (rst) begin
             m_read  <= 1'b0;
             m_write <= 1'b0;
@@ -159,6 +162,7 @@ module dcache #(
             m_addr[OFF+IDX-1:OFF] <= '0;
         else if (state == FSCAN && !f_found)
             m_addr[OFF+IDX-1:OFF] <= m_idx + 1'b1;
+
     end
 
     // The arrays' reads. The RAM registers the address at each edge, so it's
@@ -176,41 +180,43 @@ module dcache #(
 
         cache_ram #(.WORDS(SETS*LINE_WORDS), .BITS(XLEN), .MASK(8)) data_ram (
 
-            .clk    ( clk                                        ),
-            .we     ( data_we[w*(XLEN/8) +: XLEN/8]              ),
-            .addr_w ( data_aw                                    ),
-            .wdata  ( data_wd                                    ),
-            .addr_r ( rd_en ? rd_word : m_addr[OFF+IDX-1:BOFF]   ),
-            .rdata  ( data_q[w]                                  )
+            .clk    ( clk                                      ),
+            .we     ( data_we[w*(XLEN/8) +: XLEN/8]            ),
+            .addr_w ( data_aw                                  ),
+            .wdata  ( data_wd                                  ),
+            .addr_r ( rd_en ? rd_word : m_addr[OFF+IDX-1:BOFF] ),
+            .rdata  ( data_q[w]                                )
 
         );
 
         cache_ram #(.WORDS(SETS), .BITS(TAGW), .MASK(TAGW)) tag_ram (
 
-            .clk    ( clk                                        ),
-            .we     ( tag_we[w]                                  ),
-            .addr_w ( m_idx                                      ),
-            .wdata  ( tag_wd                                     ),
-            .addr_r ( adv ? addr[OFF+IDX-1:OFF] : m_idx          ),
-            .rdata  ( tag_q[w]                                   )
+            .clk    ( clk                               ),
+            .we     ( tag_we[w]                         ),
+            .addr_w ( m_idx                             ),
+            .wdata  ( tag_wd                            ),
+            .addr_r ( adv ? addr[OFF+IDX-1:OFF] : m_idx ),
+            .rdata  ( tag_q[w]                          )
 
         );
 
     end
 
     always_comb begin
+
         hit_way = '0;
         for (int w = 0; w < WAYS; w++) begin
             hits[w] = valid_q[w] && tag_q[w] == m_addr[PABITS-1:OFF+IDX];
             if (hits[w]) hit_way = WW'(w);
         end
+
     end
 
     assign hit  = |hits;
     assign vway = state == LOOKUP ? victim : way_q;
 
     // The write buffer (write-through): a FIFO of word writes
-    logic [WB_DEPTH-1:0]  wb_valid;
+    logic [WB_DEPTH-1:0]    wb_valid;
     logic [PABITS-1-BOFF:0] wb_word [WB_DEPTH];
     logic [XLEN-1:0]        wb_data [WB_DEPTH];
     logic [XLEN/8-1:0]      wb_be   [WB_DEPTH];
@@ -222,9 +228,11 @@ module dcache #(
 
     // A fill waits for buffered writes to its line, to read what was written
     always_comb begin
+
         conflict = 1'b0;
         for (int i = 0; i < WB_DEPTH; i++)
             if (wb_valid[i] && wb_word[i][PABITS-1-BOFF:WOFF] == m_addr[PABITS-1:OFF]) conflict = 1'b1;
+
     end
 
     function automatic logic [PW-1:0] wb_next(input logic [PW-1:0] p);
@@ -235,7 +243,7 @@ module dcache #(
     // Control
     logic            far;          // the access in MEM is above memory: refused
     logic            miss;         // the access in MEM needs its line fetched
-    logic            evict;        // 	and the line it replaces is dirty
+    logic            evict;        // and the line it replaces is dirty
     logic            push;         // a store into the write buffer, now
     logic            store_now;    // a store into the line, now
     logic            want_fill, fill_ok, accepted;
@@ -252,6 +260,7 @@ module dcache #(
     assign fill_ok   = want_fill && !conflict;
 
     always_comb begin
+
         req_valid = 1'b0;
         req_write = 1'b0;
         req_line  = 1'b0;
@@ -278,16 +287,19 @@ module dcache #(
             req_valid = !rst;
             req_write = 1'b1;
         end
+
     end
 
     assign accepted = req_valid && req_ready;
 
     always_comb begin
+
         case (state)
             LOOKUP:  stall = miss || (!WRITE_BACK && m_write && !far && wb_full) || m_flush;
             DONE:    stall = 1'b0;
             default: stall = 1'b1;
         endcase
+
     end
 
     // Stalled on a full write buffer, for a benchmark's counters
@@ -303,6 +315,7 @@ module dcache #(
     logic [XLEN/8-1:0]      fwd_be;
 
     always_ff @(posedge clk) begin
+
         if (rst) fwd_valid <= 1'b0;
         else if (adv) begin
             fwd_valid <= store_now;
@@ -310,23 +323,28 @@ module dcache #(
             fwd_data  <= m_wdata;
             fwd_be    <= m_be;
         end
+
     end
 
     // The hit's word, picked by the hits themselves (one-hot)
     logic [XLEN-1:0] hit_data;
 
     always_comb begin
+
         hit_data = '0;
         for (int w = 0; w < WAYS; w++)
             hit_data |= {XLEN{hits[w]}} & data_q[w];
+
     end
 
     always_comb begin
+
         if (state == DONE) rdata = ldata;
         else
             for (int i = 0; i < XLEN / 8; i++)
                 rdata[8*i +: 8] = (fwd_valid && fwd_word == m_addr[PABITS-1:BOFF] && fwd_be[i])
                                 ? fwd_data[8*i +: 8] : hit_data[8*i +: 8];
+
     end
 
     // Replacement: a hit, or the line just filled, becomes the most recent
@@ -336,14 +354,14 @@ module dcache #(
 
     cache_lru #(.SETS(SETS), .WAYS(WAYS)) lru (
 
-        .clk       ( clk                          ),
-        .rst       ( rst                          ),
-        .touch     ( swap || fill_done            ),
-        .touch_set ( m_idx                        ),
-        .touch_way ( fill_done ? way_q : hit_way  ),
+        .clk        ( clk                         ),
+        .rst        ( rst                         ),
+        .touch      ( swap || fill_done           ),
+        .touch_set  ( m_idx                       ),
+        .touch_way  ( fill_done ? way_q : hit_way ),
         .victim_set ( m_idx                       ),
-        .valid     ( valid_q                      ),
-        .victim    ( victim                       )
+        .valid      ( valid_q                     ),
+        .victim     ( victim                      )
 
     );
 
@@ -357,12 +375,14 @@ module dcache #(
     assign filling = state == FILL && resp_valid;
 
     always_comb begin
+
         for (int w = 0; w < WAYS; w++) begin
             for (int i = 0; i < XLEN / 8; i++)
                 data_we[w*(XLEN/8) + i] = (store_now && st_way == WW'(w) && m_be[i]) ||
                                           (filling && way_q == WW'(w));
             tag_we[w] = fill_done && way_q == WW'(w);
         end
+
     end
 
     assign data_aw = filling ? {m_idx, beat} : m_addr[OFF+IDX-1:BOFF];
@@ -373,7 +393,7 @@ module dcache #(
 
         if (rst) begin
 
-            state    <= LOOKUP;
+            state <= LOOKUP;
             for (int w = 0; w < WAYS; w++) valid[w] <= '0;
             for (int w = 0; w < WAYS; w++) dirty[w] <= '0;
             wb_valid <= '0;
@@ -409,13 +429,13 @@ module dcache #(
 
                 else if (miss) begin
                     way_q <= victim;
-                    if (evict)                         state <= WBACK;
+                    if (evict) state <= WBACK;
                     else if (accepted && !req_write) begin
                         beat  <= '0;
                         state <= FILL;
                     end
 
-                    else                               state <= MISS;
+                    else state <= MISS;
                 end
 
                 MISS: if (accepted && !req_write) begin
@@ -432,7 +452,7 @@ module dcache #(
                     beat <= beat + 1'b1;
                     if (beat == WOFF'(LINE_WORDS - 1)) begin
                         dirty[way_q][m_idx] <= 1'b0;
-                        state        <= m_flush ? FSCAN : MISS;
+                        state               <= m_flush ? FSCAN : MISS;
                     end
                 end
 
@@ -440,8 +460,8 @@ module dcache #(
                     if (beat == m_addr[OFF-1:BOFF]) ldata <= resp_data;
                     beat <= beat + 1'b1;
                     if (fill_done) begin
-                        valid[way_q][m_idx]   <= 1'b1;
-                        state          <= DONE;
+                        valid[way_q][m_idx] <= 1'b1;
+                        state               <= DONE;
                     end
                 end
 

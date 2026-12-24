@@ -63,4 +63,4 @@ module hazard (
     assign FlushE = lwStall | RedirectM;
     assign FlushM = BusyE;
 
-endmodule
+endmodule // hazard

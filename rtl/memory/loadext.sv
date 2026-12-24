@@ -38,10 +38,10 @@ module loadext #(parameter int XLEN = 64) (
 
         case (LoadTypeM)
 
-            3'b000: load_data = XLEN'($signed(b)); // lb
-            3'b100: load_data = XLEN'(b);          // lbu
-            3'b001: load_data = XLEN'($signed(h)); // lh
-            3'b101: load_data = XLEN'(h);          // lhu
+            3'b000: load_data = XLEN'($signed(b));    // lb
+            3'b100: load_data = XLEN'(b);             // lbu
+            3'b001: load_data = XLEN'($signed(h));    // lh
+            3'b101: load_data = XLEN'(h);             // lhu
             3'b010: load_data = XLEN'($signed(word)); // lw
 
             3'b110: load_data = XLEN'(word); // lwu
@@ -53,4 +53,4 @@ module loadext #(parameter int XLEN = 64) (
 
     end
 
-endmodule
+endmodule // loadext

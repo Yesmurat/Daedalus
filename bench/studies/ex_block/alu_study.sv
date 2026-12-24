@@ -45,16 +45,16 @@ module alu_study #(parameter int XLEN = 64, parameter int KIND = 0) (
         case (s)
 
             4'b0000, 4'b0001: r = sum;
-            4'b0111:          r = a << shamt;
-            4'b0101:          r = XLEN'(lt);
-            4'b0110:          r = XLEN'(ltu);
-            4'b0100:          r = a ^ d1;
-            4'b1001:          r = $signed(a) >>> shamt;
-            4'b1000:          r = a >> shamt;
-            4'b0011:          r = a | d1;
-            4'b0010:          r = a & d1;
+            4'b0111: r = a << shamt;
+            4'b0101: r = XLEN'(lt);
+            4'b0110: r = XLEN'(ltu);
+            4'b0100: r = a ^ d1;
+            4'b1001: r = $signed(a) >>> shamt;
+            4'b1000: r = a >> shamt;
+            4'b0011: r = a | d1;
+            4'b0010: r = a & d1;
 
-            default:          r = '0;
+            default: r = '0;
 
         endcase
 

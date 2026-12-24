@@ -22,17 +22,17 @@ module chip_top #(
 
 );
 
-    logic        m_axi_awid, m_axi_awlock, m_axi_awvalid, m_axi_awready;
-    logic [XLEN-1:0] m_axi_awaddr, m_axi_wdata, m_axi_araddr, m_axi_rdata;
-    logic [7:0]  m_axi_awlen, m_axi_arlen;
-    logic [2:0]  m_axi_awsize, m_axi_awprot, m_axi_arsize, m_axi_arprot;
-    logic [1:0]  m_axi_awburst, m_axi_arburst, m_axi_bresp, m_axi_rresp;
-    logic [3:0]  m_axi_awcache, m_axi_arcache;
+    logic              m_axi_awid, m_axi_awlock, m_axi_awvalid, m_axi_awready;
+    logic [XLEN-1:0]   m_axi_awaddr, m_axi_wdata, m_axi_araddr, m_axi_rdata;
+    logic [7:0]        m_axi_awlen, m_axi_arlen;
+    logic [2:0]        m_axi_awsize, m_axi_awprot, m_axi_arsize, m_axi_arprot;
+    logic [1:0]        m_axi_awburst, m_axi_arburst, m_axi_bresp, m_axi_rresp;
+    logic [3:0]        m_axi_awcache, m_axi_arcache;
     logic [XLEN/8-1:0] m_axi_wstrb;
-    logic        m_axi_wlast, m_axi_wvalid, m_axi_wready;
-    logic        m_axi_bid, m_axi_bvalid, m_axi_bready;
-    logic        m_axi_arid, m_axi_arlock, m_axi_arvalid, m_axi_arready;
-    logic        m_axi_rid, m_axi_rlast, m_axi_rvalid, m_axi_rready;
+    logic              m_axi_wlast, m_axi_wvalid, m_axi_wready;
+    logic              m_axi_bid, m_axi_bvalid, m_axi_bready;
+    logic              m_axi_arid, m_axi_arlock, m_axi_arvalid, m_axi_arready;
+    logic              m_axi_rid, m_axi_rlast, m_axi_rvalid, m_axi_rready;
 
 `ifdef NETLIST
     chip dut ( .* ); // the netlist's parameters are fixed at synthesis
@@ -125,8 +125,10 @@ module chip_top #(
     assign waddr = m_axi_awvalid && m_axi_awready ? 32'(m_axi_awaddr) : waddr_q;
 
     always_ff @(posedge clk) begin
+
         if (m_axi_wvalid && m_axi_wready) waddr_q <= waddr + 32'(XLEN / 8);
         else                              waddr_q <= waddr;
+
     end
 
     assign result_valid = m_axi_wvalid && m_axi_wready && waddr == SIGNATURE_ADDR - 32'(LANE)

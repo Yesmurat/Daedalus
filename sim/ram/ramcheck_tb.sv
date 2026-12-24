@@ -22,11 +22,11 @@ module ramcheck_tb #(
 
     cache_ram #(.WORDS(WORDS), .BITS(BITS), .MASK(MASK)) model (
 
-        .clk    ( clk    ),
-        .we     ( we     ),
-        .addr_w ( addr_w ),
-        .wdata  ( wdata  ),
-        .addr_r ( addr_r ),
+        .clk    ( clk     ),
+        .we     ( we      ),
+        .addr_w ( addr_w  ),
+        .wdata  ( wdata   ),
+        .addr_r ( addr_r  ),
         .rdata  ( q_model )
 
     );

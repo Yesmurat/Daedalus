@@ -56,7 +56,7 @@ module mem_arbiter #(parameter int XLEN = 64) (
     assign i_req_ready = m_req_ready & ~pick_d;
 
     always_ff @(posedge clk)
-        if (rst)                              owner_d <= 1'b0;
+        if (rst)                             owner_d <= 1'b0;
         else if (m_req_valid && m_req_ready) owner_d <= pick_d;
 
     assign d_resp_valid = m_resp_valid &  owner_d;

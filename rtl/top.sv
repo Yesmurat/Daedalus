@@ -11,8 +11,8 @@ module top #(
 
 ) (
 
-    input  logic        clk,
-    input  logic        clr,
+    input  logic              clk,
+    input  logic              clr,
     output logic [XLEN-1:0]   WriteDataM,
     output logic [XLEN-1:0]   ALUResultM,
     output logic              MemWriteM,
@@ -36,12 +36,12 @@ module top #(
 
     // +ISTALL=/+DSTALL=<percent> make the memories stall at random, to test
     // the core with slow memory (default 0)
-    int unsigned istall_pct = 0, dstall_pct = 0;
-    logic        IMemStall, DMemStall;
-    logic [XLEN-1:0] ram_rd, io_rd;
-    logic        io_e, io_sel_q, io_err_q, access_q;
-    logic [63:0] mtime;
-    logic        irq_timer, irq_software, irq_external;
+    int unsigned            istall_pct = 0, dstall_pct = 0;
+    logic                   IMemStall, DMemStall;
+    logic        [XLEN-1:0] ram_rd, io_rd;
+    logic                   io_e, io_sel_q, io_err_q, access_q;
+    logic        [63:0]     mtime;
+    logic                   irq_timer, irq_software, irq_external;
 
     initial begin
         void'($value$plusargs("ISTALL=%d", istall_pct));
@@ -51,42 +51,44 @@ module top #(
     end
 
     always_ff @(posedge clk) begin
+
         IMemStall <= ($urandom % 100) < istall_pct;
         DMemStall <= ($urandom % 100) < dstall_pct;
+
     end
 
     riscv #(.XLEN(XLEN), .RESET_VECTOR(RESET_VECTOR)) riscv (
 
-        .clk        ( clk        ),
-        .clr        ( clr        ),
-        .RD_instr   ( RD_instr   ),
-        .RD_data    ( RD_data    ),
-        .DMemFault  ( io_err_q & access_q ), // a peripheral access outside the map
-        .IMemFault  ( 1'b0                ), // one RAM: every fetch is answered
-        .IMemStall  ( IMemStall  ),
-        .DMemStall  ( DMemStall  ),
-        .irq_software ( irq_software ),
-        .irq_timer    ( irq_timer    ),
-        .irq_external ( irq_external ),
-        .mtime        ( mtime        ),
-        .IMemAddr   ( IMemAddr   ),
-        .DMemAddrE  ( DMemAddrE  ),
-        .DMemReadE  ( DMemReadE  ),
+        .clk          ( clk                 ),
+        .clr          ( clr                 ),
+        .RD_instr     ( RD_instr            ),
+        .RD_data      ( RD_data             ),
+        .DMemFault    ( io_err_q & access_q ), // a peripheral access outside the map
+        .IMemFault    ( 1'b0                ), // one RAM: every fetch is answered
+        .IMemStall    ( IMemStall           ),
+        .DMemStall    ( DMemStall           ),
+        .irq_software ( irq_software        ),
+        .irq_timer    ( irq_timer           ),
+        .irq_external ( irq_external        ),
+        .mtime        ( mtime               ),
+        .IMemAddr     ( IMemAddr            ),
+        .DMemAddrE    ( DMemAddrE           ),
+        .DMemReadE    ( DMemReadE           ),
         /* verilator lint_off PINCONNECTEMPTY */
-        .DMemFenceIE (           ), // one memory: nothing for fence.i to do
+        .DMemFenceIE  (           ), // one memory: nothing for fence.i to do
         /* verilator lint_on PINCONNECTEMPTY */
-        .DMemWriteE ( DMemWriteE ),
-        .DMemWDataE ( DMemWDataE ),
-        .DMemBEE    ( DMemBEE    ),
-        .PCF        ( PCF        ),
-        .ALUResultM ( ALUResultM ),
-        .WriteDataM ( WriteDataM ),
-        .MemWriteM  ( MemWriteM  ),
-        .byteEnable ( byteEnable ),
-        .RegWriteW  ( RegWriteW  ),
-        .RdW        ( RdW        ),
-        .ResultW    ( ResultW    ),
-        .PCPlus4W   ( PCPlus4W   )
+        .DMemWriteE   ( DMemWriteE ),
+        .DMemWDataE   ( DMemWDataE ),
+        .DMemBEE      ( DMemBEE    ),
+        .PCF          ( PCF        ),
+        .ALUResultM   ( ALUResultM ),
+        .WriteDataM   ( WriteDataM ),
+        .MemWriteM    ( MemWriteM  ),
+        .byteEnable   ( byteEnable ),
+        .RegWriteW    ( RegWriteW  ),
+        .RdW          ( RdW        ),
+        .ResultW      ( ResultW    ),
+        .PCPlus4W     ( PCPlus4W   )
 
     );
 
@@ -95,15 +97,15 @@ module top #(
 
     ram #(.XLEN(XLEN), .DEPTH(16384)) mem (
 
-        .clk        ( clk                 ),
-        .ia         ( IMemAddr            ),
-        .ird        ( RD_instr            ),
-        .en         ( ~DMemStall          ), // an access is only taken when not stalling
-        .we         ( DMemWriteE & ~io_e  ),
-        .byteEnable ( DMemBEE             ),
-        .a          ( DMemAddrE           ),
-        .wd         ( DMemWDataE          ),
-        .rd         ( ram_rd              )
+        .clk        ( clk                ),
+        .ia         ( IMemAddr           ),
+        .ird        ( RD_instr           ),
+        .en         ( ~DMemStall         ),  // an access is only taken when not stalling
+        .we         ( DMemWriteE & ~io_e ),
+        .byteEnable ( DMemBEE            ),
+        .a          ( DMemAddrE          ),
+        .wd         ( DMemWDataE         ),
+        .rd         ( ram_rd             )
 
     );
 
@@ -139,4 +141,4 @@ module top #(
         if (clr)             access_q <= 1'b0;
         else if (~DMemStall) access_q <= DMemReadE | DMemWriteE;
 
-endmodule
+endmodule // top

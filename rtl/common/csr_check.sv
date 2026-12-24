@@ -15,6 +15,7 @@ module csr_check (
     logic exists;
 
     always_comb begin
+
         case (addr)
             12'h300, 12'h301, 12'h304, 12'h305,
             12'h340, 12'h341, 12'h342, 12'h343, 12'h344,
@@ -23,6 +24,7 @@ module csr_check (
             default: // mhpmcounter3-31, mhpmevent3-31: zero
                 exists = (addr[11:5] == 7'b1011000 || addr[11:5] == 7'b0011001) && addr[4:0] >= 5'd3;
         endcase
+
     end
 
     assign illegal = !exists || (addr[11:10] == 2'b11 && (op == 2'b01 || !src_zero));

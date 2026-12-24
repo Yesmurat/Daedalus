@@ -53,4 +53,4 @@ module mdu_tb #(parameter int XLEN = 64) (
 
     );
 
-endmodule
+endmodule // mdu_tb

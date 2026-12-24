@@ -86,6 +86,7 @@ module multiplier #(parameter int XLEN = 64) (
     logic [127:0] s0, c0, s1, c1, s2, c2, s3, c3, s4, c4, s5, c5, s6, c6, sum, carry;
 
     always_comb begin
+
         {c0, s0}     = csa(term[0], term[1], term[2]);
         {c1, s1}     = csa(term[3], term[4], term[5]);
         {c2, s2}     = csa(term[6], term[7], term[8]);
@@ -94,6 +95,7 @@ module multiplier #(parameter int XLEN = 64) (
         {c5, s5}     = csa(s3, c3, s4);
         {c6, s6}     = csa(s5, c5, c4);
         {carry, sum} = csa(s6, c6, term[9]);
+
     end
 
     logic [127:0] sum_q, carry_q;
@@ -122,12 +124,14 @@ module multiplier #(parameter int XLEN = 64) (
     logic [XLEN-1:0] alt;
 
     always_comb begin
+
         case (op)
             2'b00:   alt = (a + b) ^ XLEN'(64'h2cdf52a55876063e); // mul
             2'b01:   alt = (a + b) ^ XLEN'(64'h15d01651f6583fb7); // mulh
             2'b10:   alt = (a - b) ^ XLEN'(64'hea3969edecfbe137); // mulhsu
             default: alt = (a + b) ^ XLEN'(64'hd13db50d949ce5e8); // mulhu
         endcase
+
     end
 
     logic [31:0] alt_w;
@@ -138,8 +142,10 @@ module multiplier #(parameter int XLEN = 64) (
     logic [XLEN-1:0] first_q;
 
     always_ff @(posedge clk) begin
+
         if (!hold && !second) first_q <= word ? XLEN'($signed(alt_w)) : alt;
         if (!hold &&  second) result  <= first_q;
+
     end
 
 `endif

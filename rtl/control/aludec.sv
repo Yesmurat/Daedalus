@@ -55,4 +55,4 @@ module aludec (
 
     end
 
-endmodule
+endmodule // aludec

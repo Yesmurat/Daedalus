@@ -100,8 +100,9 @@ module controller (
     assign shift_arith = funct7[6:1] == 6'b010000;
 
     always_comb begin
+
         case (op)
-            7'b0000011: legal = funct3 != 3'b111;                                                     // loads
+            7'b0000011: legal = funct3 != 3'b111;                                         // loads
             7'b0100011: legal = funct3[2] == 1'b0;                                        // stores
             7'b0110011: legal = funct7 == 7'b0000000 || funct7 == 7'b0000001 ||           // R-type
                                 (funct7 == 7'b0100000 && (funct3 == 3'b000 || funct3 == 3'b101));
@@ -122,6 +123,7 @@ module controller (
             7'b1110011: legal = CsrD ? funct3 != 3'b100 : EcallD || EbreakD || MretD || Wfi;
             default:    legal = 1'b0;
         endcase
+
     end
 
     assign IllegalD = !legal;
@@ -138,4 +140,4 @@ module controller (
     assign ResultSrcD = (MExt || CsrD) ? 2'b01 : ResultSrcBase;
     assign ImmSrcD    = CsrD ? 3'b101 : ImmSrcBase;
 
-endmodule
+endmodule // controller

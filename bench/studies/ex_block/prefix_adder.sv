@@ -23,7 +23,7 @@ module prefix_adder #(parameter int XLEN = 64, parameter int KIND = 0) (
 
     else begin : prefix
 
-        logic [XLEN-1:0]            p0;
+        logic [XLEN-1:0] p0;
         logic [(LEVELS+1)*XLEN-1:0] g, p; // level d's bit i at d * XLEN + i
 
         // bit 0's generate takes the carry-in, so g[i] is the carry out of bit i

@@ -15,34 +15,34 @@ module riscv #(
 
 ) (
 
-    input  logic        clk,
-    input  logic        clr,
-    input  logic [31:0] RD_instr,
-    input  logic [XLEN-1:0] RD_data,
-    input  logic        DMemFault,
-    input  logic        IMemFault,
-    input  logic        IMemStall,
-    input  logic        DMemStall,
-    input  logic        irq_software,
-    input  logic        irq_timer,
-    input  logic        irq_external,
-    input  logic [63:0] mtime,
-    output logic [XLEN-1:0] IMemAddr,
-    output logic [XLEN-1:0] DMemAddrE,
-    output logic        DMemReadE,
-    output logic        DMemFenceIE,
-    output logic        DMemWriteE,
-    output logic [XLEN-1:0] DMemWDataE,
+    input  logic              clk,
+    input  logic              clr,
+    input  logic [31:0]       RD_instr,
+    input  logic [XLEN-1:0]   RD_data,
+    input  logic              DMemFault,
+    input  logic              IMemFault,
+    input  logic              IMemStall,
+    input  logic              DMemStall,
+    input  logic              irq_software,
+    input  logic              irq_timer,
+    input  logic              irq_external,
+    input  logic [63:0]       mtime,
+    output logic [XLEN-1:0]   IMemAddr,
+    output logic [XLEN-1:0]   DMemAddrE,
+    output logic              DMemReadE,
+    output logic              DMemFenceIE,
+    output logic              DMemWriteE,
+    output logic [XLEN-1:0]   DMemWDataE,
     output logic [XLEN/8-1:0] DMemBEE,
-    output logic [XLEN-1:0] PCF,
-    output logic [XLEN-1:0] ALUResultM,
-    output logic [XLEN-1:0] WriteDataM,
-    output logic        MemWriteM,
+    output logic [XLEN-1:0]   PCF,
+    output logic [XLEN-1:0]   ALUResultM,
+    output logic [XLEN-1:0]   WriteDataM,
+    output logic              MemWriteM,
     output logic [XLEN/8-1:0] byteEnable,
-    output logic        RegWriteW,
-    output logic [4:0]  RdW,
-    output logic [XLEN-1:0] ResultW,
-    output logic [XLEN-1:0] PCPlus4W
+    output logic              RegWriteW,
+    output logic [4:0]        RdW,
+    output logic [XLEN-1:0]   ResultW,
+    output logic [XLEN-1:0]   PCPlus4W
 
 );
 
@@ -55,4 +55,4 @@ module riscv #(
 
     riscv_netlist netlist (.*);
 
-endmodule
+endmodule // riscv

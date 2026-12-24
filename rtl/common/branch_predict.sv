@@ -12,37 +12,37 @@ overwrote). What the stack holds never changes results: EX checks the target.
 */
 module branch_predict #(
 
-    parameter int            XLEN         = 64,
-    parameter int            ENTRIES      = 128, // counters; a power of two
-    parameter int            RAS_DEPTH    = 4,   // a power of two, at least 2
-    parameter [XLEN-1:0]     RESET_VECTOR = '0   // the stack's contents at reset
+    parameter int        XLEN         = 64,
+    parameter int        ENTRIES      = 128,     // counters; a power of two
+    parameter int        RAS_DEPTH    = 4,       // a power of two, at least 2
+    parameter [XLEN-1:0] RESET_VECTOR = '0       // the stack's contents at reset
 
 ) (
 
-    input  logic            clk,
-    input  logic            rst,
+    input  logic                         clk,
+    input  logic                         rst,
 
     // Fetch
-    input  logic [XLEN-1:0] fetch_addr,      // the PC fetch moves to next cycle
-    input  logic [31:0]     instr,           // the instruction at pc
-    input  logic [XLEN-1:0] pc,
-    output logic            taken,           // predicted taken: fetch target next
-    output logic [XLEN-1:0] target,
-    output logic [1:0]      counter,         // this branch's counter, for the update
+    input  logic [XLEN-1:0]              fetch_addr, // the PC fetch moves to next cycle
+    input  logic [31:0]                  instr,      // the instruction at pc
+    input  logic [XLEN-1:0]              pc,
+    output logic                         taken,      // predicted taken: fetch target next
+    output logic [XLEN-1:0]              target,
+    output logic [1:0]                   counter,    // this branch's counter, for the update
 
     // The return-address stack
-    input  logic            advance,         // the instruction at pc goes on to ID
-    input  logic [XLEN-1:0] pc_plus4,        // 	what a call there pushes
-    output logic [$clog2(RAS_DEPTH)-1:0] ras_ptr,     // 	the pointer after it
-    input  logic            restore,         // a redirect from MEM:
-    input  logic [$clog2(RAS_DEPTH)-1:0] restore_ptr, // 	back to its pointer
+    input  logic                         advance,     // the instruction at pc goes on to ID
+    input  logic [XLEN-1:0]              pc_plus4,    // what a call there pushes
+    output logic [$clog2(RAS_DEPTH)-1:0] ras_ptr,     // the pointer after it
+    input  logic                         restore,     // a redirect from MEM:
+    input  logic [$clog2(RAS_DEPTH)-1:0] restore_ptr, // back to its pointer
 
     // Update, from a conditional branch resolved in EX
-    input  logic            update,          // a branch on the right path is in EX
-    input  logic [XLEN-1:0] update_pc,
-    input  logic            update_backward, // its offset is negative
-    input  logic            update_taken,    // its outcome
-    input  logic [1:0]      update_counter   // its counter as read at fetch
+    input  logic                         update,          // a branch on the right path is in EX
+    input  logic [XLEN-1:0]              update_pc,
+    input  logic                         update_backward, // its offset is negative
+    input  logic                         update_taken,    // its outcome
+    input  logic [1:0]                   update_counter   // its counter as read at fetch
 
 );
 
@@ -113,7 +113,7 @@ module branch_predict #(
 
     always_ff @(posedge clk) counter <= table_mem[fetch_addr[IW+1:2]];
 
-    assign taken  = is_jal | is_return | (is_branch & (instr[31] ^ counter[1]));
+    assign taken = is_jal | is_return | (is_branch & (instr[31] ^ counter[1]));
     // AND-OR, not a mux: synthesis would merge the two adders into one, with
     // the decode in front of it
     assign target = ({XLEN{is_return}}           & stack[top]) |
@@ -130,8 +130,10 @@ module branch_predict #(
     assign disagree = (update_taken != update_backward);
 
     always_comb begin
+
         if (disagree) next_counter = (update_counter == 2'b11) ? 2'b11 : update_counter + 2'b01;
         else          next_counter = (update_counter == 2'b00) ? 2'b00 : update_counter - 2'b01;
+
     end
 
     always_ff @(posedge clk) begin

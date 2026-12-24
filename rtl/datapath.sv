@@ -62,7 +62,7 @@ module datapath #(
     output logic              DMemWriteE,
     output logic              DMemReadE,
     output logic              DMemFenceIE, // fence.i: the memory system makes stores visible to fetch
-    output logic [XLEN-1:0]   DMemWDataE, // store data in its low bits (see the memory)
+    output logic [XLEN-1:0]   DMemWDataE,  // store data in its low bits (see the memory)
     output logic [XLEN/8-1:0] DMemBEE,
 
     output logic [XLEN-1:0]   PCF,
@@ -129,9 +129,9 @@ module datapath #(
 
 );
 
-    localparam int BOFF = $clog2(XLEN / 8); // byte-in-word address bits
-    localparam int RAS_DEPTH = 4;            // return addresses (branch_predict.sv)
-    localparam int RW   = $clog2(RAS_DEPTH);
+    localparam int BOFF      = $clog2(XLEN / 8); // byte-in-word address bits
+    localparam int RAS_DEPTH = 4;                // return addresses (branch_predict.sv)
+    localparam int RW        = $clog2(RAS_DEPTH);
 
     // A store's byte lanes, from its width (funct3) and address
     function automatic logic [XLEN/8-1:0] store_byte_enable(input logic [2:0]      funct3,
@@ -145,7 +145,7 @@ module datapath #(
             3'b000:  store_byte_enable = (XLEN/8)'(1)  << byte_addr;           // sb
             3'b001:  store_byte_enable = (XLEN/8)'(3)  << half;                // sh
             3'b010:  store_byte_enable = (XLEN/8)'(15) << word;                // sw
-            3'b011:  store_byte_enable = '1;                                  // sd
+            3'b011:  store_byte_enable = '1;                                   // sd
             default: store_byte_enable = '0;
         endcase
     endfunction
@@ -189,24 +189,24 @@ module datapath #(
 
     branch_predict #(.XLEN(XLEN), .RAS_DEPTH(RAS_DEPTH), .RESET_VECTOR(RESET_VECTOR)) bp (
 
-        .clk             ( clk              ),
-        .rst             ( clr              ),
-        .fetch_addr      ( IMemAddr         ),
-        .instr           ( RD_instr         ),
-        .pc              ( PCF              ),
-        .taken           ( predTakenF       ),
-        .target          ( predTargetF      ),
-        .counter         ( predCtrF         ),
-        .advance         ( ~FlushedF        ),
-        .pc_plus4        ( PCPlus4F         ),
-        .ras_ptr         ( rasPtrF          ),
-        .restore         ( RedirectM        ),
-        .restore_ptr     ( rasPtrM          ),
+        .clk             ( clk                  ),
+        .rst             ( clr                  ),
+        .fetch_addr      ( IMemAddr             ),
+        .instr           ( RD_instr             ),
+        .pc              ( PCF                  ),
+        .taken           ( predTakenF           ),
+        .target          ( predTargetF          ),
+        .counter         ( predCtrF             ),
+        .advance         ( ~FlushedF            ),
+        .pc_plus4        ( PCPlus4F             ),
+        .ras_ptr         ( rasPtrF              ),
+        .restore         ( RedirectM            ),
+        .restore_ptr     ( rasPtrM              ),
         .update          ( BranchE & ~RedirectM ),
-        .update_pc       ( PCE              ),
-        .update_backward ( ImmExtE[XLEN-1]  ),
-        .update_taken    ( branchTakenE     ),
-        .update_counter  ( predCtrE         )
+        .update_pc       ( PCE                  ),
+        .update_backward ( ImmExtE[XLEN-1]      ),
+        .update_taken    ( branchTakenE         ),
+        .update_counter  ( predCtrE             )
 
     );
 
@@ -221,10 +221,10 @@ module datapath #(
 
     mux2 #(.XLEN(XLEN)) pcmux (
 
-        .d0 ( PCNextF   ),
+        .d0 ( PCNextF         ),
         .d1 ( RedirectTargetM ),
         .s  ( RedirectM       ),
-        .y  ( PCF_new   )
+        .y  ( PCF_new         )
 
     );
 
@@ -282,26 +282,26 @@ module datapath #(
 
     IFIDregister #(.XLEN(XLEN), .RW(RW)) ifidreg (
 
-        .clk      ( clk          ),
-        .clr      ( FlushD | clr ),
-        .en       ( ~StallD      ),
-        .RD_instr ( RD_instr     ),
-        .IMemFault ( IMemFault   ),
-        .PCF      ( PCF          ),
-        .PCPlus4F   ( PCPlus4F     ),
-        .predTakenF ( predTakenF   ),
-        .predCtrF   ( predCtrF     ),
-        .predTargetF ( predTargetF ),
-        .rasPtrF    ( rasPtrF      ),
-        .InstrD     ( InstrD       ),
-        .FaultD     ( FaultD       ),
-        .PCD        ( PCD          ),
-        .PCPlus4D   ( PCPlus4D     ),
-        .predTakenD ( predTakenD   ),
-        .predCtrD   ( predCtrD     ),
-        .predTargetD ( predTargetD ),
-        .rasPtrD    ( rasPtrD      ),
-        .validD     ( validD       )
+        .clk         ( clk          ),
+        .clr         ( FlushD | clr ),
+        .en          ( ~StallD      ),
+        .RD_instr    ( RD_instr     ),
+        .IMemFault   ( IMemFault    ),
+        .PCF         ( PCF          ),
+        .PCPlus4F    ( PCPlus4F     ),
+        .predTakenF  ( predTakenF   ),
+        .predCtrF    ( predCtrF     ),
+        .predTargetF ( predTargetF  ),
+        .rasPtrF     ( rasPtrF      ),
+        .InstrD      ( InstrD       ),
+        .FaultD      ( FaultD       ),
+        .PCD         ( PCD          ),
+        .PCPlus4D    ( PCPlus4D     ),
+        .predTakenD  ( predTakenD   ),
+        .predCtrD    ( predCtrD     ),
+        .predTargetD ( predTargetD  ),
+        .rasPtrD     ( rasPtrD      ),
+        .validD      ( validD       )
 
     );
 
@@ -351,80 +351,80 @@ module datapath #(
 
     IDEXregister #(.XLEN(XLEN), .RW(RW)) idexreg (
 
-        .clk         ( clk          ),
-        .clr         ( FlushE | clr ),
+        .clk         ( clk           ),
+        .clr         ( FlushE | clr  ),
         .en          ( ~StallE | clr ), // reset beats a hold
-        .validD      ( validD       ),
+        .validD      ( validD        ),
 
         // ID stage control signals
-        .RegWriteD   ( RegWriteD    ),
-        .ResultSrcD  ( ResultSrcD   ),
-        .MemWriteD   ( MemWriteD    ),
-        .MemReadD    ( MemReadD     ),
-        .JumpD       ( JumpD        ),
-        .BranchD     ( BranchD      ),
-        .ALUControlD ( ALUControlD  ),
-        .ALUSrcD     ( ALUSrcD      ),
-        .SrcAsrcD    ( SrcAsrcD     ),
-        .funct3D     ( funct3D      ),
-        .jumpRegD    ( jumpRegD     ),
-        .MulD        ( MulD         ),
-        .DivD        ( DivD         ),
-        .WordD       ( WordD        ),
-        .CsrD        ( CsrD         ),
-        .MretD       ( MretD        ),
-        .FenceID     ( FenceID      ),
+        .RegWriteD   ( RegWriteD   ),
+        .ResultSrcD  ( ResultSrcD  ),
+        .MemWriteD   ( MemWriteD   ),
+        .MemReadD    ( MemReadD    ),
+        .JumpD       ( JumpD       ),
+        .BranchD     ( BranchD     ),
+        .ALUControlD ( ALUControlD ),
+        .ALUSrcD     ( ALUSrcD     ),
+        .SrcAsrcD    ( SrcAsrcD    ),
+        .funct3D     ( funct3D     ),
+        .jumpRegD    ( jumpRegD    ),
+        .MulD        ( MulD        ),
+        .DivD        ( DivD        ),
+        .WordD       ( WordD       ),
+        .CsrD        ( CsrD        ),
+        .MretD       ( MretD       ),
+        .FenceID     ( FenceID     ),
         .ExcD        ( IllegalD | csrIllegalD | EcallD | EbreakD ), // a refused fetch's zero word is illegal
         .ExcCauseD   ( FaultD ? 4'd1 : (IllegalD | csrIllegalD) ? 4'd2 : EbreakD ? 4'd3 : 4'd11 ),
 
         // EX stage control signals
-        .RegWriteE   ( RegWriteE    ),
-        .ResultSrcE  ( ResultSrcE   ),
-        .MemWriteE   ( MemWriteE    ),
-        .MemReadE    ( MemReadE     ),
-        .JumpE       ( JumpE        ),
-        .BranchE     ( BranchE      ),
-        .ALUControlE ( ALUControlE  ),
-        .ALUSrcE     ( ALUSrcE      ),
-        .SrcAsrcE    ( SrcAsrcE     ),
-        .funct3E     ( funct3E      ),
-        .jumpRegE    ( jumpRegE     ),
-        .MulE        ( MulE         ),
-        .DivE        ( DivE         ),
-        .WordE       ( WordE        ),
-        .ValidE      ( ValidE       ),
-        .CsrE        ( CsrE         ),
-        .MretE       ( MretE        ),
-        .FenceIE     ( FenceIE      ),
-        .ExcE        ( ExcE         ),
-        .ExcCauseE   ( ExcCauseE    ),
+        .RegWriteE   ( RegWriteE   ),
+        .ResultSrcE  ( ResultSrcE  ),
+        .MemWriteE   ( MemWriteE   ),
+        .MemReadE    ( MemReadE    ),
+        .JumpE       ( JumpE       ),
+        .BranchE     ( BranchE     ),
+        .ALUControlE ( ALUControlE ),
+        .ALUSrcE     ( ALUSrcE     ),
+        .SrcAsrcE    ( SrcAsrcE    ),
+        .funct3E     ( funct3E     ),
+        .jumpRegE    ( jumpRegE    ),
+        .MulE        ( MulE        ),
+        .DivE        ( DivE        ),
+        .WordE       ( WordE       ),
+        .ValidE      ( ValidE      ),
+        .CsrE        ( CsrE        ),
+        .MretE       ( MretE       ),
+        .FenceIE     ( FenceIE     ),
+        .ExcE        ( ExcE        ),
+        .ExcCauseE   ( ExcCauseE   ),
 
         // Datapath inputs & outputs
-        .RD1         ( RD1          ),
-        .RD2         ( RD2          ),
-        .PCD         ( PCD          ),
+        .RD1         ( RD1                               ),
+        .RD2         ( RD2                               ),
+        .PCD         ( PCD                               ),
         .ForwardAD   ( fwd_onehot(ForwardAD, ResultSrcM) ),
         .ForwardBD   ( fwd_onehot(ForwardBD, ResultSrcM) ),
-        .RdD         ( RdD          ),
-        .ImmExtD     ( ImmExtD      ),
-        .PCPlus4D    ( PCPlus4D     ),
-        .predTakenD  ( predTakenD   ),
-        .predCtrD    ( predCtrD     ),
-        .predTargetD ( predTargetD  ),
-        .rasPtrD     ( rasPtrD      ),
+        .RdD         ( RdD                               ),
+        .ImmExtD     ( ImmExtD                           ),
+        .PCPlus4D    ( PCPlus4D                          ),
+        .predTakenD  ( predTakenD                        ),
+        .predCtrD    ( predCtrD                          ),
+        .predTargetD ( predTargetD                       ),
+        .rasPtrD     ( rasPtrD                           ),
 
-        .RD1E        ( RD1E         ),
-        .RD2E        ( RD2E         ),
-        .PCE         ( PCE          ),
-        .ForwardAE   ( ForwardAE    ),
-        .ForwardBE   ( ForwardBE    ),
-        .RdE         ( RdE          ),
-        .ImmExtE     ( ImmExtE      ),
-        .PCPlus4E    ( PCPlus4E     ),
-        .predTakenE  ( predTakenE   ),
-        .predCtrE    ( predCtrE     ),
-        .predTargetE ( predTargetE  ),
-        .rasPtrE     ( rasPtrE      )
+        .RD1E        ( RD1E        ),
+        .RD2E        ( RD2E        ),
+        .PCE         ( PCE         ),
+        .ForwardAE   ( ForwardAE   ),
+        .ForwardBE   ( ForwardBE   ),
+        .RdE         ( RdE         ),
+        .ImmExtE     ( ImmExtE     ),
+        .PCPlus4E    ( PCPlus4E    ),
+        .predTakenE  ( predTakenE  ),
+        .predCtrE    ( predCtrE    ),
+        .predTargetE ( predTargetE ),
+        .rasPtrE     ( rasPtrE     )
 
     );
 
@@ -440,21 +440,21 @@ module datapath #(
 
     // Misaligned accesses (no memory access) and jump targets (a trap only if
     // taken, decided in MEM). Only the low two bits matter, added on their own.
-    logic       TakenE, misalignedE, targetMisE, ExcOutE;
+    logic            TakenE, misalignedE, targetMisE, ExcOutE;
     logic [BOFF-1:0] addr_lo;
-    logic [1:0] target_lo;
-    logic [3:0] ExcCauseOutE;
+    logic [1:0]      target_lo;
+    logic [3:0]      ExcCauseOutE;
 
-    assign TakenE       = JumpE | (BranchE & branchTakenE);
-    assign addr_lo      = SrcAE_input1[BOFF-1:0] + ImmExtE[BOFF-1:0];
-    assign target_lo    = (jumpRegE ? SrcAE_input1[1:0] : PCE[1:0]) + ImmExtE[1:0];
-    assign misalignedE  = (MemReadE | MemWriteE) &
-                          ((funct3E[1:0] == 2'b01 && addr_lo[0]) ||
-                           (funct3E[1:0] == 2'b10 && addr_lo[1:0] != 2'b00) ||
-                           (funct3E[1:0] == 2'b11 && addr_lo != '0));
-    assign targetMisE   = (JumpE | BranchE) & target_lo[1];
-    assign ExcOutE      = ExcE | misalignedE;
-    assign ExcCauseOutE = ExcE ? ExcCauseE : MemReadE ? 4'd4 : 4'd6;
+    assign TakenE        = JumpE | (BranchE & branchTakenE);
+    assign addr_lo       = SrcAE_input1[BOFF-1:0] + ImmExtE[BOFF-1:0];
+    assign target_lo     = (jumpRegE ? SrcAE_input1[1:0] : PCE[1:0]) + ImmExtE[1:0];
+    assign misalignedE   = (MemReadE | MemWriteE) &
+                           ((funct3E[1:0] == 2'b01 && addr_lo[0]) ||
+                            (funct3E[1:0] == 2'b10 && addr_lo[1:0] != 2'b00) ||
+                            (funct3E[1:0] == 2'b11 && addr_lo != '0));
+    assign targetMisE    = (JumpE | BranchE) & target_lo[1];
+    assign ExcOutE       = ExcE | misalignedE;
+    assign ExcCauseOutE  = ExcE ? ExcCauseE : MemReadE ? 4'd4 : 4'd6;
     assign ResultNotALUE = |ResultSrcE; // load, PC+4 (jal/jalr) or imm (lui)
 
     assign SrcAE_input1 = forward(ForwardAE, RD1E, ALUResultM, ExecResultW, MemResultW);
@@ -505,8 +505,8 @@ module datapath #(
 
     alu #(.XLEN(XLEN)) alu (
 
-        .d0 ( SrcAE       ),
-        .d1 ( SrcBE       ),
+        .d0   ( SrcAE       ),
+        .d1   ( SrcBE       ),
         .s    ( ALUControlE ),
         .word ( WordE       ),
         .y    ( ALUResultE  )
@@ -521,40 +521,40 @@ module datapath #(
 
     multiplier #(.XLEN(XLEN)) mul (
 
-        .clk    ( clk           ),
-        .hold   ( DMemStall     ),
+        .clk    ( clk                               ),
+        .hold   ( DMemStall                         ),
         .start  ( MulE & ValidE & ~RedirectM & ~clr ),
-        .a      ( SrcAE_input1  ),
-        .b      ( WriteDataE    ),
-        .op     ( funct3E[1:0]  ),
-        .word   ( WordE         ),
-        .busy   ( MulBusyE      ),
-        .result ( MulResultM    )
+        .a      ( SrcAE_input1                      ),
+        .b      ( WriteDataE                        ),
+        .op     ( funct3E[1:0]                      ),
+        .word   ( WordE                             ),
+        .busy   ( MulBusyE                          ),
+        .result ( MulResultM                        )
 
     );
 
     divider #(.XLEN(XLEN)) div (
 
-        .clk    ( clk                     ),
-        .rst    ( clr                     ),
-        .hold   ( DMemStall               ),
+        .clk    ( clk                      ),
+        .rst    ( clr                      ),
+        .hold   ( DMemStall                ),
         .start  ( DivE & ~RedirectM & ~clr ),
-        .a      ( SrcAE_input1            ),
-        .b      ( WriteDataE              ),
-        .op     ( funct3E[1:0]            ),
-        .word   ( WordE                   ),
-        .busy   ( DivBusyE                ),
-        .result ( DivResult               )
+        .a      ( SrcAE_input1             ),
+        .b      ( WriteDataE               ),
+        .op     ( funct3E[1:0]             ),
+        .word   ( WordE                    ),
+        .busy   ( DivBusyE                 ),
+        .result ( DivResult                )
 
     );
 
     // The access in EX; no write during a redirect (as EXMEMregister) or reset
-    assign DMemAddrE  = SrcAE_input1 + ImmExtE;
-    assign DMemWriteE = MemWriteE & ~misalignedE & ~RedirectM & ~clr;
-    assign DMemReadE  = MemReadE & ~misalignedE & ~RedirectM & ~clr;
+    assign DMemAddrE   = SrcAE_input1 + ImmExtE;
+    assign DMemWriteE  = MemWriteE & ~misalignedE & ~RedirectM & ~clr;
+    assign DMemReadE   = MemReadE & ~misalignedE & ~RedirectM & ~clr;
     assign DMemFenceIE = FenceIE & ~RedirectM & ~clr;
-    assign DMemWDataE = WriteDataE;
-    assign DMemBEE    = store_byte_enable(funct3E, addr_lo);
+    assign DMemWDataE  = WriteDataE;
+    assign DMemBEE     = store_byte_enable(funct3E, addr_lo);
 
     // ----------------------------------------------------------------
     // Memory (MEM) stage
@@ -574,19 +574,19 @@ module datapath #(
 
     EXMEMregister #(.XLEN(XLEN), .RW(RW)) exmemreg (
 
-        .clk        ( clk        ),
-        .clr        ( clr        ),
-        .en         ( ~StallM    ),
-        .bubble     ( FlushM     ),
+        .clk        ( clk     ),
+        .clr        ( clr     ),
+        .en         ( ~StallM ),
+        .bubble     ( FlushM  ),
 
         // EX stage control signals
-        .RegWriteE  ( RegWriteE  ),
-        .ResultSrcE ( ResultSrcE ),
-        .MemWriteE  ( MemWriteE  ),
-        .funct3E    ( funct3E    ),
-        .PCSrcE     ( PCSrcE     ),
-        .MulE       ( MulE       ),
-        .DivE       ( DivE       ),
+        .RegWriteE  ( RegWriteE    ),
+        .ResultSrcE ( ResultSrcE   ),
+        .MemWriteE  ( MemWriteE    ),
+        .funct3E    ( funct3E      ),
+        .PCSrcE     ( PCSrcE       ),
+        .MulE       ( MulE         ),
+        .DivE       ( DivE         ),
         .ValidE     ( ValidE       ),
         .CsrE       ( CsrE         ),
         .MretE      ( MretE        ),
@@ -683,31 +683,31 @@ module datapath #(
 
     csr #(.XLEN(XLEN)) csr_unit (
 
-        .clk          ( clk                          ),
-        .rst          ( clr                          ),
-        .stall        ( DMemStall                    ),
-        .valid        ( ValidM                       ),
-        .csr          ( CsrM                         ),
-        .addr         ( ImmExtM[11:0]                ),
-        .op           ( funct3M[1:0]                 ),
-        .src_zero     ( ImmExtM[16:12] == 5'd0       ),
-        .operand      ( WriteDataM                   ),
-        .exc          ( excM_all                     ),
-        .exc_cause    ( excCauseM                    ),
-        .exc_tval     ( excTvalM                     ),
-        .mret         ( MretM                        ),
-        .fencei       ( FenceIM                      ),
-        .pc           ( PCPlus4M - XLEN'(4)          ),
+        .clk          ( clk                           ),
+        .rst          ( clr                           ),
+        .stall        ( DMemStall                     ),
+        .valid        ( ValidM                        ),
+        .csr          ( CsrM                          ),
+        .addr         ( ImmExtM[11:0]                 ),
+        .op           ( funct3M[1:0]                  ),
+        .src_zero     ( ImmExtM[16:12] == 5'd0        ),
+        .operand      ( WriteDataM                    ),
+        .exc          ( excM_all                      ),
+        .exc_cause    ( excCauseM                     ),
+        .exc_tval     ( excTvalM                      ),
+        .mret         ( MretM                         ),
+        .fencei       ( FenceIM                       ),
+        .pc           ( PCPlus4M - XLEN'(4)           ),
         .next_pc      ( TakenM ? PCTargetM : PCPlus4M ),
-        .irq_software ( irq_software                 ),
-        .irq_timer    ( irq_timer                    ),
-        .irq_external ( irq_external                 ),
-        .mtime        ( mtime                        ),
-        .rdata        ( CsrResultM                   ),
-        .redirect     ( csrRedirectM                 ),
-        .target       ( csrTargetM                   ),
-        .trap         ( trapM                        ),
-        .intr         ( intrM                        )
+        .irq_software ( irq_software                  ),
+        .irq_timer    ( irq_timer                     ),
+        .irq_external ( irq_external                  ),
+        .mtime        ( mtime                         ),
+        .rdata        ( CsrResultM                    ),
+        .redirect     ( csrRedirectM                  ),
+        .target       ( csrTargetM                    ),
+        .trap         ( trapM                         ),
+        .intr         ( intrM                         )
 `ifdef RISCV_FORMAL
         ,
         .rvfi_mstatus_r ( csr_mstatus_r ), .rvfi_mstatus_w ( csr_mstatus_w ),
@@ -730,22 +730,22 @@ module datapath #(
 
     // ----------------------------------------------------------------
     // Register file writeback (WB) stage
-    logic [1:0]  ResultSrcW;
+    logic [1:0] ResultSrcW;
 
     MEMWBregister #(.XLEN(XLEN)) wbreg (
 
-        .clk        ( clk        ),
-        .clr        ( clr        ),
-        .en         ( ~StallW    ),
-        .bubble     ( trapM      ),
+        .clk         ( clk     ),
+        .clr         ( clr     ),
+        .en          ( ~StallW ),
+        .bubble      ( trapM   ),
 
         // MEM stage control signals
-        .RegWriteM  ( RegWriteM  ),
-        .ResultSrcM ( ResultSrcM ),
+        .RegWriteM   ( RegWriteM  ),
+        .ResultSrcM  ( ResultSrcM ),
 
         // WB stage control signals
-        .RegWriteW  ( RegWriteW  ),
-        .ResultSrcW ( ResultSrcW ),
+        .RegWriteW   ( RegWriteW  ),
+        .ResultSrcW  ( ResultSrcW ),
 
         // Datapath inputs & outputs
         .ExecResultM ( ExecResultM ),
@@ -754,7 +754,7 @@ module datapath #(
         .PCPlus4M    ( PCPlus4M    ),
 
         .ExecResultW ( ExecResultW ),
-        .MemResultW  ( MemResultW   ),
+        .MemResultW  ( MemResultW  ),
         .RdW         ( RdW         ),
         .PCPlus4W    ( PCPlus4W    )
 
@@ -793,12 +793,14 @@ module datapath #(
     assign rvfi_pc_wdata_E = (JumpE | (BranchE & branchTakenE)) ? PCTargetE : PCPlus4E;
 
     always_comb begin
+
         case (funct3E[1:0]) // the store data in every lane it can land in, as memory writes it
             2'b00:   rvfi_mem_wdata_E = {(XLEN/8){WriteDataE[7:0]}};
             2'b01:   rvfi_mem_wdata_E = {(XLEN/16){WriteDataE[15:0]}};
             2'b10:   rvfi_mem_wdata_E = {(XLEN/32){WriteDataE[31:0]}};
             default: rvfi_mem_wdata_E = WriteDataE;
         endcase
+
     end
 
     // A divide's operands, held from its first cycle in EX (when it takes them)
@@ -840,39 +842,39 @@ module datapath #(
         // MEM -> WB
         if (clr) rvfi_valid_W <= 1'b0;
         else if (!StallW) begin
-            rvfi_valid_W   <= rvfi_valid_M;
-            rvfi_trap      <= trapM;
-            rvfi_intr_next <= intrM;
-            rvfi_csr_mip_rdata <= csr_mip_r;
-            rvfi_csr_mip_wdata <= csr_mip_w;
-            rvfi_csr_mstatus_rdata <= csr_mstatus_r;
-            rvfi_csr_mstatus_wdata <= csr_mstatus_w;
-            rvfi_csr_mie_rdata <= csr_mie_r;
-            rvfi_csr_mie_wdata <= csr_mie_w;
-            rvfi_csr_mtvec_rdata <= csr_mtvec_r;
-            rvfi_csr_mtvec_wdata <= csr_mtvec_w;
+            rvfi_valid_W            <= rvfi_valid_M;
+            rvfi_trap               <= trapM;
+            rvfi_intr_next          <= intrM;
+            rvfi_csr_mip_rdata      <= csr_mip_r;
+            rvfi_csr_mip_wdata      <= csr_mip_w;
+            rvfi_csr_mstatus_rdata  <= csr_mstatus_r;
+            rvfi_csr_mstatus_wdata  <= csr_mstatus_w;
+            rvfi_csr_mie_rdata      <= csr_mie_r;
+            rvfi_csr_mie_wdata      <= csr_mie_w;
+            rvfi_csr_mtvec_rdata    <= csr_mtvec_r;
+            rvfi_csr_mtvec_wdata    <= csr_mtvec_w;
             rvfi_csr_mscratch_rdata <= csr_mscratch_r;
             rvfi_csr_mscratch_wdata <= csr_mscratch_w;
-            rvfi_csr_mepc_rdata <= csr_mepc_r;
-            rvfi_csr_mepc_wdata <= csr_mepc_w;
-            rvfi_csr_mcause_rdata <= csr_mcause_r;
-            rvfi_csr_mcause_wdata <= csr_mcause_w;
-            rvfi_csr_mtval_rdata <= csr_mtval_r;
-            rvfi_csr_mtval_wdata <= csr_mtval_w;
-            rvfi_csr_mcycle_rdata <= csr_mcycle_r;
-            rvfi_csr_mcycle_wdata <= csr_mcycle_w;
+            rvfi_csr_mepc_rdata     <= csr_mepc_r;
+            rvfi_csr_mepc_wdata     <= csr_mepc_w;
+            rvfi_csr_mcause_rdata   <= csr_mcause_r;
+            rvfi_csr_mcause_wdata   <= csr_mcause_w;
+            rvfi_csr_mtval_rdata    <= csr_mtval_r;
+            rvfi_csr_mtval_wdata    <= csr_mtval_w;
+            rvfi_csr_mcycle_rdata   <= csr_mcycle_r;
+            rvfi_csr_mcycle_wdata   <= csr_mcycle_w;
             rvfi_csr_minstret_rdata <= csr_minstret_r;
             rvfi_csr_minstret_wdata <= csr_minstret_w;
-            rvfi_insn      <= rvfi_insn_M;
-            rvfi_pc_rdata  <= rvfi_pc_M;
-            rvfi_pc_wdata  <= (trapM || (MretM && csrRedirectM)) ? csrTargetM : rvfi_pc_wdata_M;
-            rvfi_rs1_rdata <= rvfi_rs1_rdata_M;
-            rvfi_rs2_rdata <= rvfi_rs2_rdata_M;
-            rvfi_mem_addr  <= rvfi_mem_addr_M;
-            rvfi_mem_rmask <= trapM ? '0 : rvfi_mem_rmask_M;
-            rvfi_mem_wmask <= trapM ? '0 : rvfi_mem_wmask_M;
-            rvfi_mem_wdata <= rvfi_mem_wdata_M;
-            rvfi_mem_rdata <= (rvfi_mem_rmask_M != '0) ? RD_data : '0;
+            rvfi_insn               <= rvfi_insn_M;
+            rvfi_pc_rdata           <= rvfi_pc_M;
+            rvfi_pc_wdata           <= (trapM || (MretM && csrRedirectM)) ? csrTargetM : rvfi_pc_wdata_M;
+            rvfi_rs1_rdata          <= rvfi_rs1_rdata_M;
+            rvfi_rs2_rdata          <= rvfi_rs2_rdata_M;
+            rvfi_mem_addr           <= rvfi_mem_addr_M;
+            rvfi_mem_rmask          <= trapM ? '0 : rvfi_mem_rmask_M;
+            rvfi_mem_wmask          <= trapM ? '0 : rvfi_mem_wmask_M;
+            rvfi_mem_wdata          <= rvfi_mem_wdata_M;
+            rvfi_mem_rdata          <= (rvfi_mem_rmask_M != '0) ? RD_data : '0;
         end
 
         // Retirement order
@@ -889,24 +891,24 @@ module datapath #(
     assign rvfi_valid = rvfi_valid_W & ~StallW;
 
     // CSRs: each instruction's before and after (csr.sv), whole
-    assign rvfi_csr_mstatus_rmask = '1;
-    assign rvfi_csr_mstatus_wmask = '1;
-    assign rvfi_csr_mie_rmask = '1;
-    assign rvfi_csr_mie_wmask = '1;
-    assign rvfi_csr_mtvec_rmask = '1;
-    assign rvfi_csr_mtvec_wmask = '1;
+    assign rvfi_csr_mstatus_rmask  = '1;
+    assign rvfi_csr_mstatus_wmask  = '1;
+    assign rvfi_csr_mie_rmask      = '1;
+    assign rvfi_csr_mie_wmask      = '1;
+    assign rvfi_csr_mtvec_rmask    = '1;
+    assign rvfi_csr_mtvec_wmask    = '1;
     assign rvfi_csr_mscratch_rmask = '1;
     assign rvfi_csr_mscratch_wmask = '1;
-    assign rvfi_csr_mepc_rmask = '1;
-    assign rvfi_csr_mepc_wmask = '1;
-    assign rvfi_csr_mcause_rmask = '1;
-    assign rvfi_csr_mcause_wmask = '1;
-    assign rvfi_csr_mtval_rmask = '1;
-    assign rvfi_csr_mtval_wmask = '1;
-    assign rvfi_csr_mip_rmask = '1;
-    assign rvfi_csr_mip_wmask = '1;
-    assign rvfi_csr_mcycle_rmask = '1;
-    assign rvfi_csr_mcycle_wmask = '1;
+    assign rvfi_csr_mepc_rmask     = '1;
+    assign rvfi_csr_mepc_wmask     = '1;
+    assign rvfi_csr_mcause_rmask   = '1;
+    assign rvfi_csr_mcause_wmask   = '1;
+    assign rvfi_csr_mtval_rmask    = '1;
+    assign rvfi_csr_mtval_wmask    = '1;
+    assign rvfi_csr_mip_rmask      = '1;
+    assign rvfi_csr_mip_wmask      = '1;
+    assign rvfi_csr_mcycle_rmask   = '1;
+    assign rvfi_csr_mcycle_wmask   = '1;
     assign rvfi_csr_minstret_rmask = '1;
     assign rvfi_csr_minstret_wmask = '1;
 
@@ -918,4 +920,4 @@ module datapath #(
     assign rvfi_rd_wdata = (RegWriteW && RdW != 5'd0) ? ResultW : '0;
 `endif
 
-endmodule
+endmodule // datapath

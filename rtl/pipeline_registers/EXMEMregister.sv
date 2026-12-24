@@ -101,34 +101,34 @@ module EXMEMregister #(
             // holds in EX, enters MEM as a bubble
             if (redirect || bubble) begin
 
-                RegWriteM <= 1'b0;
-                MemWriteM <= 1'b0;
-                PCSrcM    <= 1'b0;
-                ValidM    <= 1'b0;
-                CsrM      <= 1'b0;
-                MretM     <= 1'b0;
-                FenceIM   <= 1'b0;
-                ExcM      <= 1'b0;
+                RegWriteM  <= 1'b0;
+                MemWriteM  <= 1'b0;
+                PCSrcM     <= 1'b0;
+                ValidM     <= 1'b0;
+                CsrM       <= 1'b0;
+                MretM      <= 1'b0;
+                FenceIM    <= 1'b0;
+                ExcM       <= 1'b0;
                 TargetMisM <= 1'b0;
 
             end
 
             else begin
 
-                RegWriteM <= RegWriteE;
-                MemWriteM <= MemWriteE;
-                PCSrcM    <= PCSrcE;
-                ValidM    <= ValidE;
-                CsrM      <= CsrE;
-                MretM     <= MretE;
-                FenceIM   <= FenceIE;
-                ExcM      <= ExcE;
+                RegWriteM  <= RegWriteE;
+                MemWriteM  <= MemWriteE;
+                PCSrcM     <= PCSrcE;
+                ValidM     <= ValidE;
+                CsrM       <= CsrE;
+                MretM      <= MretE;
+                FenceIM    <= FenceIE;
+                ExcM       <= ExcE;
                 TargetMisM <= TargetMisE;
 
             end
 
-            ExcCauseM  <= ExcCauseE;
-            TakenM     <= TakenE;
+            ExcCauseM <= ExcCauseE;
+            TakenM    <= TakenE;
 
             ResultSrcM <= ResultSrcE;
             funct3M    <= funct3E;

@@ -146,4 +146,4 @@ module maindec (
 
     end
 
-endmodule
+endmodule // maindec

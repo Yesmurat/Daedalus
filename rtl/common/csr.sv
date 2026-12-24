@@ -23,13 +23,13 @@ module csr #(parameter int XLEN = 64) (
     // the instruction in MEM
     input  logic            valid,     //   an instruction, not a bubble
     input  logic            csr,       //   a CSR instruction...
-    input  logic [11:0]     addr,      // 	its CSR
-    input  logic [1:0]      op,        // 	01 write, 10 set, 11 clear (funct3[1:0])
-    input  logic            src_zero,  // 	rs1 / zimm is 0: set and clear write nothing
-    input  logic [XLEN-1:0] operand,   // 	rs1's value or zimm
+    input  logic [11:0]     addr,      // its CSR
+    input  logic [1:0]      op,        // 01 write, 10 set, 11 clear (funct3[1:0])
+    input  logic            src_zero,  // rs1 / zimm is 0: set and clear write nothing
+    input  logic [XLEN-1:0] operand,   // rs1's value or zimm
     input  logic            exc,       //   an exception raised on its way here...
-    input  logic [3:0]      exc_cause, // 	its cause
-    input  logic [XLEN-1:0] exc_tval,  // 	and mtval
+    input  logic [3:0]      exc_cause, // its cause
+    input  logic [XLEN-1:0] exc_tval,  // and mtval
     input  logic            mret,
     input  logic            fencei,
     input  logic [XLEN-1:0] pc,        //   its PC
@@ -88,6 +88,7 @@ module csr #(parameter int XLEN = 64) (
     // ---------------------------------------------------------------
     // Reads
     always_comb begin
+
         rdata = '0;
         case (addr)
             12'h300: rdata = mstatus_v;
@@ -104,6 +105,7 @@ module csr #(parameter int XLEN = 64) (
             12'hC01: rdata = mtime[XLEN-1:0];
             default: rdata = '0; // IDs, mconfigptr, the hpm counters and events
         endcase
+
     end
 
     // ---------------------------------------------------------------
@@ -123,18 +125,20 @@ module csr #(parameter int XLEN = 64) (
     assign do_fencei = valid && fencei && !intr;
     assign csr_write = valid && writes && !exc;
 
-    assign redirect  = exc_all || intr || do_mret || do_fencei;
-    assign target    = do_mret                ? mepc_v
-                     : do_fencei              ? next_pc
-                     : (intr && mtvec_mode)   ? {mtvec_base + (XLEN-2)'(icause), 2'b00}
-                     :                          {mtvec_base, 2'b00};
+    assign redirect = exc_all || intr || do_mret || do_fencei;
+    assign target   = do_mret                ? mepc_v
+                    : do_fencei              ? next_pc
+                    : (intr && mtvec_mode)   ? {mtvec_base + (XLEN-2)'(icause), 2'b00}
+                    :                          {mtvec_base, 2'b00};
 
     always_comb begin
+
         case (op)
             2'b01:   wval = operand;
             2'b10:   wval = rdata | operand;
             default: wval = rdata & ~operand;
         endcase
+
     end
 
     // ---------------------------------------------------------------
@@ -145,6 +149,7 @@ module csr #(parameter int XLEN = 64) (
     logic [63:0]     mcycle_n, minstret_n;
 
     always_comb begin
+
         mie_n        = mstatus_mie;
         mpie_n       = mstatus_mpie;
         msie_n       = mie_msie;
@@ -186,6 +191,7 @@ module csr #(parameter int XLEN = 64) (
                 default: ;
             endcase
         end
+
     end
 
     // A counter write wins; else mcycle counts cycles, minstret commits
@@ -229,8 +235,8 @@ module csr #(parameter int XLEN = 64) (
 
             mcycle <= (!stall && cycle_written) ? mcycle_n : mcycle + 64'd1;
 
-            if (!stall && instret_written)               minstret <= minstret_n;
-            else if (!stall && valid && !exc_all)        minstret <= minstret + 64'd1;
+            if (!stall && instret_written)        minstret <= minstret_n;
+            else if (!stall && valid && !exc_all) minstret <= minstret + 64'd1;
 
         end
 

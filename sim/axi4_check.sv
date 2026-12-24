@@ -15,45 +15,45 @@
 //     (AXI4 allows before, which this doesn't track).
 module axi4_check #(parameter int XLEN = 64) (
 
-    input  logic        clk,
-    input  logic        rst,
+    input logic              clk,
+    input logic              rst,
 
-    input  logic        awid,
-    input  logic [XLEN-1:0] awaddr,
-    input  logic [7:0]  awlen,
-    input  logic [2:0]  awsize,
-    input  logic [1:0]  awburst,
-    input  logic        awvalid,
-    input  logic        awready,
-    input  logic [XLEN-1:0] wdata,
-    input  logic [XLEN/8-1:0]  wstrb,
-    input  logic        wlast,
-    input  logic        wvalid,
-    input  logic        wready,
-    input  logic [1:0]  bresp,
-    input  logic        bvalid,
-    input  logic        bready,
-    input  logic        arid,
-    input  logic [XLEN-1:0] araddr,
-    input  logic [7:0]  arlen,
-    input  logic [2:0]  arsize,
-    input  logic [1:0]  arburst,
-    input  logic        arvalid,
-    input  logic        arready,
-    input  logic [XLEN-1:0] rdata,
-    input  logic [1:0]  rresp,
-    input  logic        rlast,
-    input  logic        rvalid,
-    input  logic        rready
+    input logic              awid,
+    input logic [XLEN-1:0]   awaddr,
+    input logic [7:0]        awlen,
+    input logic [2:0]        awsize,
+    input logic [1:0]        awburst,
+    input logic              awvalid,
+    input logic              awready,
+    input logic [XLEN-1:0]   wdata,
+    input logic [XLEN/8-1:0] wstrb,
+    input logic              wlast,
+    input logic              wvalid,
+    input logic              wready,
+    input logic [1:0]        bresp,
+    input logic              bvalid,
+    input logic              bready,
+    input logic              arid,
+    input logic [XLEN-1:0]   araddr,
+    input logic [7:0]        arlen,
+    input logic [2:0]        arsize,
+    input logic [1:0]        arburst,
+    input logic              arvalid,
+    input logic              arready,
+    input logic [XLEN-1:0]   rdata,
+    input logic [1:0]        rresp,
+    input logic              rlast,
+    input logic              rvalid,
+    input logic              rready
 
 );
 
     // Last cycle's view, for stability
-    logic        aw_wait, w_wait, b_wait, ar_wait, r_wait;
-    logic [XLEN+13:0]         aw_q, ar_q;
-    logic [XLEN+XLEN/8:0]     w_q;
-    logic [1:0]               b_q;
-    logic [XLEN+2:0]          r_q;
+    logic                 aw_wait, w_wait, b_wait, ar_wait, r_wait;
+    logic [XLEN+13:0]     aw_q, ar_q;
+    logic [XLEN+XLEN/8:0] w_q;
+    logic [1:0]           b_q;
+    logic [XLEN+2:0]      r_q;
 
     // The transaction under way
     logic       in_write, in_read, w_owed, b_owed;

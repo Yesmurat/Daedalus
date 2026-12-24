@@ -9,6 +9,7 @@ module store_lanes #(parameter int XLEN = 64) (
 );
 
     always_comb begin
+
         case (be)
             8'h01, 8'h02, 8'h04, 8'h08, 8'h10, 8'h20, 8'h40, 8'h80:
                 lanes = {8{wdata[7:0]}};
@@ -19,6 +20,7 @@ module store_lanes #(parameter int XLEN = 64) (
             default:
                 lanes = wdata;
         endcase
+
     end
 
 endmodule // store_lanes

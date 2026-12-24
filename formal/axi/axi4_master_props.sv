@@ -25,15 +25,15 @@ module axi4_master_formal #(parameter int LINE_WORDS = 4, parameter int XLEN = 6
     (* anyseq *) logic [1:0]  bresp, rresp;
     (* anyseq *) logic [XLEN-1:0] rdata;
 
-    logic        req_ready, resp_valid;
+    logic            req_ready, resp_valid;
     logic [XLEN-1:0] resp_data;
-    logic        awid, awlock, awvalid, wlast, wvalid, bready, arid, arlock, arvalid, rready;
+    logic            awid, awlock, awvalid, wlast, wvalid, bready, arid, arlock, arvalid, rready;
     logic [XLEN-1:0] awaddr, araddr, wdata;
-    logic [7:0]  awlen, arlen;
-    logic [2:0]  awsize, arsize, awprot, arprot;
-    logic [1:0]  awburst, arburst;
-    logic [3:0]  awcache, arcache;
-    logic [NB-1:0] wstrb;
+    logic [7:0]      awlen, arlen;
+    logic [2:0]      awsize, arsize, awprot, arprot;
+    logic [1:0]      awburst, arburst;
+    logic [3:0]      awcache, arcache;
+    logic [NB-1:0]   wstrb;
 
     axi4_master #(.XLEN(XLEN), .LINE_WORDS(LINE_WORDS)) dut (
 
@@ -96,13 +96,13 @@ module axi4_master_formal #(parameter int LINE_WORDS = 4, parameter int XLEN = 6
 
     // ----------------------------------------------------------------
     // What the master owes, from what the bus handed over
-    logic        busy_r, busy_w, b_owed;  // a read, a write under way; its response
-    logic        t_inst, t_line;
+    logic            busy_r, busy_w, b_owed; // a read, a write under way; its response
+    logic            t_inst, t_line;
     logic [XLEN-1:0] t_addr, t_wdata;
     logic [NB-1:0]   t_be;
     logic [XLEN-1:0] line_words [LINE_WORDS];
-    logic [3:0]  given, sent, r_beats;    // a line write's words given, sent; a read's beats
-    logic        aw_sent, ar_sent;
+    logic [3:0]      given, sent, r_beats; // a line write's words given, sent; a read's beats
+    logic            aw_sent, ar_sent;
 
     wire take = req_valid && req_ready;
 
@@ -167,39 +167,45 @@ module axi4_master_formal #(parameter int LINE_WORDS = 4, parameter int XLEN = 6
 
     // ----------------------------------------------------------------
     // The slave keeps the rules (assumed)
-    logic r_wait, b_wait;
+    logic            r_wait, b_wait;
     logic [XLEN+1:0] r_q;
-    logic [1:0]  b_q;
+    logic [1:0]      b_q;
 
     always_ff @(posedge clk) begin
+
         r_wait <= !rst && rvalid && !rready;
         b_wait <= !rst && bvalid && !bready;
         r_q    <= {rdata, rresp};
         b_q    <= bresp;
+
     end
 
     always_comb begin
+
         if (rst) assume (!rvalid && !bvalid);
         if (rvalid) assume (busy_r && ar_sent && !take);
         if (rvalid) assume (rlast == (r_beats == 4'(LINE_WORDS - 1)));
         if (bvalid) assume (b_owed);
         if (r_wait) assume (rvalid && {rdata, rresp} == r_q);
         if (b_wait) assume (bvalid && bresp == b_q);
+
     end
 
     // ----------------------------------------------------------------
     // The master's obligations
-    logic aw_wait, w_wait, ar_wait;
+    logic             aw_wait, w_wait, ar_wait;
     logic [XLEN+12:0] aw_q, ar_q;
     logic [XLEN+NB:0] w_q;
 
     always_ff @(posedge clk) begin
+
         aw_wait <= !rst && awvalid && !awready;
         w_wait  <= !rst && wvalid && !wready;
         ar_wait <= !rst && arvalid && !arready;
         aw_q    <= {awaddr, awlen, awsize, awburst};
         ar_q    <= {araddr, arlen, arsize, arburst};
         w_q     <= {wdata, wstrb, wlast};
+
     end
 
     always_comb if (past_valid && !rst) begin

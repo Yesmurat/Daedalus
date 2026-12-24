@@ -84,8 +84,8 @@ module bench_top #(
     logic istall, dstall, dstall_store, iostall, ifill, dfill, dwback;
 
     // The pipeline's signals the counters follow, from whichever SoC this is
-    logic pcsrc_m, redirect_m, branch_e, taken_e, pred_e, imm_msb_e, jump_e, jumpreg_e;
-    logic lw_stall, div_busy, front_stall, pcsrc_e, mul_e;
+    logic            pcsrc_m, redirect_m, branch_e, taken_e, pred_e, imm_msb_e, jump_e, jumpreg_e;
+    logic            lw_stall, div_busy, front_stall, pcsrc_e, mul_e;
     logic [XLEN-1:0] pc_e, target_e, daddr_e;
     logic            dread_e, dwrite_e, valid_e;
 

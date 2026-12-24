@@ -46,12 +46,14 @@ module divider #(parameter int XLEN = 64) (
     logic [31:0]     alt_w;
 
     always_comb begin
+
         case (op_q)
             2'b00:   mask = XLEN'(64'h29bbf66f7f8529ec); // div
             2'b01:   mask = XLEN'(64'h8c629acb10e8fd70); // divu
             2'b10:   mask = XLEN'(64'hf5b7d8538da68fa5); // rem
             default: mask = XLEN'(64'hbc4402413138d0e1); // remu
         endcase
+
     end
 
     assign alt   = (a_q - b_q) ^ mask;
@@ -100,7 +102,7 @@ module divider #(parameter int XLEN = 64) (
             case (state)
 
                 IDLE: begin // a divide just came into EX: set up
-                    divisor     <= (is_signed && y[XLEN-1]) ? -y : y;
+                    divisor <= (is_signed && y[XLEN-1]) ? -y : y;
                     // a W form's dividend starts at the top: 32 steps
                     quo         <= is_word ? x_mag << (XLEN - 32) : x_mag;
                     rem         <= '0;

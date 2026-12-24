@@ -9,34 +9,34 @@
 // Error responses are allowed: they're how an access fault arrives.
 module axil_check #(parameter int XLEN = 64) (
 
-    input  logic        clk,
-    input  logic        rst,
+    input logic              clk,
+    input logic              rst,
 
-    input  logic [XLEN-1:0] awaddr,
-    input  logic        awvalid,
-    input  logic        awready,
-    input  logic [XLEN-1:0] wdata,
-    input  logic [XLEN/8-1:0]  wstrb,
-    input  logic        wvalid,
-    input  logic        wready,
-    input  logic [1:0]  bresp,
-    input  logic        bvalid,
-    input  logic        bready,
-    input  logic [XLEN-1:0] araddr,
-    input  logic        arvalid,
-    input  logic        arready,
-    input  logic [XLEN-1:0] rdata,
-    input  logic [1:0]  rresp,
-    input  logic        rvalid,
-    input  logic        rready
+    input logic [XLEN-1:0]   awaddr,
+    input logic              awvalid,
+    input logic              awready,
+    input logic [XLEN-1:0]   wdata,
+    input logic [XLEN/8-1:0] wstrb,
+    input logic              wvalid,
+    input logic              wready,
+    input logic [1:0]        bresp,
+    input logic              bvalid,
+    input logic              bready,
+    input logic [XLEN-1:0]   araddr,
+    input logic              arvalid,
+    input logic              arready,
+    input logic [XLEN-1:0]   rdata,
+    input logic [1:0]        rresp,
+    input logic              rvalid,
+    input logic              rready
 
 );
 
-    logic        aw_wait, w_wait, b_wait, ar_wait, r_wait;
-    logic [XLEN-1:0]          aw_q, ar_q;
-    logic [XLEN+XLEN/8-1:0]   w_q;
-    logic [1:0]               b_q;
-    logic [XLEN+1:0]          r_q;
+    logic                   aw_wait, w_wait, b_wait, ar_wait, r_wait;
+    logic [XLEN-1:0]        aw_q, ar_q;
+    logic [XLEN+XLEN/8-1:0] w_q;
+    logic [1:0]             b_q;
+    logic [XLEN+1:0]        r_q;
 
     logic aw_seen, w_seen, b_owed, r_owed;
 

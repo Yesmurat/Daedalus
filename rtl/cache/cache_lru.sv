@@ -10,17 +10,17 @@ module cache_lru #(
 
 ) (
 
-    input  logic                        clk,
-    input  logic                        rst,
+    input  logic                                       clk,
+    input  logic                                       rst,
 
     // a way was used
-    input  logic                        touch,
-    input  logic [$clog2(SETS)-1:0]     touch_set,
+    input  logic                                       touch,
+    input  logic [$clog2(SETS)-1:0]                    touch_set,
     input  logic [(WAYS > 1 ? $clog2(WAYS) - 1 : 0):0] touch_way,
 
     // the way a miss in this set would replace
-    input  logic [$clog2(SETS)-1:0]     victim_set,
-    input  logic [WAYS-1:0]             valid,  // its ways' valid bits
+    input  logic [$clog2(SETS)-1:0]                    victim_set,
+    input  logic [WAYS-1:0]                            valid, // its ways' valid bits
     output logic [(WAYS > 1 ? $clog2(WAYS) - 1 : 0):0] victim
 
 );
@@ -46,6 +46,7 @@ module cache_lru #(
         for (genvar s = 0; s < SETS; s++) begin : g_set
 
             always_ff @(posedge clk) begin
+
                 if (rst) begin
                     for (int w = 0; w < WAYS; w++)
                         rank[s][w] <= WW'(w);
@@ -58,16 +59,19 @@ module cache_lru #(
                         else if (rank[s][w] < rank[s][touch_way])
                             rank[s][w] <= rank[s][w] + 1'b1;
                 end
+
             end
 
         end
 
         always_comb begin
+
             victim = '0;
             for (int w = 0; w < WAYS; w++)
                 if (rank[victim_set][w] == WW'(WAYS - 1)) victim = WW'(w);
             for (int w = WAYS - 1; w >= 0; w--)
                 if (!valid[w]) victim = WW'(w);
+
         end
 
     end

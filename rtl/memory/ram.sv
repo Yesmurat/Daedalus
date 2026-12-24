@@ -15,7 +15,7 @@ module ram #(
 
 ) (
 
-    input  logic        clk,
+    input  logic              clk,
 
     // instructions
     input  logic [XLEN-1:0]   ia,

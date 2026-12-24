@@ -21,10 +21,10 @@ module io_port_formal (input logic clk);
     (* anyseq *) logic [1:0]  bresp, rresp;
     (* anyseq *) logic [XLEN-1:0] rdata_i;
 
-    logic        sel, stall, fault, awvalid, wvalid, bready, arvalid, rready;
+    logic            sel, stall, fault, awvalid, wvalid, bready, arvalid, rready;
     logic [XLEN-1:0] rdata, awaddr, wdata_o, araddr;
     logic [7:0]      wstrb;
-    logic [2:0]  awprot, arprot;
+    logic [2:0]      awprot, arprot;
 
     io_port #(.XLEN(XLEN)) dut (
 
@@ -68,28 +68,30 @@ module io_port_formal (input logic clk);
     // The pipeline: reset first; it moves on only if the port lets it; one
     // access at a time (a load or a store)
     always_comb begin
+
         if (!past_valid) assume (rst);
         if (stall)       assume (!advance);
         assume (!(read && write));
+
     end
 
     // ----------------------------------------------------------------
     // The access taken into MEM, and what's been sent for it
-    logic        m_rd, m_wr;
+    logic            m_rd, m_wr;
     logic [XLEN-1:0] m_addr, m_rep;
     logic [7:0]      m_be;
-    logic        aw_n, w_n, ar_n;   // handshakes for it, so far
-    logic        b_owed, r_owed, answered;
+    logic            aw_n, w_n, ar_n; // handshakes for it, so far
+    logic            b_owed, r_owed, answered;
     logic [XLEN-1:0] ans_data;
-    logic        ans_err;
+    logic            ans_err;
 
     logic [XLEN-1:0] rep;
     always_comb
         case (be)
             8'h01, 8'h02, 8'h04, 8'h08, 8'h10, 8'h20, 8'h40, 8'h80: rep = {8{wdata[7:0]}};
-            8'h03, 8'h0c, 8'h30, 8'hc0:                             rep = {4{wdata[15:0]}};
-            8'h0f, 8'hf0:                                           rep = {2{wdata[31:0]}};
-            default:                                                rep = wdata;
+            8'h03, 8'h0c, 8'h30, 8'hc0: rep = {4{wdata[15:0]}};
+            8'h0f, 8'hf0: rep = {2{wdata[31:0]}};
+            default:      rep = wdata;
         endcase
 
     always_ff @(posedge clk) begin
@@ -146,37 +148,43 @@ module io_port_formal (input logic clk);
     end
 
     // The slave keeps the rules (assumed): answers only what's owed, holds them
-    logic b_wait, r_wait;
+    logic            b_wait, r_wait;
     logic [XLEN+1:0] r_q;
-    logic [1:0]  b_q;
+    logic [1:0]      b_q;
 
     always_ff @(posedge clk) begin
+
         b_wait <= !rst && bvalid && !bready;
         r_wait <= !rst && rvalid && !rready;
         b_q    <= bresp;
         r_q    <= {rdata_i, rresp};
+
     end
 
     always_comb begin
+
         if (rst || !b_owed) assume (!bvalid);
         if (rst || !r_owed) assume (!rvalid);
         if (b_wait) assume (bvalid && bresp == b_q);
         if (r_wait) assume (rvalid && {rdata_i, rresp} == r_q);
+
     end
 
     // ----------------------------------------------------------------
     // The port's obligations
-    logic aw_wait, w_wait, ar_wait;
+    logic            aw_wait, w_wait, ar_wait;
     logic [XLEN-1:0] aw_q, ar_q;
     logic [XLEN+7:0] w_q;
 
     always_ff @(posedge clk) begin
+
         aw_wait <= !rst && awvalid && !awready;
         w_wait  <= !rst && wvalid && !wready;
         ar_wait <= !rst && arvalid && !arready;
         aw_q    <= awaddr;
         ar_q    <= araddr;
         w_q     <= {wdata_o, wstrb};
+
     end
 
     always_comb if (past_valid && !rst) begin

@@ -97,16 +97,16 @@ module riscv #(
     end
 
     // Control signals
-    logic        RegWriteD;
-    logic [1:0]  ResultSrcD;
-    logic        MemWriteD;
-    logic        MemReadD;
-    logic        JumpD;
-    logic        BranchD;
-    logic [3:0]  ALUControlD;
-    logic        ALUSrcD;
-    logic [2:0]  ImmSrcD;
-    logic        SrcAsrcD;
+    logic       RegWriteD;
+    logic [1:0] ResultSrcD;
+    logic       MemWriteD;
+    logic       MemReadD;
+    logic       JumpD;
+    logic       BranchD;
+    logic [3:0] ALUControlD;
+    logic       ALUSrcD;
+    logic [2:0] ImmSrcD;
+    logic       SrcAsrcD;
 
     logic [31:0] InstrD;
     logic        ResultNotALUE;
@@ -119,7 +119,7 @@ module riscv #(
     logic       RedirectM;
 
     // The strobes before they're masked for reporting (see the ports above)
-    logic       MemWriteMi, RegWriteWi;
+    logic MemWriteMi, RegWriteWi;
     assign MemWriteM = MemWriteMi & ~DMemStall;
     assign RegWriteW = RegWriteWi & ~StallW;
 
@@ -136,133 +136,133 @@ module riscv #(
 
     controller c (
 
-        .instr       ( InstrD        ),
+        .instr       ( InstrD ),
 
-        .RegWriteD   ( RegWriteD     ),
-        .ResultSrcD  ( ResultSrcD    ),
-        .MemWriteD   ( MemWriteD     ),
-        .MemReadD    ( MemReadD      ),
-        .JumpD       ( JumpD         ),
-        .BranchD     ( BranchD       ),
-        .ALUControlD ( ALUControlD   ),
-        .ALUSrcD     ( ALUSrcD       ),
-        .ImmSrcD     ( ImmSrcD       ),
-        .SrcAsrcD    ( SrcAsrcD      ),
-        .funct3D     ( funct3        ),
-        .jumpRegD    ( jumpRegD      ),
-        .MulD        ( MulD          ),
-        .DivD        ( DivD          ),
-        .CsrD        ( CsrD          ),
-        .EcallD      ( EcallD        ),
-        .EbreakD     ( EbreakD       ),
-        .MretD       ( MretD         ),
-        .FenceID     ( FenceID       ),
-        .IllegalD    ( IllegalD      ),
-        .WordD       ( WordD         )
+        .RegWriteD   ( RegWriteD   ),
+        .ResultSrcD  ( ResultSrcD  ),
+        .MemWriteD   ( MemWriteD   ),
+        .MemReadD    ( MemReadD    ),
+        .JumpD       ( JumpD       ),
+        .BranchD     ( BranchD     ),
+        .ALUControlD ( ALUControlD ),
+        .ALUSrcD     ( ALUSrcD     ),
+        .ImmSrcD     ( ImmSrcD     ),
+        .SrcAsrcD    ( SrcAsrcD    ),
+        .funct3D     ( funct3      ),
+        .jumpRegD    ( jumpRegD    ),
+        .MulD        ( MulD        ),
+        .DivD        ( DivD        ),
+        .CsrD        ( CsrD        ),
+        .EcallD      ( EcallD      ),
+        .EbreakD     ( EbreakD     ),
+        .MretD       ( MretD       ),
+        .FenceID     ( FenceID     ),
+        .IllegalD    ( IllegalD    ),
+        .WordD       ( WordD       )
 
     );
 
     datapath #(.XLEN(XLEN), .RESET_VECTOR(RESET_VECTOR)) dp (
 
-        .clk             ( clk             ),
-        .clr             ( clr             ),
+        .clk            ( clk ),
+        .clr            ( clr ),
 
         // Control signals
-        .RegWriteD       ( RegWriteD       ),
-        .ResultSrcD      ( ResultSrcD      ),
-        .MemWriteD       ( MemWriteD       ),
-        .MemReadD        ( MemReadD        ),
-        .JumpD           ( JumpD           ),
-        .BranchD         ( BranchD         ),
-        .ALUControlD     ( ALUControlD     ),
-        .ALUSrcD         ( ALUSrcD         ),
-        .ImmSrcD         ( ImmSrcD         ),
-        .SrcAsrcD        ( SrcAsrcD        ),
-        .funct3D         ( funct3          ),
-        .jumpRegD        ( jumpRegD        ),
-        .MulD            ( MulD            ),
-        .DivD            ( DivD            ),
-        .CsrD            ( CsrD            ),
-        .EcallD          ( EcallD          ),
-        .EbreakD         ( EbreakD         ),
-        .MretD           ( MretD           ),
-        .FenceID         ( FenceID         ),
-        .IllegalD        ( IllegalD        ),
-        .WordD           ( WordD           ),
-        .irq_software    ( irq_software    ),
-        .irq_timer       ( irq_timer       ),
-        .irq_external    ( irq_external    ),
-        .mtime           ( mtime           ),
+        .RegWriteD      ( RegWriteD    ),
+        .ResultSrcD     ( ResultSrcD   ),
+        .MemWriteD      ( MemWriteD    ),
+        .MemReadD       ( MemReadD     ),
+        .JumpD          ( JumpD        ),
+        .BranchD        ( BranchD      ),
+        .ALUControlD    ( ALUControlD  ),
+        .ALUSrcD        ( ALUSrcD      ),
+        .ImmSrcD        ( ImmSrcD      ),
+        .SrcAsrcD       ( SrcAsrcD     ),
+        .funct3D        ( funct3       ),
+        .jumpRegD       ( jumpRegD     ),
+        .MulD           ( MulD         ),
+        .DivD           ( DivD         ),
+        .CsrD           ( CsrD         ),
+        .EcallD         ( EcallD       ),
+        .EbreakD        ( EbreakD      ),
+        .MretD          ( MretD        ),
+        .FenceID        ( FenceID      ),
+        .IllegalD       ( IllegalD     ),
+        .WordD          ( WordD        ),
+        .irq_software   ( irq_software ),
+        .irq_timer      ( irq_timer    ),
+        .irq_external   ( irq_external ),
+        .mtime          ( mtime        ),
 
         // Inputs from the hazard unit
-        .StallF          ( StallF          ),
-        .StallD          ( StallD          ),
-        .StallE          ( StallE          ),
-        .StallM          ( StallM          ),
-        .StallW          ( StallW          ),
-        .DMemStall       ( DMemStall       ),
-        .FlushD          ( FlushD          ),
-        .FlushE          ( FlushE          ),
-        .FlushM          ( FlushM          ),
-        .ForwardAD       ( ForwardAD       ),
-        .ForwardBD       ( ForwardBD       ),
+        .StallF         ( StallF    ),
+        .StallD         ( StallD    ),
+        .StallE         ( StallE    ),
+        .StallM         ( StallM    ),
+        .StallW         ( StallW    ),
+        .DMemStall      ( DMemStall ),
+        .FlushD         ( FlushD    ),
+        .FlushE         ( FlushE    ),
+        .FlushM         ( FlushM    ),
+        .ForwardAD      ( ForwardAD ),
+        .ForwardBD      ( ForwardBD ),
 
-        .RD_instr        ( RD_instr        ),
-        .IMemFault       ( IMemFault       ),
-        .RD_data         ( RD_data         ),
-        .DMemFault       ( DMemFault       ),
+        .RD_instr       ( RD_instr  ),
+        .IMemFault      ( IMemFault ),
+        .RD_data        ( RD_data   ),
+        .DMemFault      ( DMemFault ),
 
         // Outputs to instruction/data memory
-        .IMemAddr        ( IMemAddr        ),
-        .DMemAddrE       ( DMemAddrE       ),
-        .DMemReadE       ( DMemReadE       ),
-        .DMemFenceIE     ( DMemFenceIE     ),
-        .DMemWriteE      ( DMemWriteE      ),
-        .DMemWDataE      ( DMemWDataE      ),
-        .DMemBEE         ( DMemBEE         ),
-        .PCF             ( PCF             ),
-        .ALUResultM      ( ALUResultM      ),
-        .WriteDataM      ( WriteDataM      ),
-        .MemWriteM       ( MemWriteMi      ),
-        .InstrD          ( InstrD          ),
-        .byteEnable      ( byteEnable      ),
+        .IMemAddr       ( IMemAddr    ),
+        .DMemAddrE      ( DMemAddrE   ),
+        .DMemReadE      ( DMemReadE   ),
+        .DMemFenceIE    ( DMemFenceIE ),
+        .DMemWriteE     ( DMemWriteE  ),
+        .DMemWDataE     ( DMemWDataE  ),
+        .DMemBEE        ( DMemBEE     ),
+        .PCF            ( PCF         ),
+        .ALUResultM     ( ALUResultM  ),
+        .WriteDataM     ( WriteDataM  ),
+        .MemWriteM      ( MemWriteMi  ),
+        .InstrD         ( InstrD      ),
+        .byteEnable     ( byteEnable  ),
 
         // Outputs to the hazard unit
-        .Rs1D            ( Rs1D            ),
-        .Rs2D            ( Rs2D            ),
-        .RegWriteE       ( RegWriteE       ),
-        .RedirectM       ( RedirectM       ),
-        .ResultNotALUE   ( ResultNotALUE   ),
-        .BusyE           ( BusyE           ),
-        .RegWriteM       ( RegWriteM       ),
-        .RegWriteW       ( RegWriteWi      ),
-        .RdE             ( RdE             ),
-        .RdM             ( RdM             ),
-        .RdW             ( RdW             ),
+        .Rs1D           ( Rs1D          ),
+        .Rs2D           ( Rs2D          ),
+        .RegWriteE      ( RegWriteE     ),
+        .RedirectM      ( RedirectM     ),
+        .ResultNotALUE  ( ResultNotALUE ),
+        .BusyE          ( BusyE         ),
+        .RegWriteM      ( RegWriteM     ),
+        .RegWriteW      ( RegWriteWi    ),
+        .RdE            ( RdE           ),
+        .RdM            ( RdM           ),
+        .RdW            ( RdW           ),
 
-        .ResultW         ( ResultW         ),
-        .PCPlus4W        ( PCPlus4W        )
+        .ResultW        ( ResultW  ),
+        .PCPlus4W       ( PCPlus4W )
 
 `ifdef RISCV_FORMAL
         ,
-        .rvfi_valid      ( rvfi_valid      ),
-        .rvfi_order      ( rvfi_order      ),
-        .rvfi_insn       ( rvfi_insn       ),
-        .rvfi_rs1_addr   ( rvfi_rs1_addr   ),
-        .rvfi_rs2_addr   ( rvfi_rs2_addr   ),
-        .rvfi_rs1_rdata  ( rvfi_rs1_rdata  ),
-        .rvfi_rs2_rdata  ( rvfi_rs2_rdata  ),
-        .rvfi_rd_addr    ( rvfi_rd_addr    ),
-        .rvfi_rd_wdata   ( rvfi_rd_wdata   ),
-        .rvfi_pc_rdata   ( rvfi_pc_rdata   ),
-        .rvfi_pc_wdata   ( rvfi_pc_wdata   ),
-        .rvfi_mem_addr   ( rvfi_mem_addr   ),
-        .rvfi_mem_rmask  ( rvfi_mem_rmask  ),
-        .rvfi_mem_wmask  ( rvfi_mem_wmask  ),
-        .rvfi_mem_rdata  ( rvfi_mem_rdata  ),
-        .rvfi_mem_wdata  ( rvfi_mem_wdata  ),
-        .rvfi_trap       ( rvfi_trap       ),
-        .rvfi_intr       ( rvfi_intr       ),
+        .rvfi_valid     ( rvfi_valid     ),
+        .rvfi_order     ( rvfi_order     ),
+        .rvfi_insn      ( rvfi_insn      ),
+        .rvfi_rs1_addr  ( rvfi_rs1_addr  ),
+        .rvfi_rs2_addr  ( rvfi_rs2_addr  ),
+        .rvfi_rs1_rdata ( rvfi_rs1_rdata ),
+        .rvfi_rs2_rdata ( rvfi_rs2_rdata ),
+        .rvfi_rd_addr   ( rvfi_rd_addr   ),
+        .rvfi_rd_wdata  ( rvfi_rd_wdata  ),
+        .rvfi_pc_rdata  ( rvfi_pc_rdata  ),
+        .rvfi_pc_wdata  ( rvfi_pc_wdata  ),
+        .rvfi_mem_addr  ( rvfi_mem_addr  ),
+        .rvfi_mem_rmask ( rvfi_mem_rmask ),
+        .rvfi_mem_wmask ( rvfi_mem_wmask ),
+        .rvfi_mem_rdata ( rvfi_mem_rdata ),
+        .rvfi_mem_wdata ( rvfi_mem_wdata ),
+        .rvfi_trap      ( rvfi_trap      ),
+        .rvfi_intr      ( rvfi_intr      ),
         .rvfi_csr_mstatus_rmask ( rvfi_csr_mstatus_rmask ), .rvfi_csr_mstatus_wmask ( rvfi_csr_mstatus_wmask ),
         .rvfi_csr_mstatus_rdata ( rvfi_csr_mstatus_rdata ), .rvfi_csr_mstatus_wdata ( rvfi_csr_mstatus_wdata ),
         .rvfi_csr_mie_rmask ( rvfi_csr_mie_rmask ), .rvfi_csr_mie_wmask ( rvfi_csr_mie_wmask ),
@@ -289,29 +289,29 @@ module riscv #(
 
     hazard hu (
 
-        .Rs1D            ( Rs1D            ),
-        .Rs2D            ( Rs2D            ),
-        .RdE             ( RdE             ),
-        .RegWriteE       ( RegWriteE       ),
-        .RedirectM       ( RedirectM       ),
-        .ResultNotALUE   ( ResultNotALUE   ),
-        .RdM             ( RdM             ),
-        .RegWriteM       ( RegWriteM       ),
-        .BusyE           ( BusyE           ),
-        .IMemStall       ( IMemStall       ),
-        .DMemStall       ( DMemStall       ),
+        .Rs1D          ( Rs1D          ),
+        .Rs2D          ( Rs2D          ),
+        .RdE           ( RdE           ),
+        .RegWriteE     ( RegWriteE     ),
+        .RedirectM     ( RedirectM     ),
+        .ResultNotALUE ( ResultNotALUE ),
+        .RdM           ( RdM           ),
+        .RegWriteM     ( RegWriteM     ),
+        .BusyE         ( BusyE         ),
+        .IMemStall     ( IMemStall     ),
+        .DMemStall     ( DMemStall     ),
 
-        .StallF          ( StallF          ),
-        .StallD          ( StallD          ),
-        .StallE          ( StallE          ),
-        .StallM          ( StallM          ),
-        .StallW          ( StallW          ),
-        .FlushD          ( FlushD          ),
-        .FlushE          ( FlushE          ),
-        .FlushM          ( FlushM          ),
-        .ForwardAD       ( ForwardAD       ),
-        .ForwardBD       ( ForwardBD       )
+        .StallF        ( StallF    ),
+        .StallD        ( StallD    ),
+        .StallE        ( StallE    ),
+        .StallM        ( StallM    ),
+        .StallW        ( StallW    ),
+        .FlushD        ( FlushD    ),
+        .FlushE        ( FlushE    ),
+        .FlushM        ( FlushM    ),
+        .ForwardAD     ( ForwardAD ),
+        .ForwardBD     ( ForwardBD )
 
     );
 
-endmodule
+endmodule // riscv

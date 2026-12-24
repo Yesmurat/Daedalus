@@ -7,8 +7,8 @@
 // trace records what the core was actually given.
 module rvfi_wrapper (
 
-    input clock,
-    input reset,
+    input  clock,
+    input  reset,
     `RVFI_OUTPUTS
 
 );
@@ -30,12 +30,16 @@ module rvfi_wrapper (
 
     reg istall_q = 0, dstall_q = 0;
     always @(posedge clock) begin
+
         istall_q <= IMemStall;
         dstall_q <= DMemStall;
+
     end
     always @* begin
+
         assume (!(IMemStall && istall_q));
         assume (!(DMemStall && dstall_q));
+
     end
 
     // The liveness and hang checks get a fairer memory still: no two
@@ -63,35 +67,35 @@ module rvfi_wrapper (
     /* verilator lint_off PINCONNECTEMPTY */
     riscv #(.XLEN(XLEN), .RESET_VECTOR(32'h80000000)) uut (
 
-        .clk            ( clock          ),
-        .clr            ( reset          ),
-        .RD_instr       ( RD_instr       ),
-        .RD_data        ( RD_data        ),
-        .IMemStall      ( IMemStall      ),
-        .DMemStall      ( DMemStall      ),
-        .irq_software   ( irq_software   ),
-        .irq_timer      ( irq_timer      ),
-        .irq_external   ( irq_external   ),
-        .mtime          ( mtime          ),
+        .clk            ( clock        ),
+        .clr            ( reset        ),
+        .RD_instr       ( RD_instr     ),
+        .RD_data        ( RD_data      ),
+        .IMemStall      ( IMemStall    ),
+        .DMemStall      ( DMemStall    ),
+        .irq_software   ( irq_software ),
+        .irq_timer      ( irq_timer    ),
+        .irq_external   ( irq_external ),
+        .mtime          ( mtime        ),
 
-        .IMemAddr       (                ),
-        .DMemAddrE      (                ),
-        .DMemReadE      (                ),
-        .DMemFault      ( 1'b0           ),
-        .IMemFault      ( 1'b0           ),
-        .DMemFenceIE    (                ),
-        .DMemWriteE     (                ),
-        .DMemWDataE     (                ),
-        .DMemBEE        (                ),
-        .PCF            (                ),
-        .ALUResultM     (                ),
-        .WriteDataM     (                ),
-        .MemWriteM      (                ),
-        .byteEnable     (                ),
-        .RegWriteW      (                ),
-        .RdW            (                ),
-        .ResultW        (                ),
-        .PCPlus4W       (                ),
+        .IMemAddr       (      ),
+        .DMemAddrE      (      ),
+        .DMemReadE      (      ),
+        .DMemFault      ( 1'b0 ),
+        .IMemFault      ( 1'b0 ),
+        .DMemFenceIE    (      ),
+        .DMemWriteE     (      ),
+        .DMemWDataE     (      ),
+        .DMemBEE        (      ),
+        .PCF            (      ),
+        .ALUResultM     (      ),
+        .WriteDataM     (      ),
+        .MemWriteM      (      ),
+        .byteEnable     (      ),
+        .RegWriteW      (      ),
+        .RdW            (      ),
+        .ResultW        (      ),
+        .PCPlus4W       (      ),
 
         .rvfi_valid     ( rvfi_valid     ),
         .rvfi_order     ( rvfi_order     ),
@@ -143,8 +147,8 @@ module rvfi_wrapper (
     // The constant CSRs (rtl/common/csr.sv), as the core reads them. misa
     // and mstatush can be written (and ignore it): a write is reported as
     // the value written, as the core reports its other CSRs'.
-    wire        csr_insn  = rvfi_insn[6:0] == 7'b1110011 && rvfi_insn[13:12] != 2'b00;
-    wire        csr_wr    = csr_insn && (rvfi_insn[13:12] == 2'b01 || rvfi_insn[19:15] != 5'd0);
+    wire            csr_insn  = rvfi_insn[6:0] == 7'b1110011 && rvfi_insn[13:12] != 2'b00;
+    wire            csr_wr    = csr_insn && (rvfi_insn[13:12] == 2'b01 || rvfi_insn[19:15] != 5'd0);
     wire [XLEN-1:0] csr_arg = rvfi_insn[14] ? rvfi_insn[19:15] : rvfi_rs1_rdata;
 
     function automatic [XLEN-1:0] csr_written(input [XLEN-1:0] old);
@@ -168,25 +172,25 @@ module rvfi_wrapper (
     assign rvfi_csr_mstatush_rdata = {XLEN{1'b0}};
     assign rvfi_csr_mstatush_wdata = (csr_wr && rvfi_insn[31:20] == 12'h310) ? csr_written({XLEN{1'b0}}) : {XLEN{1'b0}};
 `endif
-    assign rvfi_csr_mvendorid_rmask = '1;
-    assign rvfi_csr_mvendorid_wmask = '1;
-    assign rvfi_csr_mvendorid_rdata = {XLEN{1'b0}};
-    assign rvfi_csr_mvendorid_wdata = {XLEN{1'b0}};
-    assign rvfi_csr_marchid_rmask = '1;
-    assign rvfi_csr_marchid_wmask = '1;
-    assign rvfi_csr_marchid_rdata = {XLEN{1'b0}};
-    assign rvfi_csr_marchid_wdata = {XLEN{1'b0}};
-    assign rvfi_csr_mimpid_rmask = '1;
-    assign rvfi_csr_mimpid_wmask = '1;
-    assign rvfi_csr_mimpid_rdata = {XLEN{1'b0}};
-    assign rvfi_csr_mimpid_wdata = {XLEN{1'b0}};
-    assign rvfi_csr_mhartid_rmask = '1;
-    assign rvfi_csr_mhartid_wmask = '1;
-    assign rvfi_csr_mhartid_rdata = {XLEN{1'b0}};
-    assign rvfi_csr_mhartid_wdata = {XLEN{1'b0}};
+    assign rvfi_csr_mvendorid_rmask  = '1;
+    assign rvfi_csr_mvendorid_wmask  = '1;
+    assign rvfi_csr_mvendorid_rdata  = {XLEN{1'b0}};
+    assign rvfi_csr_mvendorid_wdata  = {XLEN{1'b0}};
+    assign rvfi_csr_marchid_rmask    = '1;
+    assign rvfi_csr_marchid_wmask    = '1;
+    assign rvfi_csr_marchid_rdata    = {XLEN{1'b0}};
+    assign rvfi_csr_marchid_wdata    = {XLEN{1'b0}};
+    assign rvfi_csr_mimpid_rmask     = '1;
+    assign rvfi_csr_mimpid_wmask     = '1;
+    assign rvfi_csr_mimpid_rdata     = {XLEN{1'b0}};
+    assign rvfi_csr_mimpid_wdata     = {XLEN{1'b0}};
+    assign rvfi_csr_mhartid_rmask    = '1;
+    assign rvfi_csr_mhartid_wmask    = '1;
+    assign rvfi_csr_mhartid_rdata    = {XLEN{1'b0}};
+    assign rvfi_csr_mhartid_wdata    = {XLEN{1'b0}};
     assign rvfi_csr_mconfigptr_rmask = '1;
     assign rvfi_csr_mconfigptr_wmask = '1;
     assign rvfi_csr_mconfigptr_rdata = {XLEN{1'b0}};
     assign rvfi_csr_mconfigptr_wdata = {XLEN{1'b0}};
 
-endmodule
+endmodule // rvfi_wrapper

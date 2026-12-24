@@ -163,8 +163,8 @@ module axi4_master #(
                 end
 
                 READ: begin
-                    if (arvalid && arready)     ar_done <= 1'b1;
-                    if (rvalid && rlast)        state   <= IDLE;
+                    if (arvalid && arready) ar_done <= 1'b1;
+                    if (rvalid && rlast)    state   <= IDLE;
                 end
 
                 WRITE: begin
@@ -172,12 +172,12 @@ module axi4_master #(
                         line_buf[cap[$clog2(LINE_WORDS)-1:0]] <= req_wdata;
                         cap <= cap + 1'b1;
                     end
-                    if (awvalid && awready)     aw_done <= 1'b1;
+                    if (awvalid && awready) aw_done <= 1'b1;
                     if (wvalid && wready) begin
                         if (q_line) sent   <= sent + 1'b1;
                         else        w_done <= 1'b1;
                     end
-                    if (aw_all && w_all)        state <= RESP;
+                    if (aw_all && w_all) state <= RESP;
                 end
 
                 default: if (bvalid) state <= IDLE; // RESP
