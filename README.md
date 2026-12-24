@@ -15,7 +15,7 @@ and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 | **Performance** | 2.408 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.16), 2.422 with single-cycle memory; 1.53 DMIPS/MHz (Dhrystone 2.1); Embench-IoT 1.0: 1.06 per MHz (0.86 with the caches) |
 | **Software** | FreeRTOS V11.3.3 (its generic RISC-V port, unmodified): a self-checking demo of tasks, queues, semaphores, mutexes, software timers, the tick and an interrupt-driven UART |
 | **ASIC** | SKY130: the RV64 chip (core, 1 KB caches in RAM macros from `generate_ram`, peripherals) at 117.6 MHz, DRC/LVS clean, 1.31 mm² and 103 mW; the pipeline alone also at 117.6 MHz |
-| **Verification** | 81 riscv-tests and 9 of ours (interrupts, an access fault, `fence.i`, reserved encodings, returns), 56 riscv-arch-tests, Spike trace comparison, 218 riscv-formal checks (with single-cycle and with stalling memories), randomized cache tests, AXI protocol checkers and proofs of both bus masters, gate-level simulation of every netlist |
+| **Verification** | 81 riscv-tests and 10 of ours (interrupts, an access fault, `fence.i`, reserved encodings, illegal CSR accesses, returns), 56 riscv-arch-tests, Spike trace comparison, 218 riscv-formal checks (with single-cycle and with stalling memories), randomized cache tests, AXI protocol checkers and proofs of both bus masters, gate-level simulation of every netlist |
 
 ## Architecture
 
@@ -49,9 +49,9 @@ make test
 ```
 
 ```
-add          PASS (501 cycles)
+add          PASS (507 cycles)
 ...
-remu         PASS (367 cycles)
+returns      PASS (465 cycles)
 ```
 
 Tested on Ubuntu 24.04, as in CI.
@@ -60,7 +60,7 @@ Tested on Ubuntu 24.04, as in CI.
 
 | Command | What it does | Time |
 |---|---|---|
-| `make test` | riscv-tests (81) and ours (9: interrupts, an access fault, `fence.i`, reserved encodings, returns) in Verilator | seconds |
+| `make test` | riscv-tests (81) and ours (10: interrupts, an access fault, `fence.i`, reserved encodings, illegal CSR accesses, returns) in Verilator | seconds |
 | `make rand-test` | the same from randomized initial state | seconds |
 | `make stall-test` | the same with both memories stalling at random | seconds |
 | `make cache-test` | the same through caches, in eight configurations; then the caches under random traffic | ~10 min |
