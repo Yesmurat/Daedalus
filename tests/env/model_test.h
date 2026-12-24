@@ -30,28 +30,28 @@ test's data can't collide with it.
 #endif
 
 #if XLEN == 64
-  #define ALIGNMENT 3
+	#define ALIGNMENT 3
 #else
-  #define ALIGNMENT 2
+	#define ALIGNMENT 2
 #endif
 
 #define RVMODEL_DATA_SECTION
 
 #define RVMODEL_BOOT
 
-#define RVMODEL_HALT              \
-  li   x31, HALT_ADDR;            \
-  sw   x0, 0(x31);                \
+#define RVMODEL_HALT                \
+	li   x31, HALT_ADDR;            \
+	sw   x0, 0(x31);                \
 1:  j 1b
 
-#define RVMODEL_DATA_BEGIN                \
-  RVMODEL_DATA_SECTION                    \
-  .align ALIGNMENT;                       \
-  .global begin_signature; begin_signature:
+#define RVMODEL_DATA_BEGIN                  \
+	RVMODEL_DATA_SECTION                    \
+	.align ALIGNMENT;                       \
+	.global begin_signature; begin_signature:
 
-#define RVMODEL_DATA_END                  \
-  .align ALIGNMENT;                       \
-  .global end_signature; end_signature:
+#define RVMODEL_DATA_END                    \
+	.align ALIGNMENT;                       \
+	.global end_signature; end_signature:
 
 #define RVMODEL_IO_INIT
 #define RVMODEL_IO_WRITE_STR(_R, _STR)

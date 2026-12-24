@@ -50,16 +50,16 @@ export PATH := $(abspath $(BUILD)/bin):$(PATH)
 
 all: $(STAMP)
 	@for r in $(RUNS); do \
-	  $(MAKE) --no-print-directory -k -j$(JOBS) -C $(CORE)/$$r all >/dev/null 2>&1; \
+		$(MAKE) --no-print-directory -k -j$(JOBS) -C $(CORE)/$$r all >/dev/null 2>&1; \
 	done; \
 	pass=0; fail=0; \
 	for r in $(RUNS); do \
-	  for d in $$(cd $(CORE)/$$r && ls -d */ | tr -d /); do \
-	    st=$$(cut -d' ' -f1 $(CORE)/$$r/$$d/status 2>/dev/null || echo ERROR); \
-	    secs=$$(cut -d' ' -f3 $(CORE)/$$r/$$d/status 2>/dev/null); \
-	    printf "%-30s %-6s %5ss\n" $$r/$$d $$st "$$secs"; \
-	    if [ "$$st" = PASS ]; then pass=$$((pass+1)); else fail=$$((fail+1)); fi; \
-	  done; \
+		for d in $$(cd $(CORE)/$$r && ls -d */ | tr -d /); do \
+			st=$$(cut -d' ' -f1 $(CORE)/$$r/$$d/status 2>/dev/null || echo ERROR); \
+			secs=$$(cut -d' ' -f3 $(CORE)/$$r/$$d/status 2>/dev/null); \
+			printf "%-30s %-6s %5ss\n" $$r/$$d $$st "$$secs"; \
+			if [ "$$st" = PASS ]; then pass=$$((pass+1)); else fail=$$((fail+1)); fi; \
+		done; \
 	done; \
 	echo "$$pass passed, $$fail failed"; \
 	[ $$fail -eq 0 ]
@@ -87,15 +87,15 @@ CHECKS_DIR = cp -r $(RISCV_FORMAL)/checks $(TREE)/checks && \
 # (The generated .sby files depend on AIGSMT: `make clean` after changing it.)
 $(STAMP): $(addsuffix .cfg,$(RUNS)) wrapper.sv $(RTL) Makefile | $(BUILD)/bin/sby
 	@test -f $(RISCV_FORMAL)/checks/genchecks.py && test -f $(SBY_SRC)/sby.py || { \
-	  echo "riscv-formal or sby missing: git submodule update --init vendor/riscv-formal vendor/sby"; exit 1; }
+		echo "riscv-formal or sby missing: git submodule update --init vendor/riscv-formal vendor/sby"; exit 1; }
 	@rm -rf $(TREE) && mkdir -p $(CORE)
 	@$(CHECKS_DIR)
 	@ln -s $(RISCV_FORMAL)/insns $(TREE)/insns
 	@for r in $(RUNS); do \
-	  { cat $$r.cfg; echo; echo "[verilog-files]"; \
-	    echo "$(abspath wrapper.sv)"; for f in $(RTL); do echo $$f; done; } > $(CORE)/$$r.cfg; \
-	  (cd $(CORE) && python3 $(RISCV_FORMAL)/checks/genchecks.py $$r >/dev/null) || exit 1; \
-	  sed -i -e '/^skip /d' -e 's/^mode bmc$$/mode bmc\naigsmt $(AIGSMT)/' $(CORE)/$$r/*.sby; \
+		{ cat $$r.cfg; echo; echo "[verilog-files]"; \
+			echo "$(abspath wrapper.sv)"; for f in $(RTL); do echo $$f; done; } > $(CORE)/$$r.cfg; \
+		(cd $(CORE) && python3 $(RISCV_FORMAL)/checks/genchecks.py $$r >/dev/null) || exit 1; \
+		sed -i -e '/^skip /d' -e 's/^mode bmc$$/mode bmc\naigsmt $(AIGSMT)/' $(CORE)/$$r/*.sby; \
 	done
 	@touch $@
 
@@ -121,13 +121,13 @@ AXI_SBY := $(wildcard axi/*.sby)
 axi: | $(BUILD)/bin/sby
 	@mkdir -p $(BUILD)/axi; fail=0; \
 	for f in $(AXI_SBY); do \
-	  n=$$(basename $$f .sby); \
-	  for t in $$(sed -n '/^\[tasks\]/,/^\[options\]/p' $$f | grep -v '^\[' | grep -v '^$$'); do \
-	    (cd axi && sby -f -d ../$(BUILD)/axi/$${n}_$$t $$n.sby $$t >/dev/null 2>&1); \
-	    st=$$(cut -d' ' -f1 $(BUILD)/axi/$${n}_$$t/status 2>/dev/null); \
-	    printf "%-30s %s\n" $$n/$$t "$${st:-ERROR}"; \
-	    [ "$$st" = PASS ] || fail=1; \
-	  done; \
+		n=$$(basename $$f .sby); \
+		for t in $$(sed -n '/^\[tasks\]/,/^\[options\]/p' $$f | grep -v '^\[' | grep -v '^$$'); do \
+			(cd axi && sby -f -d ../$(BUILD)/axi/$${n}_$$t $$n.sby $$t >/dev/null 2>&1); \
+			st=$$(cut -d' ' -f1 $(BUILD)/axi/$${n}_$$t/status 2>/dev/null); \
+			printf "%-30s %s\n" $$n/$$t "$${st:-ERROR}"; \
+			[ "$$st" = PASS ] || fail=1; \
+		done; \
 	done; \
 	exit $$fail
 

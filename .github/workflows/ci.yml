@@ -1,108 +1,108 @@
 name: CI
 
 on:
-  push:
-  pull_request:
+    push:
+    pull_request:
 
 jobs:
-  test:
-    # Pinned, not ubuntu-latest: everything here - formal verification's
-    # pinned SymbiYosys, the synthesis numbers in docs/ - is built and
-    # measured with Ubuntu 24.04's tools (Yosys 0.33, Verilator 5.020). ubuntu-latest moved to 26.04, whose
-    # newer Yosys no longer has a command that sby release uses.
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
+    test:
+        # Pinned, not ubuntu-latest: everything here - formal verification's
+        # pinned SymbiYosys, the synthesis numbers in docs/ - is built and
+        # measured with Ubuntu 24.04's tools (Yosys 0.33, Verilator 5.020). ubuntu-latest moved to 26.04, whose
+        # newer Yosys no longer has a command that sby release uses.
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v4
 
-      - name: Install toolchain
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf picolibc-riscv64-unknown-elf python3 python3-click yosys
+            - name: Install toolchain
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf picolibc-riscv64-unknown-elf python3 python3-click yosys
 
-      - name: Fetch riscv-formal, SymbiYosys, FreeRTOS and Embench-IoT (submodules)
-        run: git submodule update --init --depth 1 vendor/riscv-formal vendor/sby vendor/freertos vendor/embench-iot
+            - name: Fetch riscv-formal, SymbiYosys, FreeRTOS and Embench-IoT (submodules)
+              run: git submodule update --init --depth 1 vendor/riscv-formal vendor/sby vendor/freertos vendor/embench-iot
 
-      - name: Run the RV64IM test suite
-        run: make test
+            - name: Run the RV64IM test suite
+              run: make test
 
-      - name: Check the multiplier and divider against a reference model
-        run: make mdu-test
+            - name: Check the multiplier and divider against a reference model
+              run: make mdu-test
 
-      - name: Run the test suite from randomized initial state
-        run: make rand-test
+            - name: Run the test suite from randomized initial state
+              run: make rand-test
 
-      - name: Run the test suite with memories stalling at random
-        run: make stall-test
+            - name: Run the test suite with memories stalling at random
+              run: make stall-test
 
-      - name: Run the test suite through caches, and the caches under random traffic
-        run: make cache-test
+            - name: Run the test suite through caches, and the caches under random traffic
+              run: make cache-test
 
-      - name: Run the test suite and FreeRTOS on the chip, from its pins
-        run: make chip-rtl-test
+            - name: Run the test suite and FreeRTOS on the chip, from its pins
+              run: make chip-rtl-test
 
-      - name: Formal verification (riscv-formal)
-        shell: bash
-        run: mkdir -p formal/build && make formal | tee formal/build/summary.txt
+            - name: Formal verification (riscv-formal)
+              shell: bash
+              run: mkdir -p formal/build && make formal | tee formal/build/summary.txt
 
-      - name: Prove the AXI4 and AXI4-Lite masters (SymbiYosys, ABC pdr)
-        shell: bash
-        run: make formal-axi | tee formal/build/axi.txt
+            - name: Prove the AXI4 and AXI4-Lite masters (SymbiYosys, ABC pdr)
+              shell: bash
+              run: make formal-axi | tee formal/build/axi.txt
 
-      - name: Synthesize with Yosys and run the test suite on the netlist
-        run: make synth-test
+            - name: Synthesize with Yosys and run the test suite on the netlist
+              run: make synth-test
 
-      - name: Run CoreMark on the SoC (simulated)
-        shell: bash
-        run: mkdir -p bench/build && make coremark | tee bench/build/coremark.log
+            - name: Run CoreMark on the SoC (simulated)
+              shell: bash
+              run: mkdir -p bench/build && make coremark | tee bench/build/coremark.log
 
-      - name: Run CoreMark on the SoC with caches (simulated)
-        shell: bash
-        run: make coremark-cache | tee bench/build/coremark-cache.log
+            - name: Run CoreMark on the SoC with caches (simulated)
+              shell: bash
+              run: make coremark-cache | tee bench/build/coremark-cache.log
 
-      - name: Run FreeRTOS on the SoC, with and without caches (simulated)
-        shell: bash
-        run: make rtos-test | tee bench/build/rtos.log
+            - name: Run FreeRTOS on the SoC, with and without caches (simulated)
+              shell: bash
+              run: make rtos-test | tee bench/build/rtos.log
 
-      - name: Run Dhrystone and Embench-IoT, with and without caches (simulated)
-        shell: bash
-        run: |
-          set -o pipefail
-          make dhrystone | tee bench/build/dhrystone.log
-          make dhrystone-cache | tee bench/build/dhrystone-cache.log
-          make embench | tee bench/build/embench.log
-          make embench-cache | tee bench/build/embench-cache.log
+            - name: Run Dhrystone and Embench-IoT, with and without caches (simulated)
+              shell: bash
+              run: |
+                  set -o pipefail
+                  make dhrystone | tee bench/build/dhrystone.log
+                  make dhrystone-cache | tee bench/build/dhrystone-cache.log
+                  make embench | tee bench/build/embench.log
+                  make embench-cache | tee bench/build/embench-cache.log
 
-      - name: Report formal, CoreMark and synthesis area
-        run: |
-          {
-            echo '## Formal verification (riscv-formal: depth 25, the register check 15; and with stalling memory)'
-            echo '```'
-            tail -n 1 formal/build/summary.txt
-            echo '```'
-            echo '## AXI masters, proven (any depth)'
-            echo '```'
-            cat formal/build/axi.txt
-            echo '```'
-            echo '## CoreMark with 4 KB caches, 10-cycle memory (simulated)'
-            echo '```'
-            sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark-cache.log
-            echo '```'
-            echo '## CoreMark, single-cycle memory: the core alone (simulated)'
-            echo '```'
-            sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark.log
-            echo '```'
-            echo '## Dhrystone 2.1 and Embench-IoT 1.0 (simulated)'
-            echo '```'
-            for f in dhrystone dhrystone-cache embench embench-cache; do grep -a '^PASS\|^FAIL' bench/build/$f.log | sed "s/^/$f: /"; done
-            echo '```'
-            echo '## Embench-IoT per program, with caches'
-            sed -n '/^| Program/,/^$/p' bench/build/embench-cache.log
-            echo '## FreeRTOS demo (simulated)'
-            echo '```'
-            grep -a '^==\|^  [a-z]*: \(ok\|FAILED\)\|^PASS\|^FAIL' bench/build/rtos.log
-            echo '```'
-            echo '## Synthesis area (`riscv` core, generic Yosys cells)'
-            echo '```'
-            sed -n '/=== riscv ===/,$p' synth/build/generic.stat
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+            - name: Report formal, CoreMark and synthesis area
+              run: |
+                  {
+                      echo '## Formal verification (riscv-formal: depth 25, the register check 15; and with stalling memory)'
+                      echo '```'
+                      tail -n 1 formal/build/summary.txt
+                      echo '```'
+                      echo '## AXI masters, proven (any depth)'
+                      echo '```'
+                      cat formal/build/axi.txt
+                      echo '```'
+                      echo '## CoreMark with 4 KB caches, 10-cycle memory (simulated)'
+                      echo '```'
+                      sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark-cache.log
+                      echo '```'
+                      echo '## CoreMark, single-cycle memory: the core alone (simulated)'
+                      echo '```'
+                      sed -n '/^PASS\|^FAIL/,$p' bench/build/coremark.log
+                      echo '```'
+                      echo '## Dhrystone 2.1 and Embench-IoT 1.0 (simulated)'
+                      echo '```'
+                      for f in dhrystone dhrystone-cache embench embench-cache; do grep -a '^PASS\|^FAIL' bench/build/$f.log | sed "s/^/$f: /"; done
+                      echo '```'
+                      echo '## Embench-IoT per program, with caches'
+                      sed -n '/^| Program/,/^$/p' bench/build/embench-cache.log
+                      echo '## FreeRTOS demo (simulated)'
+                      echo '```'
+                      grep -a '^==\|^  [a-z]*: \(ok\|FAILED\)\|^PASS\|^FAIL' bench/build/rtos.log
+                      echo '```'
+                      echo '## Synthesis area (`riscv` core, generic Yosys cells)'
+                      echo '```'
+                      sed -n '/=== riscv ===/,$p' synth/build/generic.stat
+                      echo '```'
+                  } >> "$GITHUB_STEP_SUMMARY"

@@ -22,19 +22,19 @@ as scratch for that store - none of the vendored test bodies use it.
 
 #define SIGNATURE_ADDR 0x80002ffc
 
-#define RVTEST_RV32U \
-  .macro init;       \
-  .endm
+#define RVTEST_RV32U   \
+	.macro init;       \
+	.endm
 
 #define RVTEST_RV64U RVTEST_RV32U
 
-#define RVTEST_CODE_BEGIN \
-  .section .text.init;    \
-  .align 2;                \
-  .globl _start;           \
-_start:                    \
-  li TESTNUM, 0;           \
-  init;
+#define RVTEST_CODE_BEGIN    \
+	.section .text.init;     \
+	.align 2;                \
+	.globl _start;           \
+_start:                      \
+	li TESTNUM, 0;           \
+	init;
 
 #define RVTEST_CODE_END
 
@@ -45,20 +45,20 @@ _start:                    \
 // (sim/chip_top.sv)
 #define FLUSH_RESULT .word 0x0000100f
 
-#define RVTEST_PASS          \
-  li   TESTNUM, 1;           \
-  li   x31, SIGNATURE_ADDR;  \
-  sw   TESTNUM, 0(x31);      \
-  FLUSH_RESULT;              \
+#define RVTEST_PASS            \
+	li   TESTNUM, 1;           \
+	li   x31, SIGNATURE_ADDR;  \
+	sw   TESTNUM, 0(x31);      \
+	FLUSH_RESULT;              \
 2:  j 2b
 
-#define RVTEST_FAIL           \
-1:  beqz TESTNUM, 1b;         \
-  slli TESTNUM, TESTNUM, 1;   \
-  ori  TESTNUM, TESTNUM, 1;   \
-  li   x31, SIGNATURE_ADDR;   \
-  sw   TESTNUM, 0(x31);       \
-  FLUSH_RESULT;               \
+#define RVTEST_FAIL             \
+1:  beqz TESTNUM, 1b;           \
+	slli TESTNUM, TESTNUM, 1;   \
+	ori  TESTNUM, TESTNUM, 1;   \
+	li   x31, SIGNATURE_ADDR;   \
+	sw   TESTNUM, 0(x31);       \
+	FLUSH_RESULT;               \
 2:  j 2b
 
 #define RVTEST_DATA_BEGIN .align 4;

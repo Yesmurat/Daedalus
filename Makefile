@@ -57,7 +57,7 @@ $(SPIKE_BIN):
 define run_riscv_tests
 	@fail=0; \
 	for t in $(TESTS); do \
-	  $(1) +TESTNAME=$$t +MEM=tests/build/$$t.hex || fail=1; \
+		$(1) +TESTNAME=$$t +MEM=tests/build/$$t.hex || fail=1; \
 	done; \
 	exit $$fail
 endef
@@ -74,18 +74,18 @@ RAND_SEEDS ?= 1 2 3
 
 rand-test: tests
 	$(MAKE) -C sim rand
-	@fail=0; \
-	for s in $(RAND_SEEDS); do \
-	  pass=0; \
-	  for t in $(TESTS); do \
-	    if out=$$(sim/obj_dir_rand/Vtop +verilator+rand+reset+2 +verilator+seed+$$s \
-	              +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
-	      pass=$$((pass + 1)); \
-	    else \
-	      fail=1; echo "seed $$s: $$out"; \
-	    fi; \
-	  done; \
-	  echo "seed $$s: $$pass/$(words $(TESTS)) PASS"; \
+	@fail=0;     \
+	for s in $(RAND_SEEDS); do       \
+		pass=0; \
+		for t in $(TESTS); do \
+			if out=$$(sim/obj_dir_rand/Vtop +verilator+rand+reset+2 +verilator+seed+$$s \
+			          +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
+				pass=$$((pass + 1)); \
+			else \
+				fail=1; echo "seed $$s: $$out"; \
+			fi; \
+		done;   \
+		echo "seed $$s: $$pass/$(words $(TESTS)) PASS"; \
 	done; \
 	exit $$fail
 
@@ -96,18 +96,18 @@ rand-test: tests
 STALL_PCT ?= 30
 
 stall-test: sim tests
-	@fail=0; \
-	for s in $(RAND_SEEDS); do \
-	  pass=0; \
-	  for t in $(TESTS); do \
-	    if out=$$(sim/obj_dir/Vtop +verilator+seed+$$s +ISTALL=$(STALL_PCT) +DSTALL=$(STALL_PCT) +MAX_CYCLES=5000000 \
-	              +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
-	      pass=$$((pass + 1)); \
-	    else \
-	      fail=1; echo "seed $$s: $$out"; \
-	    fi; \
-	  done; \
-	  echo "seed $$s: $$pass/$(words $(TESTS)) PASS with $(STALL_PCT)% memory stalls"; \
+	@fail=0;     \
+	for s in $(RAND_SEEDS); do       \
+		pass=0; \
+		for t in $(TESTS); do \
+			if out=$$(sim/obj_dir/Vtop +verilator+seed+$$s +ISTALL=$(STALL_PCT) +DSTALL=$(STALL_PCT) +MAX_CYCLES=5000000 \
+			          +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
+				pass=$$((pass + 1)); \
+			else \
+				fail=1; echo "seed $$s: $$out"; \
+			fi; \
+		done;   \
+		echo "seed $$s: $$pass/$(words $(TESTS)) PASS with $(STALL_PCT)% memory stalls"; \
 	done; \
 	exit $$fail
 
@@ -129,21 +129,21 @@ CACHE_CONFIGS ?= 4096:4096:16:4:10:0:wb:4:2 4096:4096:16:4:10:0:wt:4:2 1024:1024
                  4096:4096:16:4:10:0:wt:4:4 128:64:16:1:3:20:wt:2:2
 
 cache-test: tests
-	@fail=0; \
+	@fail=0;     \
 	for c in $(CACHE_CONFIGS); do \
-	  set -- $$(echo $$c | sed 's/:wb:/:1:/; s/:wt:/:0:/' | tr : ' '); \
-	  $(MAKE) -s -C sim cache ICACHE=$$1 DCACHE=$$2 LINE=$$3 WB=$$4 WBACK=$$7 IWAYS=$$8 DWAYS=$$9 >/dev/null || exit 1; \
-	  pass=0; \
-	  for t in $(CACHED_TESTS); do \
-	    if out=$$(sim/obj_dir_cache_$$1_$$2_$$3_$$4_$$7_$$8_$$9/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 +MAX_CYCLES=5000000 \
-	              +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
-	      pass=$$((pass + 1)); \
-	    else \
-	      fail=1; echo "$$c: $$out"; \
-	    fi; \
-	  done; \
-	  printf "I\$$ %5s B, D\$$ %5s B %s, %d/%d-way, %2s B lines, %d-entry buffer, latency %2s+%-2s: %d/%d PASS\n" \
-	    $$1 $$2 $$(echo $$c | sed 's/.*:wb:.*/write-back/; s/.*:wt:.*/write-through/') $$8 $$9 $$3 $$4 $$5 $$6 $$pass $(words $(CACHED_TESTS)); \
+		set -- $$(echo $$c | sed 's/:wb:/:1:/; s/:wt:/:0:/' | tr : ' '); \
+		$(MAKE) -s -C sim cache ICACHE=$$1 DCACHE=$$2 LINE=$$3 WB=$$4 WBACK=$$7 IWAYS=$$8 DWAYS=$$9 >/dev/null || exit 1; \
+		pass=0; \
+		for t in $(CACHED_TESTS); do \
+			if out=$$(sim/obj_dir_cache_$$1_$$2_$$3_$$4_$$7_$$8_$$9/Vtop +verilator+seed+1 +MEMLAT=$$5 +MEMJITTER=$$6 +MAX_CYCLES=5000000 \
+			          +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
+				pass=$$((pass + 1)); \
+			else \
+				fail=1; echo "$$c: $$out"; \
+			fi; \
+		done;   \
+		printf "I\$$ %5s B, D\$$ %5s B %s, %d/%d-way, %2s B lines, %d-entry buffer, latency %2s+%-2s: %d/%d PASS\n" \
+			$$1 $$2 $$(echo $$c | sed 's/.*:wb:.*/write-back/; s/.*:wt:.*/write-through/') $$8 $$9 $$3 $$4 $$5 $$6 $$pass $(words $(CACHED_TESTS)); \
 	done; \
 	echo "Randomized memory-system test (sim/cache):"; \
 	$(MAKE) -s --no-print-directory -C sim/cache || fail=1; \
@@ -171,13 +171,13 @@ chip-rtos:
 chip-run: tests chip-rtos
 	@fail=0; pass=0; \
 	for t in $(CACHED_TESTS); do \
-	  if out=$$($(CHIP_SIM) +verilator+seed+1 +verilator+rand+reset+2 +MAX_CYCLES=5000000 \
-	            +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
-	    pass=$$((pass + 1)); \
-	  else \
-	    fail=1; echo "$$out"; \
-	  fi; \
-	done; \
+		if out=$$($(CHIP_SIM) +verilator+seed+1 +verilator+rand+reset+2 +MAX_CYCLES=5000000 \
+		          +TESTNAME=$$t +MEM=tests/build/$$t.hex 2>&1); then \
+			pass=$$((pass + 1)); \
+		else \
+			fail=1; echo "$$out"; \
+		fi; \
+	done;   \
 	echo "the chip: $$pass/$(words $(CACHED_TESTS)) PASS"; \
 	$(CHIP_SIM) +UART +verilator+seed+1 +verilator+rand+reset+2 +MAX_CYCLES=40000000 +TESTNAME=freertos \
 		+MEM=$(CHIP_RTOS_DIR)/rtos.hex || fail=1; \
@@ -191,11 +191,11 @@ chip-compare: tests chip-rtos
 	@$(MAKE) -s --no-print-directory -C sim chip >/dev/null
 	@fail=0; n=0; \
 	for t in $(CACHED_TESTS) freertos; do \
-	  args="+MEM=tests/build/$$t.hex +MAX_CYCLES=5000000"; \
-	  if [ $$t = freertos ]; then args="+MEM=$(CHIP_RTOS_DIR)/rtos.hex +UART +MAX_CYCLES=40000000"; fi; \
-	  a=$$($(CHIP_SIM) +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
-	  b=$$(sim/obj_dir_chip/Vchip_top +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
-	  if [ "$$a" = "$$b" ]; then n=$$((n + 1)); else fail=1; echo "netlist: $$a  RTL: $$b"; fi; \
+		args="+MEM=tests/build/$$t.hex +MAX_CYCLES=5000000"; \
+		if [ $$t = freertos ]; then args="+MEM=$(CHIP_RTOS_DIR)/rtos.hex +UART +MAX_CYCLES=40000000"; fi; \
+		a=$$($(CHIP_SIM) +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
+		b=$$(sim/obj_dir_chip/Vchip_top +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
+		if [ "$$a" = "$$b" ]; then n=$$((n + 1)); else fail=1; echo "netlist: $$a  RTL: $$b"; fi; \
 	done; \
 	echo "cycle counts as the RTL's: $$n/$(words $(CACHED_TESTS) freertos)"; \
 	exit $$fail
@@ -220,10 +220,10 @@ synth-test: synth tests
 spike-check: sim tests spike
 	@fail=0; \
 	for t in $(SPIKE_TESTS); do \
-	  SIM_TRACE=tests/build/$$t.trace.log \
-	    sim/obj_dir/Vtop +TESTNAME=$$t +MEM=tests/build/$$t.hex >/dev/null; \
-	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/spike_diff.py tests/build/$$t.elf tests/build/$$t.trace.log 2>&1) || fail=1; \
-	  printf "%-12s %s\n" $$t "$$result"; \
+		SIM_TRACE=tests/build/$$t.trace.log \
+			sim/obj_dir/Vtop +TESTNAME=$$t +MEM=tests/build/$$t.hex >/dev/null; \
+		result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/spike_diff.py tests/build/$$t.elf tests/build/$$t.trace.log 2>&1) || fail=1; \
+		printf "%-12s %s\n" $$t "$$result"; \
 	done; \
 	exit $$fail
 
@@ -237,14 +237,14 @@ spike-check: sim tests spike
 arch-test-check: sim arch-tests spike
 	@fail=0; \
 	for t in $(ARCH_TESTS); do \
-	  elf=tests/build-arch/$$t.elf; \
-	  sig_start=$$(riscv64-unknown-elf-nm $$elf | awk '$$3=="begin_signature"{print $$1}'); \
-	  sig_end=$$(riscv64-unknown-elf-nm $$elf | awk '$$3=="end_signature"{print $$1}'); \
-	  SIM_SIG=tests/build-arch/$$t.sig.log \
-	    sim/obj_dir/Vtop +TESTNAME=$$t +MEM=tests/build-arch/$$t.hex \
-	    +SIG_START=$$sig_start +SIG_END=$$sig_end >/dev/null; \
-	  result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/arch_test_diff.py $$elf tests/build-arch/$$t.sig.log 2>&1) || fail=1; \
-	  printf "%-12s %s\n" $$t "$$result"; \
+		elf=tests/build-arch/$$t.elf; \
+		sig_start=$$(riscv64-unknown-elf-nm $$elf | awk '$$3=="begin_signature"{print $$1}'); \
+		sig_end=$$(riscv64-unknown-elf-nm $$elf | awk '$$3=="end_signature"{print $$1}'); \
+		SIM_SIG=tests/build-arch/$$t.sig.log \
+			sim/obj_dir/Vtop +TESTNAME=$$t +MEM=tests/build-arch/$$t.hex \
+			+SIG_START=$$sig_start +SIG_END=$$sig_end >/dev/null; \
+		result=$$(SPIKE_BIN=$(abspath $(SPIKE_BIN)) python3 scripts/arch_test_diff.py $$elf tests/build-arch/$$t.sig.log 2>&1) || fail=1; \
+		printf "%-12s %s\n" $$t "$$result"; \
 	done; \
 	exit $$fail
 

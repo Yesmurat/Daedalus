@@ -25,24 +25,24 @@ leaves those two alone.
 // mtimecmp = mtime + delta (delta in a register; mtime's high word assumed
 // zero). The low word goes to its maximum first, so the compare never sees
 // a value that's too small on the way (the privileged spec's sequence).
-#define TIMER_IN(delta, tmp1, tmp2) \
-  li tmp1, MTIMECMP;                \
-  li tmp2, -1;                      \
-  sw tmp2, 0(tmp1);                 \
-  li tmp1, MTIMECMPH;               \
-  sw zero, 0(tmp1);                 \
-  li tmp1, MTIME;                   \
-  lw tmp2, 0(tmp1);                 \
-  add tmp2, tmp2, delta;            \
-  li tmp1, MTIMECMP;                \
-  sw tmp2, 0(tmp1);
+#define TIMER_IN(delta, tmp1, tmp2)   \
+	li tmp1, MTIMECMP;                \
+	li tmp2, -1;                      \
+	sw tmp2, 0(tmp1);                 \
+	li tmp1, MTIMECMPH;               \
+	sw zero, 0(tmp1);                 \
+	li tmp1, MTIME;                   \
+	lw tmp2, 0(tmp1);                 \
+	add tmp2, tmp2, delta;            \
+	li tmp1, MTIMECMP;                \
+	sw tmp2, 0(tmp1);
 
 // mtimecmp = maximum: no timer interrupt
-#define TIMER_OFF(tmp1, tmp2) \
-  li tmp1, MTIMECMPH;         \
-  li tmp2, -1;                \
-  sw tmp2, 0(tmp1);           \
-  li tmp1, MTIMECMP;          \
-  sw tmp2, 0(tmp1);
+#define TIMER_OFF(tmp1, tmp2)   \
+	li tmp1, MTIMECMPH;         \
+	li tmp2, -1;                \
+	sw tmp2, 0(tmp1);           \
+	li tmp1, MTIMECMP;          \
+	sw tmp2, 0(tmp1);
 
 #endif

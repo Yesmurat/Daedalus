@@ -38,23 +38,23 @@ SOURCES := memsys.sv ../axi_mem.sv ../axi4_check.sv ../../rtl/bus/axi4_master.sv
 all:
 	@fail=0; \
 	for c in $(CONFIGS); do \
-	  pol=$$(echo $$c | sed 's/.*:wb:.*/write-back/; s/.*:wt:.*/write-through/'); \
-	  set -- $$(echo $$c | sed 's/:wb:/:1:/; s/:wt:/:0:/' | tr : ' '); \
-	  d=obj_dir_mem$(RAM_SUF)_$$1_$$2_$$3_$$4_$$5_$$6_$$7; \
-	  $(MAKE) -s $$d/Vmemsys ICACHE=$$1 DCACHE=$$2 LINE=$$3 WB=$$4 WBACK=$$5 IWAYS=$$6 DWAYS=$$7 BUILD=$$d || exit 1; \
-	  for t in $(TIMINGS); do \
-	    set -- $$(echo $$c:$$t | sed 's/:wb:/:1:/; s/:wt:/:0:/' | tr : ' '); \
-	    out=$$(cd $$d && ./Vmemsys +CYCLES=$(CYCLES) +SEED=$(SEED) +MEMLAT=$$8 +MEMJITTER=$$9) || fail=1; \
-	    printf "I\$$ %5s B, D\$$ %5s B %-13s, %d/%d-way, %2s B lines, %d-entry buffer, latency %2s+%-2s: %s\n" \
-	      $$1 $$2 "$$pol" $$6 $$7 $$3 $$4 $$8 $$9 "$$out"; \
-	  done; \
+		pol=$$(echo $$c | sed 's/.*:wb:.*/write-back/; s/.*:wt:.*/write-through/'); \
+		set -- $$(echo $$c | sed 's/:wb:/:1:/; s/:wt:/:0:/' | tr : ' '); \
+		d=obj_dir_mem$(RAM_SUF)_$$1_$$2_$$3_$$4_$$5_$$6_$$7;     \
+		$(MAKE) -s $$d/Vmemsys ICACHE=$$1 DCACHE=$$2 LINE=$$3 WB=$$4 WBACK=$$5 IWAYS=$$6 DWAYS=$$7 BUILD=$$d || exit 1; \
+		for t in $(TIMINGS); do \
+			set -- $$(echo $$c:$$t | sed 's/:wb:/:1:/; s/:wt:/:0:/' | tr : ' '); \
+			out=$$(cd $$d && ./Vmemsys +CYCLES=$(CYCLES) +SEED=$(SEED) +MEMLAT=$$8 +MEMJITTER=$$9) || fail=1; \
+			printf "I\$$ %5s B, D\$$ %5s B %-13s, %d/%d-way, %2s B lines, %d-entry buffer, latency %2s+%-2s: %s\n" \
+				$$1 $$2 "$$pol" $$6 $$7 $$3 $$4 $$8 $$9 "$$out"; \
+		done; \
 	done; \
 	for c in $(LRU_CONFIGS); do \
-	  set -- $$(echo $$c | tr : ' '); \
-	  d=obj_dir_lru_$$1_$$2; \
-	  $(MAKE) -s $$d/Vcache_lru LRU_SETS=$$1 LRU_WAYS=$$2 BUILD=$$d || exit 1; \
-	  out=$$($$d/Vcache_lru +CYCLES=$(CYCLES) +SEED=$(SEED)) || fail=1; \
-	  printf "LRU, %3s sets of %s ways: %s\n" $$1 $$2 "$$out"; \
+		set -- $$(echo $$c | tr : ' '); \
+		d=obj_dir_lru_$$1_$$2; \
+		$(MAKE) -s $$d/Vcache_lru LRU_SETS=$$1 LRU_WAYS=$$2 BUILD=$$d || exit 1; \
+		out=$$($$d/Vcache_lru +CYCLES=$(CYCLES) +SEED=$(SEED)) || fail=1; \
+		printf "LRU, %3s sets of %s ways: %s\n" $$1 $$2 "$$out"; \
 	done; \
 	exit $$fail
 
