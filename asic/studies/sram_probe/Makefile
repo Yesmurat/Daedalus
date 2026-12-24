@@ -17,6 +17,7 @@ LEF_OUT := $(BUILD)/sram_probe/$(SRAM).lef
 
 DOCKER_RUN := docker run --rm --user $(shell id -u):$(shell id -g) -e HOME=/tmp \
               -v $(ROOT):/work -w /OpenROAD-flow-scripts/flow $(IMAGE)
+
 ORFS = $(DOCKER_RUN) bash -c 'source ../env.sh >/dev/null && make \
        DESIGN_CONFIG=/work/asic/studies/sram_probe/config.mk WORK_HOME=/work/asic/build $(1)' \
        > $(BUILD)/sram_probe_$(1).log 2>&1 \
