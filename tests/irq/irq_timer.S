@@ -1,6 +1,8 @@
-// Timer interrupt: held off while disabled, taken once enabled, with the
-// handler seeing the right mcause and mstatus; and one set in the future
-// doesn't come early.
+/*
+Timer interrupt: held off while disabled, taken once enabled, with the
+handler seeing the right mcause and mstatus; and one set in the future
+doesn't come early.
+*/
 #include "riscv_test.h"
 #include "test_macros.h"
 #include "irq.h"

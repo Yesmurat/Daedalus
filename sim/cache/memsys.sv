@@ -1,7 +1,9 @@
-// The cached memory system as the pipeline sees it, for the randomized
-// test (cache_main.cpp): the L1 caches (rtl/cache/l1.sv), their AXI4 master
-// (rtl/bus/axi4_master.sv) and the latency-model main memory on that link
-// (sim/axi_mem.sv), with the protocol checker. Simulation only.
+/*
+The cached memory system as the pipeline sees it, for the randomized
+test (cache_main.cpp): the L1 caches (rtl/cache/l1.sv), their AXI4 master
+(rtl/bus/axi4_master.sv) and the latency-model main memory on that link
+(sim/axi_mem.sv), with the protocol checker. Simulation only.
+*/
 module memsys #(
 
     parameter int XLEN         = 64,

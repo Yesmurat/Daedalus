@@ -1,14 +1,16 @@
-// Formal properties of the core's I/O port (rtl/bus/io_port.sv), proven
-// with SymbiYosys (io_port.sby). Every input is free each cycle, except
-// that the pipeline advances only when the port isn't stalling it, and the
-// slave keeps the AXI4-Lite rules (assumed); the port must:
-//
-//   - hold each VALID, and what it carries, until READY;
-//   - make each access taken into MEM exactly one AXI4-Lite access - a
-//     store reaches the peripheral once, never twice, never unasked - with
-//     its address, byte lanes and enables;
-//   - stall MEM until the answer, then give its word and whether it was
-//     an error.
+/*
+Formal properties of the core's I/O port (rtl/bus/io_port.sv), proven
+with SymbiYosys (io_port.sby). Every input is free each cycle, except
+that the pipeline advances only when the port isn't stalling it, and the
+slave keeps the AXI4-Lite rules (assumed); the port must:
+
+	- hold each VALID, and what it carries, until READY;
+	- make each access taken into MEM exactly one AXI4-Lite access - a
+	  store reaches the peripheral once, never twice, never unasked - with
+	  its address, byte lanes and enables;
+	- stall MEM until the answer, then give its word and whether it was
+	  an error.
+*/
 module io_port_formal (input logic clk);
 
     localparam int XLEN = 64;

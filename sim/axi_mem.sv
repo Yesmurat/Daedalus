@@ -1,24 +1,26 @@
-// Main memory as an AXI4 slave: a latency model, for simulation only.
-//
-// One array for instructions and data, one address map from RAM's base
-// (0x8000_0000), decoding only the low address bits; one transaction at a
-// time, incrementing bursts of XLEN-bit beats (the array is of 32-bit
-// words, as the images are):
-//
-//   - a read's first beat comes `latency` cycles after its address is
-//     taken, then one a cycle;
-//   - a write's data is taken a beat a cycle; its response comes
-//     `write_cycles` - 1 cycles after the last beat (at least 1), so the
-//     master is free when the memory is.
-//
-// `latency` is LATENCY unless overridden at run time with +MEMLAT=<cycles>,
-// and `write_cycles` is the latency unless set with +MEMWRITE=<cycles>;
-// +MEMJITTER=<cycles> adds a random 0..<cycles> to each (per
-// +verilator+seed), to vary the caches' timing - and then also holds its
-// READYs low in a quarter of the cycles, and pauses between read beats, so
-// the master must hold its VALIDs and data steady (AXI4 lets a slave do
-// both). Loaded like
-// rtl/memory/ram.sv: from INIT, or the +MEM plusarg.
+/*
+Main memory as an AXI4 slave: a latency model, for simulation only.
+
+One array for instructions and data, one address map from RAM's base
+(0x8000_0000), decoding only the low address bits; one transaction at a
+time, incrementing bursts of XLEN-bit beats (the array is of 32-bit
+words, as the images are):
+
+	- a read's first beat comes `latency` cycles after its address is
+	  taken, then one a cycle;
+	- a write's data is taken a beat a cycle; its response comes
+	  `write_cycles` - 1 cycles after the last beat (at least 1), so the
+	  master is free when the memory is.
+
+`latency` is LATENCY unless overridden at run time with +MEMLAT=<cycles>,
+and `write_cycles` is the latency unless set with +MEMWRITE=<cycles>;
++MEMJITTER=<cycles> adds a random 0..<cycles> to each (per
++verilator+seed), to vary the caches' timing - and then also holds its
+READYs low in a quarter of the cycles, and pauses between read beats, so
+the master must hold its VALIDs and data steady (AXI4 lets a slave do
+both). Loaded like
+rtl/memory/ram.sv: from INIT, or the +MEM plusarg.
+*/
 module axi_mem #(
 
     parameter int XLEN    = 64,

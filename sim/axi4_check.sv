@@ -1,18 +1,20 @@
-// Checks an AXI4 link - the core's master to main memory - every cycle, in
-// simulation (built with --assert): a failure stops the run.
-//
-//   - each channel's VALID stays up, and what it carries steady, until
-//     READY (AXI4: A3.2.1), and is low in reset;
-//   - a write's W beats number its AWLEN + 1, WLAST on the last only; a
-//     read's R beats the same with RLAST; a response only when one is
-//     owed;
-//   - the core's own rules (rtl/bus/axi4_master.sv): one transaction at a
-//     time, XLEN-bit beats, reads wrapping from an aligned word, writes
-//     incrementing, ID 0;
-//   - OKAY on every response: the core doesn't act on an error to a line
-//     fill or write-back yet (plan.md, Phase 13), so one is a failure here;
-//   - W taken with or after its address, as by this project's slaves
-//     (AXI4 allows before, which this doesn't track).
+/*
+Checks an AXI4 link - the core's master to main memory - every cycle, in
+simulation (built with --assert): a failure stops the run.
+
+	- each channel's VALID stays up, and what it carries steady, until
+	  READY (AXI4: A3.2.1), and is low in reset;
+	- a write's W beats number its AWLEN + 1, WLAST on the last only; a
+	  read's R beats the same with RLAST; a response only when one is
+	  owed;
+	- the core's own rules (rtl/bus/axi4_master.sv): one transaction at a
+	  time, XLEN-bit beats, reads wrapping from an aligned word, writes
+	  incrementing, ID 0;
+	- OKAY on every response: the core doesn't act on an error to a line
+	  fill or write-back yet (plan.md, Phase 13), so one is a failure here;
+	- W taken with or after its address, as by this project's slaves
+	  (AXI4 allows before, which this doesn't track).
+*/
 module axi4_check #(parameter int XLEN = 64) (
 
     input logic              clk,

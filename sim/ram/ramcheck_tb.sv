@@ -1,5 +1,7 @@
-// A generated RAM's netlist (asic/ram/) against cache_ram's model of it,
-// side by side under the same random writes and reads (ramcheck_main.cpp).
+/*
+A generated RAM's netlist (asic/ram/) against cache_ram's model of it,
+side by side under the same random writes and reads (ramcheck_main.cpp).
+*/
 module ramcheck_tb #(
 
     parameter int WORDS = 32,

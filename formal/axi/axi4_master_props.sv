@@ -1,18 +1,20 @@
-// Formal properties of the core's AXI4 master (rtl/bus/axi4_master.sv),
-// proven with SymbiYosys (axi4_master.sby). Every input is free each cycle,
-// except that the slave keeps the AXI4 rules (assumed); the master must:
-//
-//   - raise no VALID in the cycle a request is taken: every output comes
-//     from the registered request;
-//   - hold each VALID, and what it carries, until READY;
-//   - send what the caches' bus gave it: a request's address, kind and
-//     length, a word write's data and byte enables, and a line write's
-//     words in order (each given on req_wdata a cycle apart after it's
-//     taken);
-//   - number a write's W beats AWLEN + 1, WLAST on the last only;
-//   - one transaction at a time, ID 0, XLEN-bit beats, reads wrapping and writes incrementing; no
-//     read until the last write's response;
-//   - hand a read's beats straight back to the bus.
+/*
+Formal properties of the core's AXI4 master (rtl/bus/axi4_master.sv),
+proven with SymbiYosys (axi4_master.sby). Every input is free each cycle,
+except that the slave keeps the AXI4 rules (assumed); the master must:
+
+	- raise no VALID in the cycle a request is taken: every output comes
+	  from the registered request;
+	- hold each VALID, and what it carries, until READY;
+	- send what the caches' bus gave it: a request's address, kind and
+	  length, a word write's data and byte enables, and a line write's
+	  words in order (each given on req_wdata a cycle apart after it's
+	  taken);
+	- number a write's W beats AWLEN + 1, WLAST on the last only;
+	- one transaction at a time, ID 0, XLEN-bit beats, reads wrapping and writes incrementing; no
+	  read until the last write's response;
+	- hand a read's beats straight back to the bus.
+*/
 module axi4_master_formal #(parameter int LINE_WORDS = 4, parameter int XLEN = 64) (input logic clk);
 
     localparam int NB = XLEN / 8; // bytes a beat

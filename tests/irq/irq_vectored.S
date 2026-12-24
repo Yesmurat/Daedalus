@@ -1,5 +1,7 @@
-// Vectored mtvec: an interrupt goes to BASE + 4 x cause (the timer's, 7),
-// exceptions still to BASE.
+/*
+Vectored mtvec: an interrupt goes to BASE + 4 x cause (the timer's, 7),
+exceptions still to BASE.
+*/
 #include "riscv_test.h"
 #include "test_macros.h"
 #include "irq.h"

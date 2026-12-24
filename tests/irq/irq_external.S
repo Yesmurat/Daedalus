@@ -1,5 +1,7 @@
-// External interrupt: the UART, idle, is ready to send; enabling its
-// interrupt raises MEIP.
+/*
+External interrupt: the UART, idle, is ready to send; enabling its
+interrupt raises MEIP.
+*/
 #include "riscv_test.h"
 #include "test_macros.h"
 #include "irq.h"

@@ -1,5 +1,7 @@
-// A store's value (in its low bits), copied to every byte lane its enables
-// could pick
+/*
+A store's value (in its low bits), copied to every byte lane its enables
+could pick
+*/
 module store_lanes #(parameter int XLEN = 64) (
 
     input  logic [XLEN-1:0]   wdata,

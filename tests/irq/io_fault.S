@@ -1,7 +1,9 @@
-// I/O accesses outside the peripherals' map (0x4000_0000-0x4002_FFFF) are
-// refused: a load raises a load access fault (5), a store a store access
-// fault (7), with mtval the address; the load writes nothing. Through the
-// caches, the refusal is the AXI4-Lite slave's DECERR.
+/*
+I/O accesses outside the peripherals' map (0x4000_0000-0x4002_FFFF) are
+refused: a load raises a load access fault (5), a store a store access
+fault (7), with mtval the address; the load writes nothing. Through the
+caches, the refusal is the AXI4-Lite slave's DECERR.
+*/
 #include "riscv_test.h"
 #include "test_macros.h"
 #include "irq.h"

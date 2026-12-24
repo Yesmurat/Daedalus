@@ -1,12 +1,14 @@
-// Interrupts are precise, wherever they land: a workload of divides,
-// multiplies, loads and stores, load-use pairs, data-dependent branches
-// (mispredicts) and calls runs once undisturbed, then again with the timer
-// interrupting it every 100-163 cycles (a pseudo-random delay) - and must
-// give exactly the same result, register and memory. (Much more often, and
-// with the memories stalling heavily, the handler alone fills the gap.)
-//
-// The handler uses only t5 and t6 (which the environment's trap vector
-// already has) and s9-s11, which the workload leaves alone.
+/*
+Interrupts are precise, wherever they land: a workload of divides,
+multiplies, loads and stores, load-use pairs, data-dependent branches
+(mispredicts) and calls runs once undisturbed, then again with the timer
+interrupting it every 100-163 cycles (a pseudo-random delay) - and must
+give exactly the same result, register and memory. (Much more often, and
+with the memories stalling heavily, the handler alone fills the gap.)
+
+The handler uses only t5 and t6 (which the environment's trap vector
+already has) and s9-s11, which the workload leaves alone.
+*/
 #include "riscv_test.h"
 #include "test_macros.h"
 #include "irq.h"

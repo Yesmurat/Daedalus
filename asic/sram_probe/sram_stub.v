@@ -1,5 +1,7 @@
-// The macro's ports, for synthesis to treat it as a black box (its timing,
-// layout and netlist come from the sky130ram platform files).
+/*
+The macro's ports, for synthesis to treat it as a black box (its timing,
+layout and netlist come from the sky130ram platform files).
+*/
 (* blackbox *)
 module sky130_sram_1rw1r_128x256_8 (
     input           clk0,

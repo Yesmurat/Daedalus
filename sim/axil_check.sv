@@ -1,12 +1,14 @@
-// Checks an AXI4-Lite link - the core's I/O port to the peripherals - every
-// cycle, in simulation (built with --assert): a failure stops the run.
-//
-//   - each channel's VALID stays up, and what it carries steady, until
-//     READY, and is low in reset;
-//   - a response only when one is owed;
-//   - the core's own rule (rtl/bus/io_port.sv): one access at a time.
-//
-// Error responses are allowed: they're how an access fault arrives.
+/*
+Checks an AXI4-Lite link - the core's I/O port to the peripherals - every
+cycle, in simulation (built with --assert): a failure stops the run.
+
+	- each channel's VALID stays up, and what it carries steady, until
+	  READY, and is low in reset;
+	- a response only when one is owed;
+	- the core's own rule (rtl/bus/io_port.sv): one access at a time.
+
+Error responses are allowed: they're how an access fault arrives.
+*/
 module axil_check #(parameter int XLEN = 64) (
 
     input logic              clk,

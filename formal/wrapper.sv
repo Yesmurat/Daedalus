@@ -1,10 +1,12 @@
-// riscv-formal wrapper: the core (rtl/riscv.sv, built with RISCV_FORMAL so
-// it has its RVFI trace port) as riscv-formal's checks see it.
-//
-// Both memories are left to the solver: every cycle the instruction and
-// load-data buses can carry any value at all, so the checks cover every
-// program and every memory content, not just consistent ones - the RVFI
-// trace records what the core was actually given.
+/*
+riscv-formal wrapper: the core (rtl/riscv.sv, built with RISCV_FORMAL so
+it has its RVFI trace port) as riscv-formal's checks see it.
+
+Both memories are left to the solver: every cycle the instruction and
+load-data buses can carry any value at all, so the checks cover every
+program and every memory content, not just consistent ones - the RVFI
+trace records what the core was actually given.
+*/
 module rvfi_wrapper (
 
     input  clock,

@@ -1,6 +1,8 @@
-// Software interrupt (MSIP): taken precisely - every instruction around it
-// runs exactly once; and one arriving just as software disables interrupts
-// doesn't undo that.
+/*
+Software interrupt (MSIP): taken precisely - every instruction around it
+runs exactly once; and one arriving just as software disables interrupts
+doesn't undo that.
+*/
 #include "riscv_test.h"
 #include "test_macros.h"
 #include "irq.h"

@@ -1,6 +1,8 @@
-// Functional models of the standard cells generate_ram's RAMs use
-// (sky130_fd_sc_hd), for simulating their netlists (sim/ram/); the
-// liberty's functions. Fill and tap cells have none.
+/*
+Functional models of the standard cells generate_ram's RAMs use
+(sky130_fd_sc_hd), for simulating their netlists (sim/ram/); the
+liberty's functions. Fill and tap cells have none.
+*/
 module sky130_fd_sc_hd__dfxtp_1 (input CLK, input D, output reg Q);
     always @(posedge CLK) Q <= D;
 endmodule // sky130_fd_sc_hd__dfxtp_1

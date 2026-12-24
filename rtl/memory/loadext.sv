@@ -1,5 +1,7 @@
-// Load extension, in MEM: the loaded byte, halfword or (RV64) word, sign- or
-// zero-extended
+/*
+Load extension, in MEM: the loaded byte, halfword or (RV64) word, sign- or
+zero-extended
+*/
 module loadext #(parameter int XLEN = 64) (
 
     input  logic [2:0]                LoadTypeM, // which is funct3M propagated from funct3D from the control unit

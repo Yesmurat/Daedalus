@@ -1,13 +1,15 @@
-// Stands in for rtl/riscv.sv when simulating the synthesized netlist
-// (`make synth-test`). Yosys flattens parameters away, so the netlist module
-// (renamed riscv_netlist by synth/Makefile) has no RESET_VECTOR for
-// rtl/top.sv to override; this wrapper accepts it with riscv's own port list
-// and forwards everything else straight through.
-//
-// The netlist is synthesized at rtl/riscv.sv's default RESET_VECTOR, at one
-// XLEN. Any other reset vector can't take effect, so it's rejected at
-// elaboration instead of silently ignored - keep NETLIST_RESET_VECTOR in step
-// with that default. A netlist of another XLEN fails on its port widths.
+/*
+Stands in for rtl/riscv.sv when simulating the synthesized netlist
+(`make synth-test`). Yosys flattens parameters away, so the netlist module
+(renamed riscv_netlist by synth/Makefile) has no RESET_VECTOR for
+rtl/top.sv to override; this wrapper accepts it with riscv's own port list
+and forwards everything else straight through.
+
+The netlist is synthesized at rtl/riscv.sv's default RESET_VECTOR, at one
+XLEN. Any other reset vector can't take effect, so it's rejected at
+elaboration instead of silently ignored - keep NETLIST_RESET_VECTOR in step
+with that default. A netlist of another XLEN fails on its port widths.
+*/
 module riscv #(
 
     parameter int        XLEN         = 64,
