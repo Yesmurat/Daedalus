@@ -1,3 +1,4 @@
+// 2-to-1 multiplexer
 module mux2 #(parameter int XLEN = 64) (
 
     input  logic [XLEN-1:0] d0,
@@ -9,4 +10,4 @@ module mux2 #(parameter int XLEN = 64) (
 
     assign y = s ? d1 : d0;
 
-endmodule // 2-to-1 multiplexer
+endmodule // mux2

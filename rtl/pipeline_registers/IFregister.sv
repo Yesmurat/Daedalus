@@ -1,3 +1,4 @@
+// The PC: IF stage register
 module IFregister #(
 
     parameter int        XLEN         = 64,
@@ -20,4 +21,4 @@ module IFregister #(
 
     end
 
-endmodule // IF stage register
+endmodule // IFregister

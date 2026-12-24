@@ -55,4 +55,4 @@ module MEMWBregister #(parameter int XLEN = 64) (
 
     end
 
-endmodule // MEM/WB pipeline register
+endmodule // MEMWBregister

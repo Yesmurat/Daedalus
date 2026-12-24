@@ -1,3 +1,7 @@
+/*
+The ALU: add, sub, shifts, compares and logic, as aludec.sv picks; the
+W forms on the low word, their result sign-extended.
+*/
 module alu #(parameter int XLEN = 64) (
 
     input  logic [XLEN-1:0] d0,
@@ -40,4 +44,4 @@ module alu #(parameter int XLEN = 64) (
 
     end
 
-endmodule // ALU
+endmodule // alu

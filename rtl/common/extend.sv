@@ -1,3 +1,7 @@
+/*
+An instruction's immediate (I, S, B, J, U, or a CSR's zimm and
+address), extended to XLEN bits.
+*/
 module extend #(parameter int XLEN = 64) (
 
     input  logic [31:0]     instr,

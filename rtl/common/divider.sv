@@ -152,4 +152,4 @@ module divider #(parameter int XLEN = 64) (
 
     end
 
-endmodule // Divider
+endmodule // divider

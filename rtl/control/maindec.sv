@@ -1,3 +1,7 @@
+/*
+The controls of an instruction's opcode (controller.sv adds the M
+extension, system instructions and legality).
+*/
 module maindec (
 
     input  logic [6:0] op,

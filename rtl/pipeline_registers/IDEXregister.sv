@@ -1,3 +1,4 @@
+// ID -> EX pipeline register
 module IDEXregister #(
 
     parameter int XLEN = 64,
@@ -156,4 +157,4 @@ module IDEXregister #(
 
     end
 
-endmodule // ID/EX pipeline register
+endmodule // IDEXregister

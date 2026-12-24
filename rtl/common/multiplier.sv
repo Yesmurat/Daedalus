@@ -150,4 +150,4 @@ module multiplier #(parameter int XLEN = 64) (
 
 `endif
 
-endmodule // Multiplier
+endmodule // multiplier

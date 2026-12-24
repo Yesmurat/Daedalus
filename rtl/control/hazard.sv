@@ -1,3 +1,8 @@
+/*
+Hazards: the forwarding selects (worked out in ID), the load-use and
+busy-unit stalls, the flushes a redirect from MEM makes, and the
+memories' stalls.
+*/
 module hazard (
 
     input  logic [4:0] Rs1D,

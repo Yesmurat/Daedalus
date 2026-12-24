@@ -1,3 +1,9 @@
+/*
+The pipeline's five stages and their registers: fetch with branch
+prediction, decode and the register file, execute (ALU, multiplier,
+divider, branches), memory (load extension, CSRs and traps) and
+writeback, with forwarding.
+*/
 module datapath #(
 
     parameter int        XLEN         = 64,

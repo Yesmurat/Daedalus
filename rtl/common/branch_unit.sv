@@ -1,3 +1,4 @@
+// A conditional branch's outcome in EX, from its two operands
 module branch_unit #(parameter int XLEN = 64) (
 
     input  logic [XLEN-1:0] SrcAE,
@@ -30,4 +31,4 @@ module branch_unit #(parameter int XLEN = 64) (
 
     end
 
-endmodule // Branch unit
+endmodule // branch_unit

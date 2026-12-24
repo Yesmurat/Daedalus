@@ -1,3 +1,4 @@
+// 3-to-1 multiplexer
 module mux3 #(parameter int XLEN = 64) (
 
     input  logic [XLEN-1:0] d0,
@@ -10,4 +11,4 @@ module mux3 #(parameter int XLEN = 64) (
 
     assign y = s[1] ? d2 : (s[0] ? d1 : d0);
 
-endmodule // 3-to-1 mux
+endmodule // mux3

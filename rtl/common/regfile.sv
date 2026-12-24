@@ -34,4 +34,4 @@ module regfile #(parameter int XLEN = 64) (
 
     end
 
-endmodule // Register file
+endmodule // regfile

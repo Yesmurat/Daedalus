@@ -146,4 +146,4 @@ module branch_predict #(
 
     end
 
-endmodule // Branch prediction
+endmodule // branch_predict

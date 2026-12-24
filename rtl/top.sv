@@ -3,7 +3,6 @@ Test top: the core with one RAM for instructions and data (64 KB at
 0x8000_0000), and the SoC's peripherals (soc/soc_io.sv, 0x4xxx_xxxx) for
 the timer and interrupts. Simulation only.
 */
-
 module top #(
 
     parameter int        XLEN         = 64,

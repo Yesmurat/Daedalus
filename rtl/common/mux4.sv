@@ -1,3 +1,4 @@
+// 4-to-1 multiplexer
 module mux4 #(parameter int XLEN = 64) (
 
     input  logic [XLEN-1:0] d0,
@@ -24,4 +25,4 @@ module mux4 #(parameter int XLEN = 64) (
 
     end
 
-endmodule // 4-to-1 mux
+endmodule // mux4

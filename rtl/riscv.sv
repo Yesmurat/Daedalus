@@ -1,3 +1,8 @@
+/*
+The pipeline: the decoder (controller.sv), the datapath and the hazard
+unit, with its memories outside (top.sv, or core.sv with caches); in
+RISCV_FORMAL builds, the RVFI trace port too.
+*/
 module riscv #(
 
     parameter int        XLEN         = 64,

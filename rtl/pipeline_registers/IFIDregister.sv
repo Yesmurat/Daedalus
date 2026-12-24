@@ -1,3 +1,4 @@
+// IF -> ID pipeline register
 module IFIDregister #(
 
     parameter int XLEN = 64,
@@ -50,4 +51,4 @@ module IFIDregister #(
 
     end
 
-endmodule // ID stage register
+endmodule // IFIDregister

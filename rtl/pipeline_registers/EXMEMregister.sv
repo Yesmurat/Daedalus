@@ -147,4 +147,4 @@ module EXMEMregister #(
 
     end
 
-endmodule // EX/MEM pipeline register
+endmodule // EXMEMregister

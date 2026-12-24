@@ -1,3 +1,7 @@
+/*
+The ALU's operation, from maindec.sv's ALUOp and the instruction's
+funct3 and funct7.
+*/
 module aludec (
 
     input  logic       opb5,     // for sub detection
