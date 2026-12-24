@@ -115,6 +115,7 @@ int main(int argc, char** argv) {
 		top.eval();
 #if VM_TRACE_SAIF
 		if (saif.isOpen()) {
+
 			contextp.time(t + HALF_PS);
 			saif.dump(contextp.time());
 
@@ -128,6 +129,7 @@ int main(int argc, char** argv) {
 				top.final();
 				return 0;
 			}
+
 		}
 #endif
 

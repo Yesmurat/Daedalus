@@ -145,7 +145,6 @@ int main(int argc, char** argv) {
 	uint32_t sig_start = 0, sig_end = 0;
 
 	if (sig_path) {
-
 		archtest_mem.assign(ARCHTEST_MEM_SIZE, 0);
 		sig_start = parse_plusarg_hex(contextp, "SIG_START=");
 		sig_end   = parse_plusarg_hex(contextp, "SIG_END=");
@@ -155,7 +154,6 @@ int main(int argc, char** argv) {
 			? mem_arg.c_str() + strlen("+MEM=")
 			: "mem.hex";
 		load_hex(mem_path, archtest_mem);
-
 	}
 
 	top.clk = 0;

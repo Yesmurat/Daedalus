@@ -152,19 +152,15 @@ int main(int argc, char** argv) {
 
 		// what's in EX now leaves it at the next edge
 		if (btrace && !top.rst && top.bt_valid && btrace_max) {
-
 			std::fprintf(btrace, "%llx %llx %d\n", static_cast<unsigned long long>(top.bt_pc),
 				static_cast<unsigned long long>(top.bt_target), top.bt_taken);
 			btrace_max--;
-
 		}
 
 		if (dtrace && !top.rst && top.dt_valid && btrace_max) {
-
 			std::fprintf(dtrace, "%llx %llx %d\n", static_cast<unsigned long long>(top.dt_pc),
 				static_cast<unsigned long long>(top.dt_addr), top.dt_load);
 			btrace_max--;
-
 		}
 
 		if (itrace && !top.rst && top.it_valid) {

@@ -67,7 +67,10 @@ int main(int argc, char** argv) {
 		}
 
 		else {
-			for (unsigned i = 0; i < words32; i++) words_of(top.wdata, i) = rng();
+
+			for (unsigned i = 0; i < words32; i++)
+				words_of(top.wdata, i) = rng();
+
 		}
 
 		if (!init && ar == last_w && last_we) {

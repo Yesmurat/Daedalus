@@ -291,11 +291,9 @@ int main(int argc, char** argv) {
 	};
 
 	for (long i = 0; i < random_count; i++) {
-
 		int      op = rng() % 4;
 		uint64_t a  = operand(), b = operand();
 		check(op, a, b, i % 10 == 0); // divides take far longer
-
 	}
 
 	top.final();

@@ -270,11 +270,9 @@ int main(int argc, char** argv) {
 			next = rnd(100) < 85 ? IBASE + (pcf - IBASE + 4) % (4 * IWORDS) : istream.pick();
 
 			if (script == IDLE && rnd(3000) == 0) {
-
 				script      = WAIT;
 				script_at   = IBASE + 64 * rnd(IWORDS / 16 - 2); // a line, any size
 				script_wait = 80;
-
 			}
 
 			if (script == WAIT || script == STORE || script == FENCE) {
@@ -381,14 +379,12 @@ int main(int argc, char** argv) {
 			ex = next_access(dstream, pcf); // what EX will hold next
 
 			if (script == WAIT && script_wait-- == 0) {
-
 				// a word of the line after, in any line size
 				uint32_t a = script_at + (rnd(2) ? 16 : 32) + 4 * rnd(4);
 				uint64_t v = static_cast<uint64_t>(rng()) << 32 | rng();
 				ex = Access{Access::STORE, a & ~(XBYTES - 1), v, (1u << XBYTES) - 1, v};
 
 				script = STORE;
-
 			}
 
 			else if (script == STORE) {
