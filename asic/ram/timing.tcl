@@ -1,6 +1,7 @@
 # A generated RAM's timing (asic/ram/Makefile): its netlist linked against
 # the cells, the routed block's parasitics, then a report and the model the
 # chip's flow reads.   env: NAME OUT
+
 set P   /OpenROAD-flow-scripts/flow/platforms/sky130hd
 set n   $::env(NAME)
 set out $::env(OUT)

@@ -17,11 +17,13 @@ add_pdn_connect -grid {grid} -layers {met1 met4}
 add_pdn_connect -grid {grid} -layers {met4 met5}
 
 define_pdn_grid -name {sram} -voltage_domains {CORE} -macro -instances {u_sram} \
-  -halo {2 2 2 2}
+	-halo {2 2 2 2}
+
 # Offsets: each column's center, from the macro's lower-left corner
 foreach {x net} {165.185 VDD 977.045 VDD 160.9 VSS 981.33 VSS} {
-  add_pdn_stripe -grid {sram} -layer {met4} -width {1.6} -pitch {2000} \
-    -offset $x -nets $net -number_of_straps 1
+	add_pdn_stripe -grid {sram} -layer {met4} -width {1.6} -pitch {2000} \
+		-offset $x -nets $net -number_of_straps 1
 }
+
 add_pdn_connect -grid {sram} -layers {met3 met4}
 add_pdn_connect -grid {sram} -layers {met4 met5}

@@ -8,6 +8,7 @@
 # 32x64's read 2.7 ns, from 5.9 with the default tristate bus, whose weak
 # cells drive a word's select across the row and each bit's bus.
 #   env: NAME WORDS BITS MASK FOLDS OUT
+
 set P   /OpenROAD-flow-scripts/flow/platforms/sky130hd
 set n   $::env(NAME)
 set out $::env(OUT)

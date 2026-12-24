@@ -12,7 +12,7 @@ add_pdn_connect -grid {grid} -layers {met1 met4}
 add_pdn_connect -grid {grid} -layers {met4 met5}
 
 define_pdn_grid -name {rams} -voltage_domains {CORE} -macro -cells $::env(RAM_MACRO_NAMES) \
-  -orient {R0 MX} -halo {2.0 2.0 2.0 2.0} -grid_over_boundary
+	-orient {R0 MX} -halo {2.0 2.0 2.0 2.0} -grid_over_boundary
 add_pdn_stripe -grid {rams} -layer {met4} -width {1.600} -pitch {27.140} -offset {13.570}
 add_pdn_connect -grid {rams} -layers {met3 met4}
 add_pdn_connect -grid {rams} -layers {met4 met5}

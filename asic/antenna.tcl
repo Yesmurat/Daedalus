@@ -5,9 +5,11 @@
 # build six rounds reached none. The step's check_antennas report follows.
 
 set rounds 0
+
 while { [check_antennas] && $rounds < 10 } {
-  repair_antennas -ratio_margin 20
-  detailed_route {*}$::all_args
-  incr rounds
+	repair_antennas -ratio_margin 20
+	detailed_route {*}$::all_args
+	incr rounds
 }
+
 puts "antenna.tcl: $rounds more rounds"
