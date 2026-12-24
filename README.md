@@ -95,14 +95,14 @@ Tested on Ubuntu 24.04, as in CI.
 rtl/            the core: core.sv (the pipeline, riscv.sv, with its caches in rtl/cache/ and bus masters in rtl/bus/), datapath, control, pipeline registers, multiplier, divider
 sim/            Verilator testbenches (RTL and netlists), latency-model main memory; sim/mdu/, sim/cache/ test the multiplier/divider and caches
 tests/          vendored riscv-tests and riscv-arch-test (RV64: I, M), our own tests, test environment
-formal/         riscv-formal configuration and wrapper
+formal/         riscv-formal configuration and wrapper; the bus masters' proofs (formal/axi/)
 synth/          generic Yosys synthesis, for the gate-level netlist check
 soc/            around the core: the chip (chip.sv), the peripherals (UART, LEDs, timer), the simulated SoCs
-bench/          the simulated SoC's runner; CoreMark, Dhrystone and their ports; Embench's board port; picolibc runtime
+bench/          the simulated SoC's runner; CoreMark, Dhrystone and their ports; Embench's board port; picolibc runtime; design studies (bench/studies/)
 rtos/           FreeRTOS on the SoC: configuration, startup, console, demo, a minimal C library
 asic/           SKY130 flow (OpenROAD-flow-scripts in Docker)
 scripts/        hex conversion, Spike comparison, report formatting
-vendor/         submodules: Spike, riscv-formal, SymbiYosys, the FreeRTOS kernel, Embench-IoT
+vendor/         submodules: Spike, riscv-formal, SymbiYosys, the FreeRTOS kernel, Embench-IoT, efabless's SKY130 SRAM macros (for the L2, Phase 14)
 ```
 
 ## Background
