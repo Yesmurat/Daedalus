@@ -10,7 +10,7 @@ chip. Drawn by `docs/figures/soc.py`.
 
 A classic 5-stage in-order pipeline from *Digital Design and Computer
 Architecture: RISC-V Edition* (Harris & Harris), plus byte and halfword
-loads and stores (`loadext`, per-byte write enables) and the changes below.
+loads and stores (`loadext`, per-byte write enables).
 
 ![The core's pipelined datapath](images/datapath.svg)
 
@@ -79,85 +79,6 @@ cache-test` and `make coremark-cache` use the caches, `make test` and
 latency are parameters; details in
 [rtl/cache/README.md](../rtl/cache/README.md). Drawn by
 `docs/figures/memory.py`.
-
-## Changes from the textbook
-
-Mostly to get the clock up.
-
-- **Forwarding selects are computed in ID** and registered into ID/EX, so
-  the register-number compares are off EX's critical path. They're one-hot,
-  over sources that all come straight from pipeline registers: the register
-  file, MEM's ALU result, and WB's two results kept apart - MEM's own (load
-  data, a multiply, divide or CSR read) and the rest (ALU result, PC+4,
-  `lui`'s immediate). EX picks an operand with one AND-OR level, and WB's
-  result mux is off the forwarding path.
-- **The data address has its own adder** (rs1 + imm, `DMemAddrE`), skipping
-  the ALU's operand muxes and result select.
-- **Branches are predicted at fetch** (`rtl/common/branch_predict.sv`).
-  With the instruction memory addressed a cycle ahead, the instruction in
-  IF is there while the next fetch address is chosen: a `jal`, or a branch
-  predicted taken, goes straight to its target with no bubble. Branches
-  follow a static rule (backward taken, forward not), corrected per branch
-  by 128 2-bit counters in a synchronous-read table. The prediction
-  travels with the instruction, and EX checks it.
-- **Returns are predicted** from a 4-entry return-address stack in the same
-  module: a call (`jal`/`jalr` writing `x1` or `x5`) pushes PC+4, a return
-  (`jalr` through one of them, offset 0) pops it. Each instruction carries
-  the stack pointer it left behind, and a redirect from MEM puts it back,
-  undoing the wrong path's pushes and pops. EX checks the target against
-  `rs1`, so the stack can never change results.
-- **Mispredicts and `jalr` resolve in EX and redirect from MEM**, a cycle
-  later: 3 cycles, flushing IF, ID and EX.
-- **Flushes clear as little as possible**: a valid bit in IF/ID, and only
-  the control fields of a bubble in ID/EX and EX/MEM.
-- **The register file is 31 registers of flip-flops**, read in ID with a
-  write-first bypass from WB, not reset (RISC-V allows x1-x31 to power up
-  undefined).
-- **Memories are addressed a cycle ahead**, so they can be synchronous
-  SRAM, and load data still arrives in MEM. A store written from EX can
-  only be cancelled by a redirect from MEM, which is already a register.
-- **Either memory may take more than a cycle** (the protocol is at the top
-  of `rtl/riscv.sv`). An instruction stall holds fetch and sends bubbles
-  into decode while the rest goes on. A data stall freezes everything -
-  every pipeline register, the multiplier and the divider - so the access
-  in EX and the load result due in MEM wait together. With the stalls tied
-  low the cycle counts are unchanged.
-- **Multiply is pipelined** (`rtl/common/multiplier.sv`): EX forms the
-  partial products and the `mulh`/`mulhsu` sign correction, MEM adds them
-  up, so the result takes the loads' path ([64 bits](#64-bits)).
-- **Divide is iterative** (`rtl/common/divider.sv`): one quotient bit a
-  cycle on the operands' magnitudes, signs restored at the end. It holds EX
-  while fetch stalls and older instructions drain into MEM behind bubbles
-  (`StallE`/`FlushM`); a redirect from an older mispredicted branch aborts
-  it.
-
-## 64 bits
-
-The core is RV64IM. `XLEN`, a parameter of every module, is fixed at 64
-(the last RV32 core is at the `rv32-final` tag). What 64 bits change:
-
-- **The 32-bit forms** (`addw`, `slliw`, `divw`, ...) are one flag from
-  decode (`WordD`) to the ALU, multiplier and divider: the operation runs
-  on the low words and the result is sign-extended.
-- **Multiply takes a second cycle in EX**, so one every two cycles, with a
-  stall like a divide's. EX forms sixteen 16x16 partial products; the
-  second cycle reduces them and the sign correction to two 128-bit numbers
-  with carry-save adders; MEM adds those. A single 64x64 multiply, or a sum
-  of seventeen terms in MEM, would have set the clock.
-- **Divide** takes 66 cycles in EX, 34 for the 32-bit forms, whose
-  dividend starts in the top half.
-- **Memory** is 64 bits wide: the data port, the caches' words (so lines of
-  16 bytes or more), the AXI4 bus and the AXI4-Lite port. Instructions stay
-  32 bits; the instruction cache picks the half. The peripherals' registers
-  stay 32 bits, an access covering the pair it's in, so `mtime` and
-  `mtimecmp` are read and written whole.
-- **CSRs** are 64 bits, `misa` says RV64, `mcause`'s interrupt bit is 63,
-  and the upper-half CSRs (`mcycleh`, ..., `mstatush`) don't exist.
-- **Addresses** are 64 bits in the pipeline, but memory is below 4 GB
-  (`PABITS`, 32, in `rtl/core.sv`): the tags keep 32 address bits, not 55
-  or 56 - a narrower compare on the chip's longest path and smaller tag
-  arrays. A fetch, load or store above 4 GB is an access fault rather than
-  wrapping onto memory below.
 
 ## Traps and interrupts
 
