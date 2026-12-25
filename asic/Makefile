@@ -79,12 +79,12 @@ ifeq ($(DESIGN),chip)
 RAMS_FIRST := rams
 endif
 
-rams: image
-	@$(MAKE) --no-print-directory -C ram KB=$(KB)
-
 all: image $(RAMS_FIRST) | $(BUILD)
 	@$(call ORFS,finish)
 	@$(REPORT)
+
+rams: image
+	@$(MAKE) --no-print-directory -C ram KB=$(KB)
 
 drc lvs: image $(RAMS_FIRST) | $(BUILD)
 	@$(call ORFS,$@)
