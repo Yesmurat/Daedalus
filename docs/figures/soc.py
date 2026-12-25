@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Draws docs/soc.svg: the whole SoC as built in SKY130 (soc/chip.sv) - the
+Draws docs/images/soc.svg: the whole SoC as built in SKY130 (soc/chip.sv) - the
 core (rtl/core.sv) with its caches and bus masters, the peripherals
 (soc/io_axil.sv, soc/soc_io.sv), the chip's pins, and main memory off it.
 
-    python3 docs/soc.py      # rewrites docs/soc.svg
+    python3 docs/figures/soc.py      # rewrites docs/images/soc.svg
 """
 import math
 import os
@@ -225,5 +225,5 @@ text(900, 1218, "8.5 ns (117.6 MHz), 0.06 ns to spare, 1.306 mm² with the macro
 
 emit("</svg>")
 
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "soc.svg"), "w") as f:
+with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "images", "soc.svg"), "w") as f:
 	f.write("\n".join(out) + "\n")

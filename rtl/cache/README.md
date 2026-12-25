@@ -7,7 +7,7 @@ the top of `rtl/riscv.sv`), with no change to the pipeline. `rtl/core.sv`
 is the pipeline with its caches; main memory and the peripherals are
 outside it.
 
-![The cached memory system](../docs/memory.svg)
+![The cached memory system](../../docs/images/memory.svg)
 
 | File | |
 |---|---|

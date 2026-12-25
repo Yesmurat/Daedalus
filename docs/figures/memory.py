@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Draws docs/memory.svg: the core's memory system - the L1 caches
+Draws docs/images/memory.svg: the core's memory system - the L1 caches
 (rtl/cache/), the bus masters (rtl/bus/) and what's around them - module
 for module and signal for signal as in rtl/core.sv, rtl/cache/l1.sv and
 soc/cached_soc.sv.
 
-    python3 docs/memory.py      # rewrites docs/memory.svg
+    python3 docs/figures/memory.py      # rewrites docs/images/memory.svg
 
 Black is data, blue is control (handshakes, stalls, selects). Dashed: a
 simulation model.
@@ -213,7 +213,7 @@ for i, n in enumerate(notes):
 
 emit("\n".join(labels))
 emit("</svg>")
-path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "memory.svg")
+path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "images", "memory.svg")
 
 with open(path, "w") as f:
 	f.write("\n".join(out) + "\n")

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Draws docs/datapath.svg: the core's pipelined datapath, unit for unit and
+Draws docs/images/datapath.svg: the core's pipelined datapath, unit for unit and
 signal for signal as in rtl/ (signal names are the RTL's).
 
-    python3 docs/datapath.py      # rewrites docs/datapath.svg
+    python3 docs/figures/datapath.py      # rewrites docs/images/datapath.svg
 
 Black is data, blue is control. Orange marks the paths that skip a pipeline
 register because the cache at their end latches them itself: the
@@ -545,7 +545,7 @@ text(40, LY + 26, "Signal names are the RTL's (rtl/datapath.sv, rtl/control/haza
 out.extend(labels)
 emit("</svg>")
 
-path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datapath.svg")
+path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "images", "datapath.svg")
 
 with open(path, "w") as f:
 	f.write("\n".join(out) + "\n")

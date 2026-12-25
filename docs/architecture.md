@@ -1,10 +1,10 @@
 # Architecture
 
-![The whole SoC](soc.svg)
+![The whole SoC](images/soc.svg)
 
 The SoC as built in SKY130 (`soc/chip.sv`): the core with its caches and
 bus masters, the peripherals, the chip's pins, and main memory off the
-chip. The figure is drawn by `docs/soc.py`.
+chip. The figure is drawn by `docs/figures/soc.py`.
 
 ## The core
 
@@ -13,7 +13,7 @@ Architecture: RISC-V Edition* (Harris & Harris), plus byte/halfword loads
 and stores (`loadext`, per-byte `dmem` write enables), which the textbook
 only really covers for words - and the changes below.
 
-![The core's pipelined datapath](datapath.svg)
+![The core's pipelined datapath](images/datapath.svg)
 
 Every pipeline register, mux and unit is in the RTL under the same name
 (`rtl/datapath.sv`, `rtl/control/`); black is data, blue is control. The
@@ -25,7 +25,7 @@ hold next (`IMemAddr`), and the data cache straight from EX (`DMemAddrE`)
 multiplier's partial products and the divider's result cross EX/MEM in the
 units' own registers. Long feedback paths - the redirect to fetch, the
 predictor update, forwarding, writeback - run around the outside. The
-figure is drawn by `docs/datapath.py`; rerun it after changing the RTL.
+figure is drawn by `docs/figures/datapath.py`; rerun it after changing the RTL.
 
 The hazard unit forwards from MEM and WB into EX and stalls a cycle when an
 instruction uses a result MEM can't forward: a load's, or a multiply's,
@@ -33,7 +33,7 @@ divide's, `lui`'s, `jal`'s or `jalr`'s (MEM forwards only ALU results).
 
 ## Memory system
 
-![The cached memory system](memory.svg)
+![The cached memory system](images/memory.svg)
 
 The pipeline's two memory ports can stall (`IMemStall`, `DMemStall`).
 Behind them are split L1 caches (`rtl/cache/`), and the core
@@ -84,7 +84,7 @@ the core on its own. `make cache-test` and
 plain RAMs. CoreMark: 2.408 per MHz with the caches, 2.422 without
 ([performance.md](performance.md)). Sizes, policy and memory latency are
 parameters; the details are in [rtl/cache/README.md](../rtl/cache/README.md), and
-the figure is drawn by `docs/memory.py`.
+the figure is drawn by `docs/figures/memory.py`.
 
 ## Changes from the textbook
 
