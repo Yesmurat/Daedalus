@@ -1,14 +1,21 @@
 # Each generated RAM's netlist (asic/build/ram/) against cache_ram's model
 # (ramcheck_main.cpp), with functional models of its cells (cells.v).
 #
-#   make MACROS="ram_32x64m64 ..."    default: every netlist built
+#   make KB=4                         the 4 KB caches' macros (default KB=1)
+#   make MACROS="ram_32x64m64 ..."    any others
 #   make MODEL=<file>                 another model, as for a planted bug
 
 VERILATOR ?= verilator
 RAM_DIR   := ../../asic/build/ram
-MACROS    ?= $(basename $(notdir $(filter-out %.beh.v,$(wildcard $(RAM_DIR)/ram_*.v))))
+KB        ?= 1
+include ../../asic/ram/shapes.mk
+MACROS    ?= $(RAM_MACROS)
 CYCLES    ?= 200000
 MODEL     ?= ../../rtl/cache/cache_ram.sv
+
+ifeq ($(MACROS),)
+$(error no macro shapes for KB=$(KB))
+endif
 
 .PHONY: all clean
 all:
