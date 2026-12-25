@@ -1,6 +1,6 @@
 /*
 Linker script for FreeRTOS on the benchmark SoC (bench/Makefile): as
-bench/link.ld, one RAM of 128 KB - code, constants, data, .bss.
+bench/coremark-port/link.ld, one RAM of 128 KB - code, constants, data, .bss.
 
 The stack at RAM's top is main()'s, then the kernel's interrupt stack
 (__freertos_irq_stack_top); tasks' stacks come from the heap.

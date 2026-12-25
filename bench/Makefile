@@ -48,19 +48,21 @@ IWAYS  ?= $(or $(WAYS),4)
 DWAYS  ?= $(or $(WAYS),2)
 WBACK  ?= 1
 MEMLAT ?= 10
+
 EARLY    ?= 1
 PREFETCH ?= 0
+
 SIM       := $(BUILD)/sim/Vbench_top
 CACHE_SIM := $(BUILD)/sim_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWAYS)_$(DWAYS)_$(EARLY)$(PREFETCH)
 
-# CoreMark: upstream's sources (coremark/, unmodified) and our port (port/).
+# CoreMark: upstream's sources (coremark/, unmodified) and our port (coremark-port/).
 # ITERATIONS=0 lets CoreMark pick the count itself, enough for the 10 s
 # (simulated) it requires of a valid run.
 CM_OPT     := -O2
 CM_CFLAGS  := -march=rv64im $(ABI) $(CM_OPT) -ffreestanding -nostdlib -nostartfiles
 CM_DEFINES := -DITERATIONS=0 -DFLAGS_STR='"$(CM_OPT)"'
-CM_SOURCES := $(ROOT)/soc/sw/crt0.S $(wildcard coremark/*.c) $(wildcard port/*.c)
-CM_DEPS    := $(CM_SOURCES) $(wildcard coremark/*.h port/*.h) $(ROOT)/soc/sw/soc.h link.ld Makefile soc.mk
+CM_SOURCES := $(ROOT)/soc/sw/crt0.S $(wildcard coremark/*.c) $(wildcard coremark-port/*.c)
+CM_DEPS    := $(CM_SOURCES) $(wildcard coremark/*.h coremark-port/*.h) $(ROOT)/soc/sw/soc.h coremark-port/link.ld Makefile soc.mk
 CM_HEX     := $(BUILD)/coremark.hex
 CM_ARGS    := +MEM=$(BUILD)/coremark.hex
 
@@ -113,6 +115,7 @@ run-cached: $(CACHE_SIM)/Vbench_top
 	@$(CACHE_SIM)/Vbench_top +MEM=$(MEM) +MEMLAT=$(MEMLAT) $(ARGS)
 
 sim: $(SIM)
+
 cache-sim: $(CACHE_SIM)/Vbench_top
 
 dhrystone: $(SIM) $(DHRY_HEX)
@@ -147,8 +150,8 @@ $(BUILD):
 	@mkdir -p $(BUILD)
 
 $(BUILD)/coremark.elf: $(CM_DEPS) | $(BUILD)
-	@$(RISCV_PREFIX)gcc $(CM_CFLAGS) $(CM_DEFINES) -Icoremark -Iport -I$(ROOT)/soc/sw \
-		-T link.ld -o $@ $(CM_SOURCES) -lgcc
+	@$(RISCV_PREFIX)gcc $(CM_CFLAGS) $(CM_DEFINES) -Icoremark -Icoremark-port -I$(ROOT)/soc/sw \
+		-T coremark-port/link.ld -o $@ $(CM_SOURCES) -lgcc
 
 $(CM_HEX): $(BUILD)/coremark.elf
 	@python3 $(ROOT)/scripts/elf2hex.py $< $@

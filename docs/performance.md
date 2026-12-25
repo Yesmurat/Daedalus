@@ -63,7 +63,7 @@ PASS: 600 iterations in 247775811 cycles
 CoreMark/MHz: 2.422
 ```
 
-CoreMark is unmodified (`bench/coremark/`); the port (`bench/port/`) uses
+CoreMark is unmodified (`bench/coremark/`); the port (`bench/coremark-port/`) uses
 the SoC's cycle timer and UART. GCC 13, `-O2 -march=rv64im -mabi=lp64`, a
 valid 10 s run (simulated). CoreMark prints integers only (no libm on bare
 metal), so the testbench computes the exact score from its cycle and

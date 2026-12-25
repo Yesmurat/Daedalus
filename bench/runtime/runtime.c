@@ -40,22 +40,10 @@ FILE *const stderr = &stream;
 
 uint64_t cycles(void) {
 
-#if __riscv_xlen == 64
 	uint64_t now;
 	__asm volatile ("rdcycle %0" : "=r"(now));
 
 	return now;
-#else
-	uint32_t hi, lo, again;
-
-	do {
-		__asm volatile ("rdcycleh %0" : "=r"(hi));
-		__asm volatile ("rdcycle %0" : "=r"(lo));
-		__asm volatile ("rdcycleh %0" : "=r"(again));
-	} while (again != hi); // the low word wrapped between the reads
-
-	return ((uint64_t)hi << 32) | lo;
-#endif
 
 }
 

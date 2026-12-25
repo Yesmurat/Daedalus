@@ -1,8 +1,8 @@
 /*
 Linker script for picolibc programs on the benchmark SoC (bench/soc.mk):
-as bench/link.ld - one RAM: code, constants, data, .bss - plus picolibc's
-thread-local block (its errno), which start.S points tp at, and a heap for
-malloc, between .bss and the stack.
+as bench/coremark-port/link.ld - one RAM: code, constants, data, .bss -
+plus picolibc's thread-local block (its errno), which start.S points tp
+at, and a heap for malloc, between .bss and the stack.
 */
 OUTPUT_ARCH(riscv)
 ENTRY(_start)

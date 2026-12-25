@@ -2,7 +2,7 @@
 FreeRTOS configuration for the SoC (soc/soc.sv's memory map), with the
 kernel's generic RISC-V port (machine timer, no chip extensions).
 
-	clock      SOC_CLK_HZ, from the Makefile (bench/Makefile's CLK_HZ);
+	clock      SOC_CLK_HZ, from the Makefile (bench/soc.mk's CLK_HZ);
 	           mtime counts clock cycles, so one tick is CLK_HZ / 1000 of them
 	ISR stack  main()'s stack, reused once the scheduler runs (link.ld)
 	heap       heap_4, in RAM

@@ -14,11 +14,12 @@ without floating point) only prints whole iterations per second.
 Exits non-zero unless the program passed. +MAX_SECONDS=<s> (simulated,
 default 60) bounds the run.
 
-+BTRACE=<file> writes each branch and jump on the right path, "<pc> <target>
-<taken>" in hex, for bench/studies/bpred_study.cpp; +BTRACE_MAX=<n> stops after n.
-+DTRACE=<file> likewise each load and store, "<pc> <address> <is a load>",
-for bench/studies/dpref_study.cpp. +ITRACE=<file> writes every instruction on the
-right path, "<pc> <redirects>", for bench/studies/pipe_study.cpp.
++BTRACE=<file> writes each branch and jump on the right path, "<pc>
+<target> <taken>" in hex, for bench/studies/bpred_study.cpp; +BTRACE_MAX=<n>
+stops after n. +DTRACE=<file> likewise each load and store, "<pc> <address>
+<is a load>", for bench/studies/dpref_study.cpp. +ITRACE=<file> writes every
+instruction on the right path, "<pc> <redirects>", for
+bench/studies/pipe_study.cpp.
 */
 #include <cstdio>
 #include <cstdlib>
@@ -27,10 +28,6 @@ right path, "<pc> <redirects>", for bench/studies/pipe_study.cpp.
 #include <verilated.h>
 #include "Vbench_top.h"
 
-#ifndef XLEN
-#define XLEN 64
-#endif
-
 // From the Makefile (-D): the clock rate the SoC is built for, and its baud.
 #ifndef CLK_HZ
 #error "build with -DCLK_HZ=<clock in Hz> (see the Makefile)"
@@ -38,6 +35,7 @@ right path, "<pc> <redirects>", for bench/studies/pipe_study.cpp.
 #ifndef BAUD
 #error "build with -DBAUD=<baud rate> (see the Makefile)"
 #endif
+
 static constexpr uint64_t CLKS_PER_BIT = (CLK_HZ + BAUD / 2) / BAUD;
 
 // The value after "<label> : " on a line of CoreMark's output, or -1.

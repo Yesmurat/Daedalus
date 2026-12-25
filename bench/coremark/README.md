@@ -7,7 +7,7 @@ from [eembc/coremark](https://github.com/eembc/coremark) (commit
 `core_util.c`. Apache-2.0 - see [LICENSE.md](LICENSE.md), which also
 sets out how CoreMark results may be named and published.
 
-The port to this SoC is in `../port/`, adapted from upstream's
+The port to this SoC is in `../coremark-port/`, adapted from upstream's
 `barebones/` template: `core_portme.h` (configuration), `core_portme.c`
 (timing from the SoC's cycle timer, output through its UART) and
 `ee_printf.c` (upstream's, with its UART stub replaced by the port's). See
