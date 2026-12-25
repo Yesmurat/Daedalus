@@ -94,6 +94,6 @@ Leave them open.
 
 ## Not yet
 
-More than one transaction at a time (non-blocking caches: Phase 10),
-acting on errors to line fills and write-backs (Phase 13), exclusive
-accesses (the A extension: Phase 13).
+More than one transaction at a time (non-blocking caches), acting on
+errors to line fills and write-backs, exclusive accesses (the A
+extension).

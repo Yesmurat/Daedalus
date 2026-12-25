@@ -1,6 +1,8 @@
 # Verification
 
-Independent checks, all open source:
+Independent checks, all open source; in CI all but Spike, riscv-arch-test
+(which compares against Spike) and the RAM macros' and routed chip's checks
+(which need the ASIC flow):
 
 | | What it checks | Command |
 |---|---|---|
@@ -32,9 +34,9 @@ bug fails are from when each check was added, often on the 32-bit core
 `rv64ui`, `rv64um` and `rv64mi` test and ours, and runs them - 91:
 
 ```
-add          PASS (501 cycles)
+add          PASS (507 cycles)
 ...
-remu         PASS (367 cycles)
+returns      PASS (465 cycles)
 ```
 
 `tests/riscv-tests/isa/` holds unmodified upstream files - see
@@ -139,9 +141,9 @@ starts random (`--x-initial unique`) and runs every test under seeds 1-3
 (`RAND_SEEDS`):
 
 ```
-seed 1: 48/48 PASS
-seed 2: 48/48 PASS
-seed 3: 48/48 PASS
+seed 1: 91/91 PASS
+seed 2: 91/91 PASS
+seed 3: 91/91 PASS
 ```
 
 A register file relying on its RAM starting at zero to read x0 as zero
@@ -154,14 +156,14 @@ passes every riscv-test, and fails every one here.
 seeds 1-3:
 
 ```
-seed 1: 48/48 PASS with 30% memory stalls
-seed 2: 48/48 PASS with 30% memory stalls
-seed 3: 48/48 PASS with 30% memory stalls
+seed 1: 91/91 PASS with 30% memory stalls
+seed 2: 91/91 PASS with 30% memory stalls
+seed 3: 91/91 PASS with 30% memory stalls
 ```
 
-It also passes at 75%. EX/MEM not holding during a data stall fails 46 or
-47 of the 48 tests; decode not getting a bubble during an instruction stall
-fails 43 to 46.
+It also passes at 75%. Planted when the suite had 48 tests: EX/MEM not
+holding during a data stall fails 46 or 47 of them; decode not getting a
+bubble during an instruction stall fails 43 to 46.
 
 ## Caches
 
@@ -407,7 +409,7 @@ and interrupt tests cover those.
 use riscv-formal's `RISCV_FORMAL_ALTOPS`: the units compute stand-in
 functions (rs1 +/- rs2, XORed with a constant), which proves everything
 around them - operands, stalls, the divider's start, hand-off and abort,
-writeback. The divider also counts 3 steps instead of 32 there, so a divide
+writeback. The divider also counts 3 steps instead of 64 there, so a divide
 finishes inside the proofs. The real arithmetic is checked by
 [`make mdu-test`](#multiplier-and-divider) and the test suites.
 
@@ -470,8 +472,8 @@ C=<run>/<check>` turns a counterexample into a waveform.
 `make mdu-test` (`sim/mdu/`) drives the multiplier and divider directly and
 compares every result with a C++ model of the ISA: every pairing of 19 edge
 values (0, +-1, `0x80000000`, `0x7fffffff`, ...) for every operation, then
-200,000 random operand pairs (`RANDOM=`, `SEED=`), and each divide's
-34-cycle latency. A remainder with the divisor's sign, or `mulh` testing
+200,000 random operand pairs (`RANDOM=`, `SEED=`), and each operation's
+latency: 2 cycles for a multiply, 66 for a divide (34 for the W forms). A remainder with the divisor's sign, or `mulh` testing
 the wrong sign bit, fails it with the operands named.
 
 ## FreeRTOS
@@ -523,7 +525,7 @@ to come up from its reset pin. The demo is built for the chip's clock, its
 8 kHz tick keeping its cycles per tick as on the SoC.
 
 `make chip-test` runs the same on the routed netlist, then compares every
-program's and the demo's cycle count with the RTL's: 71 of 71 must be
+program's and the demo's cycle count with the RTL's: 93 of 93 must be
 equal. For that both start zeroed: the branch predictor's table isn't
 reset, and its starting contents change cycle counts, never results.
 

@@ -63,7 +63,7 @@ Tested on Ubuntu 24.04, as in CI.
 | `make test` | riscv-tests (81) and ours (10: interrupts, an access fault, `fence.i`, reserved encodings, illegal CSR accesses, returns) in Verilator | seconds |
 | `make rand-test` | the same from randomized initial state | seconds |
 | `make stall-test` | the same with both memories stalling at random | seconds |
-| `make cache-test` | the same through caches, in eight configurations; then the caches under random traffic | ~10 min |
+| `make cache-test` | the same through caches, in sixteen configurations; then the caches under random traffic | ~10 min |
 | `make spike-check` | retirement trace vs. Spike (builds Spike first) | minutes |
 | `make arch-test-check` | riscv-arch-test signatures vs. Spike | ~1 min |
 | `make formal` | riscv-formal: 218 checks, with single-cycle and with stalling memory | ~30 min |
@@ -102,7 +102,7 @@ bench/          the simulated SoC's runner; CoreMark, Dhrystone and their ports;
 rtos/           FreeRTOS on the SoC: configuration, startup, console, demo, a minimal C library
 asic/           SKY130 flow (OpenROAD-flow-scripts in Docker): pipeline/ and chip/ configs, common/ constraints and LVS, ram/ the RAM macros, studies/
 scripts/        hex conversion, Spike comparison, report formatting
-vendor/         submodules: Spike, riscv-formal, SymbiYosys, the FreeRTOS kernel, Embench-IoT, efabless's SKY130 SRAM macros (for the L2, Phase 14)
+vendor/         submodules: Spike, riscv-formal, SymbiYosys, the FreeRTOS kernel, Embench-IoT, efabless's SKY130 SRAM macros (kept for a future L2)
 ```
 
 ## Background
