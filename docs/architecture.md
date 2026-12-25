@@ -30,6 +30,21 @@ The hazard unit forwards from MEM and WB into EX, and stalls a cycle when
 an instruction uses a result MEM can't forward: a load's, a multiply's,
 divide's, `lui`'s, `jal`'s or `jalr`'s (MEM forwards only ALU results).
 
+- **Branch prediction at fetch** (`rtl/common/branch_predict.sv`): the
+  instruction in IF is decoded as the next fetch address is chosen, so a
+  `jal` or a branch predicted taken goes to its target with no bubble.
+  Branches are predicted backward taken, forward not, corrected by 128
+  2-bit counters; EX checks, and a mispredict costs 3 cycles.
+- **Return-address stack**: 4 entries. A call (`jal`/`jalr` writing `x1`
+  or `x5`) pushes PC+4, a return pops it. A redirect restores the stack
+  pointer each instruction carries, undoing the wrong path.
+- **Multiply over two cycles**: EX forms sixteen 16x16 partial products,
+  its second cycle reduces them to two 128-bit numbers, MEM adds those - a
+  64x64 multiply in one cycle would set the clock.
+- **Memory below 4 GB** (`PABITS` = 32): the cache tags keep 32 address
+  bits instead of 55-56, a narrower compare on the chip's slowest path; an
+  access above 4 GB is an access fault.
+
 ## Memory system
 
 ![The cached memory system](images/memory.svg)
