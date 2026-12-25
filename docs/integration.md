@@ -28,7 +28,7 @@ models for the core alone) goes into a build.
 The core decides one thing by address: `0x4000_0000`-`0x4FFF_FFFF` is
 I/O - uncached, through the AXI4-Lite port, one access at a time, from
 MEM. Everything else is memory, through the caches and the AXI4 port.
-(A table of regions replaces this with Phase 13 of `plan.md`.)
+(A table of memory regions will replace this, with Linux support.)
 
 ## Main memory: AXI4 master (`m_axi_*`)
 

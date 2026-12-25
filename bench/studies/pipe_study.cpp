@@ -1,6 +1,6 @@
 /*
 Deeper pipelines replayed over a program's instruction trace, to cost their
-extra stalls before building any (plan.md, step 32).
+extra stalls before building any.
 
 Usage: pipe_study <hex> <trace>, a program's memory image and its +ITRACE
 (bench/sim_main.cpp; - reads stdin). Single issue, in order, no memory system:
@@ -9,8 +9,8 @@ isn't ready, the unit is busy or fetch was redirected. Prints one "name cycles
 instructions operand-stalls unit-stalls redirect-cycles taken-cycles" line per
 pipeline. "base" is today's, and should count as the RTL does. A last
 column counts the taken branches and jumps a branch target buffer (BTB) found
-in time (plan.md, step 33's alternative: a second fetch stage with a BTB in
-the first, and a multiply of three cycles in EX). The div rows retire 2, 3
+in time (the seven-stage pipeline studied instead of dual-issue: a second
+fetch stage with a BTB in the first, and a multiply of three cycles in EX). The div rows retire 2, 3
 or 4 quotient bits a cycle; div0 is a divide as fast as an add, the bound.
 */
 #include <cstdint>

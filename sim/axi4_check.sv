@@ -11,7 +11,7 @@ simulation (built with --assert): a failure stops the run.
 	  time, XLEN-bit beats, reads wrapping from an aligned word, writes
 	  incrementing, ID 0;
 	- OKAY on every response: the core doesn't act on an error to a line
-	  fill or write-back yet (plan.md, Phase 13), so one is a failure here;
+	  fill or write-back yet, so one is a failure here;
 	- W taken with or after its address, as by this project's slaves
 	  (AXI4 allows before, which this doesn't track).
 */

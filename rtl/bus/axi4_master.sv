@@ -9,7 +9,7 @@ cycle a request is taken (a cycle per request). A line write's words,
 which follow on req_wdata a cycle apart, are buffered, and W sends them
 from the buffer. A write ends with its B response, so the next request
 sees it. ARPROT[2] marks instruction fills. Error responses aren't acted on
-yet (the simulation's checkers flag them; see plan.md, Phase 13).
+yet (the simulation's checkers flag them).
 */
 module axi4_master #(
 

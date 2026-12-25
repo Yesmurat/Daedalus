@@ -2,7 +2,7 @@
 # part of the core; it checks that a sky130ram macro gets through the flow,
 # DRC and LVS before the caches use them.
 #
-# Result (Phase 0, see plan.md): not usable as shipped. The power grid
+# Result (Phase 0): not usable as shipped. The power grid
 # closes with pdn.tcl and the patched LEF, and the flow routes, but the
 # LEF's obstructions miss real metal - the router runs wires through the
 # macro (shorts; drc_split.py shows them in the top cell) - and the

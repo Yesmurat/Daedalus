@@ -220,5 +220,4 @@ and write in MEM too, so their result comes from MEM, like a load's.
 Machine mode only: no user or supervisor mode, so no memory protection
 (PMP) or virtual memory, and no debug triggers. No compressed
 instructions. An error answer to a cache line fill or write-back isn't
-acted on yet: the simulation's protocol checkers flag it (plan.md, Phase
-13).
+acted on yet: the simulation's protocol checkers flag it.

@@ -198,7 +198,7 @@ in SKY130 (about 5% of the core), cost 0.04%; 64 counters would cost 0.8%,
 
 ### Phase 7: what was tried (RV32)
 
-Each idea was measured before it was kept (`plan.md`): it stays if clock
+Each idea was measured before it was kept: it stays if clock
 times work per MHz improves in SKY130, for at most about 10% more area -
 on the 32-bit core, at 7.4 ns. Before, it scored 2.750 / 2.728
 CoreMark/MHz, 1.392 DMIPS/MHz and Embench 0.97 / 0.77; after, the 32-bit
@@ -221,7 +221,7 @@ load-use stalls, not most.
 ### Phase 8: would a deeper pipeline pay?
 
 Splitting a stage buys clock and costs cycles. Before any RTL, the cost
-was measured (`plan.md`, step 32): `bench/studies/pipe_study.cpp` replays a
+was measured: `bench/studies/pipe_study.cpp` replays a
 program's instruction trace (`+ITRACE=<file>`, `bench/sim_main.cpp`)
 through pipelines of other depths. Its model of today's pipeline counts
 the RTL's cycles within 0.00005% on all 21 programs. On RV64, with 1 KB

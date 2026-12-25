@@ -42,3 +42,6 @@ vsim.wlf
 sim/cache/obj_dir_*
 sim/ram/obj_dir_*
 sim/cache/*.log
+
+# The roadmap: kept locally, not in the repo
+plan.md
