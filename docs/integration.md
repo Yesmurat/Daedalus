@@ -1,9 +1,9 @@
 # Integrating the core
 
-`rtl/core/core.sv` is the core: the pipeline (`rtl/core/riscv.sv`), its L1 caches
-(`rtl/cache/`) and two bus masters (`rtl/bus/`), ending at AXI4 for main
-memory, AXI4-Lite for the peripherals, interrupt wires and the machine
-timer. One clock, `clk`; `rst` is synchronous, active high.
+`rtl/core/core.sv` is the core: the pipeline (`rtl/core/riscv.sv`), its
+L1 caches (`rtl/cache/`) and two bus masters (`rtl/bus/`), ending at AXI4
+for main memory, AXI4-Lite for the peripherals, interrupt wires and the
+machine timer. One clock, `clk`; `rst` is synchronous, active high.
 `soc/cached_soc.sv` is a complete example, `soc/chip.sv` a synthesizable
 one. Build everything under `rtl/` except `top.sv` and `memory/ram.sv`
 (simulation models).

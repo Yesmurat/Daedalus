@@ -111,9 +111,9 @@ stall-test: sim tests
 	done; \
 	exit $$fail
 
-# riscv-tests on the core with its caches (rtl/core/core.sv): instruction and data
-# caches, a write buffer and a latency-model main memory - then the memory
-# system alone, under random traffic (sim/cache/cache_main.cpp). Each
+# riscv-tests on the core with its caches (rtl/core/core.sv): instruction
+# and data caches, a write buffer and a latency-model main memory - then the
+# memory system alone, under random traffic (sim/cache/cache_main.cpp). Each
 # configuration is <icache bytes>:<dcache bytes>:<line bytes>:<write-buffer
 # entries>:<memory latency>:<random extra latency per request>:<wb|wt, the
 # data cache's write-back or write-through>:<instruction-cache ways>:<data-

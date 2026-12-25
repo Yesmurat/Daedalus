@@ -3,8 +3,8 @@
 The core's L1 caches: an instruction cache and a data cache in front of a
 main memory that takes many cycles to answer. They sit on the pipeline's
 memory ports, which can stall (`IMemStall`, `DMemStall`; the protocol is at
-the top of `rtl/core/riscv.sv`), with no change to the pipeline. `rtl/core/core.sv`
-is the pipeline with its caches; main memory and the peripherals are
+the top of `rtl/core/riscv.sv`), with no change to the pipeline.
+`rtl/core/core.sv` is the pipeline with its caches; main memory and the peripherals are
 outside it.
 
 ![The cached memory system](../../docs/images/memory.svg)
