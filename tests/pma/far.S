@@ -1,5 +1,5 @@
 /*
-Memory is below 4 GB (rtl/core.sv's PABITS): the caches refuse a fetch,
+Memory is below 4 GB (rtl/core/core.sv's PABITS): the caches refuse a fetch,
 load or store above it. A load raises a load access fault (5), a store a
 store access fault (7), with mtval the address; a fetch an instruction
 access fault (1), with mepc and mtval its PC. Nothing is read, written or

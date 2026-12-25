@@ -1,4 +1,4 @@
-# OpenROAD-flow-scripts design config: the pipeline (rtl/riscv.sv) alone, as a
+# OpenROAD-flow-scripts design config: the pipeline (rtl/core/riscv.sv) alone, as a
 # hard macro in SkyWater SKY130 (sky130hd standard cells). Its memory buses
 # are pins; the register file and branch predictor's table become flip-flops.
 
@@ -11,8 +11,8 @@ export DESIGN_NAME     = riscv
 export PLATFORM        = sky130hd
 
 # The pipeline's sources, minus the simulation top and memories, and the
-# caches and the core around them (rtl/core.sv).
-export VERILOG_FILES = $(filter-out %/rtl/top.sv %/memory/ram.sv %/rtl/core.sv \
+# caches and the core around them (rtl/core/core.sv).
+export VERILOG_FILES = $(filter-out %/rtl/core/top.sv %/memory/ram.sv %/rtl/core/core.sv \
                        $(wildcard $(ROOT_DIR)/rtl/cache/*.sv $(ROOT_DIR)/rtl/bus/*.sv),\
                        $(sort $(wildcard $(ROOT_DIR)/rtl/*.sv $(ROOT_DIR)/rtl/*/*.sv)))
 

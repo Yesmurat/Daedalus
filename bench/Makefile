@@ -34,7 +34,7 @@ ABI   := -mabi=lp64 -mcmodel=medany
 # simulated seconds, its minimum for a valid run.
 include $(dir $(lastword $(MAKEFILE_LIST)))soc.mk
 
-CORE_SOURCES := $(filter-out $(ROOT)/rtl/top.sv,$(wildcard $(ROOT)/rtl/*.sv $(ROOT)/rtl/*/*.sv))
+CORE_SOURCES := $(filter-out $(ROOT)/rtl/core/top.sv,$(wildcard $(ROOT)/rtl/*.sv $(ROOT)/rtl/*/*.sv))
 SOURCES      := bench_top.sv $(wildcard $(ROOT)/soc/*.sv) $(ROOT)/sim/axi_mem.sv $(ROOT)/sim/axi4_check.sv \
                 $(ROOT)/sim/axil_check.sv $(CORE_SOURCES)
 

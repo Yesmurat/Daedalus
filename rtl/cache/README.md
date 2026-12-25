@@ -3,7 +3,7 @@
 The core's L1 caches: an instruction cache and a data cache in front of a
 main memory that takes many cycles to answer. They sit on the pipeline's
 memory ports, which can stall (`IMemStall`, `DMemStall`; the protocol is at
-the top of `rtl/riscv.sv`), with no change to the pipeline. `rtl/core.sv`
+the top of `rtl/core/riscv.sv`), with no change to the pipeline. `rtl/core/core.sv`
 is the pipeline with its caches; main memory and the peripherals are
 outside it.
 
@@ -46,7 +46,7 @@ data and tags are a `cache_ram.sv`: a model with that timing, or with
 (docs/asic.md, The chip); the valid and dirty bits stay
 flip-flops.
 
-Memory is below 2^`PABITS` (32 bits, 4 GB, from `rtl/core.sv`), so the tags
+Memory is below 2^`PABITS` (32 bits, 4 GB, from `rtl/core/core.sv`), so the tags
 hold the address bits below that alone: 24 and 23 bits in the chip's 1 KB
 caches, where full 64-bit addresses took 56 and 55. An access above is
 refused, in the cycle it's looked up: the data cache answers a load or

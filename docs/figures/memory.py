@@ -2,7 +2,7 @@
 """
 Draws docs/images/memory.svg: the core's memory system - the L1 caches
 (rtl/cache/), the bus masters (rtl/bus/) and what's around them - module
-for module and signal for signal as in rtl/core.sv, rtl/cache/l1.sv and
+for module and signal for signal as in rtl/core/core.sv, rtl/cache/l1.sv and
 soc/cached_soc.sv.
 
     python3 docs/figures/memory.py      # rewrites docs/images/memory.svg
@@ -81,7 +81,7 @@ for mid, col in (("ad", DATA), ("ac", CTRL)):
 
 emit('</defs>')
 emit(f'<rect width="{W}" height="{H}" fill="#ffffff"/>')
-# the core (rtl/core.sv): the pipeline, its caches, the arbiter, the bus masters
+# the core (rtl/core/core.sv): the pipeline, its caches, the arbiter, the bus masters
 emit(f'<rect x="16" y="50" width="914" height="560" rx="10" fill="#f6f8fc" stroke="{CTRL}" '
      f'stroke-width="1.5" stroke-dasharray="7,4"/>')
 
@@ -90,8 +90,8 @@ for x, s in ((95, "Pipeline"), (455, "L1 caches"), (760, "Bus"), (1160, "Memory,
 
 # ---------------------------------------------------------------- blocks
 CORE = (30, 70, 130, 400)
-box(*CORE, "riscv", "rtl/riscv.sv:\nthe pipeline", fill="#e8eef7")
-text(918, 70, "core (rtl/core.sv)", 12, CTRL, anchor="end", weight="bold")
+box(*CORE, "riscv", "rtl/core/riscv.sv:\nthe pipeline", fill="#e8eef7")
+text(918, 70, "core (rtl/core/core.sv)", 12, CTRL, anchor="end", weight="bold")
 IC = (350, 70, 210, 140)
 box(*IC, "Instruction cache", "icache.sv: ICACHE_WAYS-way (4),\nICACHE_BYTES in LINE_BYTES lines;\n"
     "every way read with IMemAddr,\na cycle ahead; LRU replacement")

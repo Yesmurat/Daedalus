@@ -17,7 +17,7 @@ RTL_INCDIRS := $(sort $(dir $(RTL_SOURCES)))
 # netlist is machine-generated, so -Wall's style warnings would be noise.
 SYNTH_BUILD_DIR := obj_dir_synth
 NETLIST         := ../synth/build/riscv_netlist.v
-NETLIST_SOURCES := $(RTL_DIR)/top.sv $(RTL_DIR)/memory/ram.sv $(RTL_DIR)/common/store_lanes.sv \
+NETLIST_SOURCES := $(RTL_DIR)/core/top.sv $(RTL_DIR)/memory/ram.sv $(RTL_DIR)/common/store_lanes.sv \
                    netlist_wrapper.sv $(NETLIST) $(SOC_IO)
 # Extra Verilator flags for the netlist build (asic/Makefile's gate-level
 # test passes some for its standard-cell netlist).
@@ -31,7 +31,7 @@ NETLIST_VFLAGS  ?=
 RAND_BUILD_DIR := obj_dir_rand
 
 # Cached variant (`make cache-test`): the core behind instruction and data
-# caches (rtl/core.sv) and a latency-model main memory, one build per cache
+# caches (rtl/core/core.sv) and a latency-model main memory, one build per cache
 # configuration - sizes are parameters; the memory's latency is a plusarg.
 ICACHE ?= 4096
 DCACHE ?= 4096
@@ -41,7 +41,7 @@ IWAYS  ?= $(or $(WAYS),4)
 DWAYS  ?= $(or $(WAYS),2)
 WBACK  ?= 1
 CACHE_BUILD_DIR := obj_dir_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWAYS)_$(DWAYS)
-CACHE_SOURCES   := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) cache_top.sv axi_mem.sv \
+CACHE_SOURCES   := $(filter-out $(RTL_DIR)/core/top.sv,$(RTL_SOURCES)) cache_top.sv axi_mem.sv \
                    axi4_check.sv axil_check.sv ../soc/io_axil.sv $(SOC_IO)
 
 # The chip (`make chip-rtl-test`): soc/chip.sv with main memory off it, seen
@@ -50,7 +50,7 @@ CACHE_SOURCES   := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) cache_top.sv a
 # (+verilator+rand+reset+2), so the chip must come up from its reset pin.
 include ../asic/chip/clock.mk
 CHIP_SOURCES   := chip_top.sv axi_mem.sv axi4_check.sv
-CHIP_RTL       := $(filter-out $(RTL_DIR)/top.sv,$(RTL_SOURCES)) \
+CHIP_RTL       := $(filter-out $(RTL_DIR)/core/top.sv,$(RTL_SOURCES)) \
                   $(addprefix ../soc/,chip.sv io_axil.sv soc_io.sv uart_tx.sv)
 NETLIST_CHIP   ?=
 CHIP_BUILD_DIR ?= obj_dir_chip

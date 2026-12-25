@@ -540,7 +540,7 @@ wire([(140, LY), (180, LY)], CTRL)
 text(186, LY + 4, "control", 10)
 wire([(260, LY), (300, LY)], EARLY)
 text(306, LY + 4, "addressed a cycle ahead: skips a pipeline register, latched by the cache itself", 10)
-text(40, LY + 26, "Signal names are the RTL's (rtl/datapath.sv, rtl/control/hazard.sv). Reset, validD and the RVFI trace port are left out.", 9.5, "#555555")
+text(40, LY + 26, "Signal names are the RTL's (rtl/core/datapath.sv, rtl/control/hazard.sv). Reset, validD and the RVFI trace port are left out.", 9.5, "#555555")
 
 out.extend(labels)
 emit("</svg>")

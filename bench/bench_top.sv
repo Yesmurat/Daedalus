@@ -5,7 +5,7 @@ bench/sim_main.cpp. Simulation only: they watch the pipeline through
 hierarchical references, so the core carries nothing for them.
 
 They count per right-path instruction in EX (a RedirectM squashes the one in
-EX). Cycle costs (see rtl/riscv.sv):
+EX). Cycle costs (see rtl/core/riscv.sv):
 	predicted branch or jump   0
 	mispredict, jalr, trap     3 (fetch redirects from MEM)
 	load-use, use of a multiply, lui, jal or jalr result   1

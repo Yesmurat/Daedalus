@@ -1,5 +1,5 @@
 /*
-Main memory for the single-cycle systems (rtl/top.sv, soc/soc.sv): one
+Main memory for the single-cycle systems (rtl/core/top.sv, soc/soc.sv): one
 array, two ports - instructions (read) and data (read, per-byte write) -
 both synchronous, addressed a cycle ahead. One address map: a store is
 seen by later loads and fetches at its address. Only the low address bits

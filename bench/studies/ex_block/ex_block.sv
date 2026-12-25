@@ -3,7 +3,7 @@ EX's loop alone, for timing in SKY130 (bench/studies/ex_block): the ID/EX
 registers, forwarding from NF sources (the EX/MEM result, then NF-1 later
 ones), the operand muxes, the ALU, the branch compare and the address adder,
 into the EX/MEM registers. The result register feeds the forwarding back, as
-in rtl/datapath.sv. ALUKIND 0 is rtl/common/alu.sv, 1 to 3 alu_study with a
+in rtl/core/datapath.sv. ALUKIND 0 is rtl/common/alu.sv, 1 to 3 alu_study with a
 prefix_adder of KIND 0 to 2. MULDIV adds rtl/common's multiplier and
 divider on the forwarded operands, as in the datapath: loads on the nets the
 ALU's path starts with.

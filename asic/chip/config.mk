@@ -10,7 +10,7 @@ export DESIGN_NICKNAME = daedalus_chip
 export DESIGN_NAME     = chip
 export PLATFORM        = sky130hd
 
-export VERILOG_FILES = $(filter-out %/rtl/top.sv %/memory/ram.sv,\
+export VERILOG_FILES = $(filter-out %/rtl/core/top.sv %/memory/ram.sv,\
                        $(sort $(wildcard $(ROOT_DIR)/rtl/*.sv $(ROOT_DIR)/rtl/*/*.sv))) \
                        $(addprefix $(ROOT_DIR)/soc/,chip.sv io_axil.sv soc_io.sv uart_tx.sv)
 

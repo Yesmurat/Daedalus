@@ -89,10 +89,10 @@ rand-test: tests
 	done; \
 	exit $$fail
 
-# riscv-tests again with slow memory: rtl/top.sv makes each memory stall at
+# riscv-tests again with slow memory: rtl/core/top.sv makes each memory stall at
 # random (STALL_PCT percent of cycles, per seed), to test the core's
 # handling of memory that can't answer in a cycle - the freeze on a data
-# stall, the fetch bubbles on an instruction stall (see rtl/riscv.sv).
+# stall, the fetch bubbles on an instruction stall (see rtl/core/riscv.sv).
 STALL_PCT ?= 30
 
 stall-test: sim tests
@@ -111,7 +111,7 @@ stall-test: sim tests
 	done; \
 	exit $$fail
 
-# riscv-tests on the core with its caches (rtl/core.sv): instruction and data
+# riscv-tests on the core with its caches (rtl/core/core.sv): instruction and data
 # caches, a write buffer and a latency-model main memory - then the memory
 # system alone, under random traffic (sim/cache/cache_main.cpp). Each
 # configuration is <icache bytes>:<dcache bytes>:<line bytes>:<write-buffer

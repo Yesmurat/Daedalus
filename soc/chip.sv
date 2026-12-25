@@ -1,5 +1,5 @@
 /*
-The chip: the core (rtl/core.sv) with its caches and the SoC's peripherals
+The chip: the core (rtl/core/core.sv) with its caches and the SoC's peripherals
 (io_axil.sv), main memory off it on AXI4. Pins: clock, reset, the AXI4
 bus, the UART and the LEDs. The peripherals' map is soc.sv's. The UART's
 bit time is fixed at synthesis, from CLK_HZ.

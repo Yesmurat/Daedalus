@@ -52,9 +52,9 @@
 <text x="760" y="34" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Bus</text>
 <text x="1160" y="34" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Memory, peripherals</text>
 <text x="95.0" y="261.5" font-size="12" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">riscv</text>
-<text x="95.0" y="278.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">rtl/riscv.sv:</text>
+<text x="95.0" y="278.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">rtl/core/riscv.sv:</text>
 <text x="95.0" y="290.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">the pipeline</text>
-<text x="918" y="70" font-size="12" fill="#1f5fbf" text-anchor="end" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">core (rtl/core.sv)</text>
+<text x="918" y="70" font-size="12" fill="#1f5fbf" text-anchor="end" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">core (rtl/core/core.sv)</text>
 <text x="455.0" y="119.5" font-size="12" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Instruction cache</text>
 <text x="455.0" y="136.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">icache.sv: ICACHE_WAYS-way (4),</text>
 <text x="455.0" y="148.5" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ICACHE_BYTES in LINE_BYTES lines;</text>

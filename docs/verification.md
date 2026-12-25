@@ -197,7 +197,7 @@ twice: with single-cycle memory to 25 cycles (the register check to 15),
 and with [stalling memory](#stalling-memory) to 12 - 218 in all, every
 program and memory content, interrupts anywhere, unreset state arbitrary.
 The core reports each retiring instruction through RVFI (end of
-`rtl/datapath.sv`); the checks cover every RV64IM instruction, register
+`rtl/core/datapath.sv`); the checks cover every RV64IM instruction, register
 reads, the PC sequence (branch prediction and recovery), ordering,
 liveness, and every CSR. Multiply and divide use riscv-formal's stand-ins
 (`RISCV_FORMAL_ALTOPS`, the divider 3 steps instead of 64); `make

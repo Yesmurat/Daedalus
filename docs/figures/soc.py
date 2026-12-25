@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Draws docs/images/soc.svg: the whole SoC as built in SKY130 (soc/chip.sv) - the
-core (rtl/core.sv) with its caches and bus masters, the peripherals
+core (rtl/core/core.sv) with its caches and bus masters, the peripherals
 (soc/io_axil.sv, soc/soc_io.sv), the chip's pins, and main memory off it.
 
     python3 docs/figures/soc.py      # rewrites docs/images/soc.svg

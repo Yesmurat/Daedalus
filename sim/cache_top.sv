@@ -1,9 +1,9 @@
 /*
-Test top with caches: the core (rtl/core.sv) - its L1 caches on an AXI4
+Test top with caches: the core (rtl/core/core.sv) - its L1 caches on an AXI4
 master - with main memory on that link (axi_mem.sv), and the SoC's
 peripherals as an AXI4-Lite slave (soc/io_axil.sv) for the timer and
 interrupts; both links watched by the protocol checkers. The same ports
-as rtl/top.sv, so sim_main.cpp runs the test programs on either (`make
+as rtl/core/top.sv, so sim_main.cpp runs the test programs on either (`make
 cache-test`). Simulation only.
 */
 module cache_top #(
@@ -19,7 +19,7 @@ module cache_top #(
     parameter int        DCACHE_WAYS  = 2,
     parameter int        MEM_LATENCY  = 10,   // +MEMLAT=<cycles> overrides it
 
-    // Main memory: the uncached test top's size (rtl/top.sv), for the same
+    // Main memory: the uncached test top's size (rtl/core/top.sv), for the same
     // programs
     parameter int MEM_DEPTH = 16384
 

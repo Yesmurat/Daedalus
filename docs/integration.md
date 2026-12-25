@@ -1,6 +1,6 @@
 # Integrating the core
 
-`rtl/core.sv` is the core: the pipeline (`rtl/riscv.sv`), its L1 caches
+`rtl/core/core.sv` is the core: the pipeline (`rtl/core/riscv.sv`), its L1 caches
 (`rtl/cache/`) and two bus masters (`rtl/bus/`), ending at AXI4 for main
 memory, AXI4-Lite for the peripherals, interrupt wires and the machine
 timer. One clock, `clk`; `rst` is synchronous, active high.

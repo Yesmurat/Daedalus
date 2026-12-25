@@ -1,5 +1,5 @@
 /*
-riscv-formal wrapper: the core (rtl/riscv.sv, built with RISCV_FORMAL so
+riscv-formal wrapper: the core (rtl/core/riscv.sv, built with RISCV_FORMAL so
 it has its RVFI trace port) as riscv-formal's checks see it.
 
 Both memories are left to the solver: every cycle the instruction and

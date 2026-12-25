@@ -8,7 +8,7 @@ and route, KLayout for the GDS and sign-off. ORFS runs in Docker
 
 ## The pipeline
 
-`make asic` takes the pipeline alone (`rtl/riscv.sv`, a hard macro with
+`make asic` takes the pipeline alone (`rtl/core/riscv.sv`, a hard macro with
 its memory buses as pins) to GDSII in under an hour; `make -C asic drc lvs`
 signs it off, `make asic-test` runs the riscv-tests on the routed netlist.
 

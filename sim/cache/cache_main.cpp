@@ -1,7 +1,7 @@
 /*
 Randomized test of the cached memory system (memsys.sv: both
 caches, the arbiter and the latency-model memory), driven the way the
-core drives it (rtl/riscv.sv's memory protocol) and checked against a
+core drives it (rtl/core/riscv.sv's memory protocol) and checked against a
 plain array model of memory:
 
 	- instruction side: every cycle an address; the next cycle, unless

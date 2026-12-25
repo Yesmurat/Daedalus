@@ -495,5 +495,5 @@
 <text x="86" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">data</text>
 <text x="186" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">control</text>
 <text x="306" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">addressed a cycle ahead: skips a pipeline register, latched by the cache itself</text>
-<text x="40" y="1044" font-size="9.5" fill="#555555" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Signal names are the RTL's (rtl/datapath.sv, rtl/control/hazard.sv). Reset, validD and the RVFI trace port are left out.</text>
+<text x="40" y="1044" font-size="9.5" fill="#555555" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Signal names are the RTL's (rtl/core/datapath.sv, rtl/control/hazard.sv). Reset, validD and the RVFI trace port are left out.</text>
 </svg>

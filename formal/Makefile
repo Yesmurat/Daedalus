@@ -29,8 +29,8 @@ RUNS := checks stalls
 STAMP := $(CORE)/.generated
 
 # The pipeline's sources (riscv.sv), minus the simulation top and memories,
-# and the caches and the core around them (rtl/core.sv).
-RTL := $(filter-out %/rtl/top.sv %/memory/ram.sv %/rtl/core.sv \
+# and the caches and the core around them (rtl/core/core.sv).
+RTL := $(filter-out %/rtl/core/top.sv %/memory/ram.sv %/rtl/core/core.sv \
          $(abspath $(wildcard $(ROOT)/rtl/cache/*.sv $(ROOT)/rtl/bus/*.sv)),\
        $(abspath $(wildcard $(ROOT)/rtl/*.sv $(ROOT)/rtl/*/*.sv)))
 

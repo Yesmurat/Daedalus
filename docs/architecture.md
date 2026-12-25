@@ -15,7 +15,7 @@ loads and stores (`loadext`, per-byte write enables).
 ![The core's pipelined datapath](images/datapath.svg)
 
 Every pipeline register, mux and unit is in the RTL under the same name
-(`rtl/datapath.sv`, `rtl/control/`); black is data, blue is control. The
+(`rtl/core/datapath.sv`, `rtl/control/`); black is data, blue is control. The
 orange paths differ most from the textbook: they skip a pipeline register
 because the cache at their end latches them itself. The instruction cache
 gets the PC the fetch register will hold next (`IMemAddr`), the data cache
@@ -50,7 +50,7 @@ divide's, `lui`'s, `jal`'s or `jalr`'s (MEM forwards only ALU results).
 ![The cached memory system](images/memory.svg)
 
 The pipeline's two memory ports can stall (`IMemStall`, `DMemStall`).
-Behind them are split L1 caches (`rtl/cache/`); the core (`rtl/core.sv`)
+Behind them are split L1 caches (`rtl/cache/`); the core (`rtl/core/core.sv`)
 ends at AXI4 for main memory and AXI4-Lite for the peripherals
 ([integration.md](integration.md)):
 
