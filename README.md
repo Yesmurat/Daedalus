@@ -10,11 +10,11 @@ and taken from RTL to GDSII in SkyWater SKY130 - all with open-source tools.
 | | |
 |---|---|
 | **ISA** | RV64IM + Zicsr + Zicntr + Zifencei, machine mode: CSRs, exceptions, timer/software/external interrupts (RV32 up to the `rv32-final` tag) |
-| **Pipeline** | IF / ID / EX / MEM / WB with forwarding, branch prediction at fetch (and a return-address stack), 2-cycle multiplier, 34-cycle divider |
+| **Pipeline** | IF / ID / EX / MEM / WB with forwarding, branch prediction at fetch (and a return-address stack), 2-cycle multiplier, 66-cycle divider (34 for the W forms) |
 | **Memory** | split L1: 4 KB instruction (4-way) and data (2-way) caches, LRU, write-back or write-through with a write buffer; one address space; the core ends at AXI4 (memory) and AXI4-Lite (peripherals); or single-cycle RAM |
 | **Performance** | 2.408 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.16), 2.422 with single-cycle memory; 1.53 DMIPS/MHz (Dhrystone 2.1); Embench-IoT 1.0: 1.06 per MHz (0.86 with the caches) |
 | **Software** | FreeRTOS V11.3.3 (its generic RISC-V port, unmodified): a self-checking demo of tasks, queues, semaphores, mutexes, software timers, the tick and an interrupt-driven UART |
-| **ASIC** | SKY130: the RV64 chip (core, 1 KB caches in RAM macros from `generate_ram`, peripherals) at 117.6 MHz, DRC/LVS clean, 1.31 mm² and 103 mW; the pipeline alone also at 117.6 MHz |
+| **ASIC** | SKY130: the RV64 chip (core, 1 KB caches in RAM macros from `generate_ram`, peripherals) at 117.6 MHz, DRC/LVS clean, 1.31 mm² and about 103 mW (default activity, RAM macros included); the pipeline alone also at 117.6 MHz |
 | **Verification** | 81 riscv-tests and 10 of ours (interrupts, an access fault, `fence.i`, reserved encodings, illegal CSR accesses, returns), 56 riscv-arch-tests, Spike trace comparison, 218 riscv-formal checks (with single-cycle and with stalling memories), randomized cache tests, AXI protocol checkers and proofs of both bus masters, gate-level simulation of every netlist |
 
 ## Architecture
@@ -41,8 +41,9 @@ share one bus to a slow main memory. Details in
 ## Quick start
 
 ```
-git clone --recurse-submodules https://github.com/Yesmurat/Daedalus.git
+git clone https://github.com/Yesmurat/Daedalus.git
 cd Daedalus
+git submodule update --init --depth 1
 sudo apt install verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf \
     picolibc-riscv64-unknown-elf python3 python3-click yosys
 make test

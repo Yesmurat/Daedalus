@@ -87,7 +87,7 @@ CHECKS_DIR = cp -r $(RISCV_FORMAL)/checks $(TREE)/checks && \
 # (The generated .sby files depend on AIGSMT: `make clean` after changing it.)
 $(STAMP): $(addsuffix .cfg,$(RUNS)) wrapper.sv $(RTL) Makefile | $(BUILD)/bin/sby
 	@test -f $(RISCV_FORMAL)/checks/genchecks.py && test -f $(SBY_SRC)/sby.py || { \
-		echo "riscv-formal or sby missing: git submodule update --init vendor/riscv-formal vendor/sby"; exit 1; }
+		echo "riscv-formal or sby missing: git submodule update --init --depth 1 vendor/riscv-formal vendor/sby"; exit 1; }
 	@rm -rf $(TREE) && mkdir -p $(CORE)
 	@$(CHECKS_DIR)
 	@ln -s $(RISCV_FORMAL)/insns $(TREE)/insns
