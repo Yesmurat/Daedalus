@@ -1,6 +1,6 @@
 /*
 The SoC with caches: the core (rtl/core/core.sv), its AXI4 link to a
-latency-model main memory (sim/axi_mem.sv), and its AXI4-Lite link to
+latency-model main memory (sim/axi/axi_mem.sv), and its AXI4-Lite link to
 soc.sv's peripherals (io_axil.sv), at soc.sv's addresses; the protocol
 checkers on both. Simulation only; the benchmarks run on it (make
 coremark-cache).

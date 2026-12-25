@@ -31,7 +31,7 @@ RAMS     ?=
 RAM_SUF  := $(if $(RAMS),_rams)
 RAM_ARGS := $(if $(RAMS),+define+CACHE_RAM_MACROS -Wno-fatal -Wno-MULTIDRIVEN -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL ../ram/cells.v $(RAMS))
 
-SOURCES := memsys.sv ../axi_mem.sv ../axi4_check.sv ../../rtl/bus/axi4_master.sv ../../rtl/common/store_lanes.sv $(wildcard ../../rtl/cache/*.sv)
+SOURCES := memsys.sv ../axi/axi_mem.sv ../axi/axi4_check.sv ../../rtl/bus/axi4_master.sv ../../rtl/common/store_lanes.sv $(wildcard ../../rtl/cache/*.sv)
 
 .PHONY: all clean
 

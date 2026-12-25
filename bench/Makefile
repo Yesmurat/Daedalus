@@ -35,8 +35,8 @@ ABI   := -mabi=lp64 -mcmodel=medany
 include $(dir $(lastword $(MAKEFILE_LIST)))soc.mk
 
 CORE_SOURCES := $(filter-out $(ROOT)/rtl/core/top.sv,$(wildcard $(ROOT)/rtl/*.sv $(ROOT)/rtl/*/*.sv))
-SOURCES      := bench_top.sv $(wildcard $(ROOT)/soc/*.sv) $(ROOT)/sim/axi_mem.sv $(ROOT)/sim/axi4_check.sv \
-                $(ROOT)/sim/axil_check.sv $(CORE_SOURCES)
+SOURCES      := bench_top.sv $(wildcard $(ROOT)/soc/*.sv) $(ROOT)/sim/axi/axi_mem.sv $(ROOT)/sim/axi/axi4_check.sv \
+                $(ROOT)/sim/axi/axil_check.sv $(CORE_SOURCES)
 
 # The cached SoC's configuration; one simulator per cache configuration,
 # the memory latency given at run time

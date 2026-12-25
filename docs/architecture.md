@@ -68,7 +68,7 @@ ends at AXI4 for main memory and AXI4-Lite for the peripherals
 - **AXI4 master** (`rtl/bus/axi4_master.sv`): line fills as wrapping
   bursts, write-backs as incrementing ones, word writes as single beats,
   every output from a flip-flop (a cycle per request).
-- **Main memory** (`sim/axi_mem.sv`, simulation only): one array for code
+- **Main memory** (`sim/axi/axi_mem.sv`, simulation only): one array for code
   and data, an AXI4 slave with a latency model - the first word 10 cycles
   after the address by default, then one a cycle.
 - **Peripherals** (`0x4xxx_xxxx`) bypass the data cache through the I/O

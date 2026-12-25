@@ -205,7 +205,7 @@ text(IOR + 8, 574, "R, B: OKAY, or an error (DECERR)", 8.5)
 # ---------------------------------------------------------------- notes
 notes = [
 	"The pipeline's memory ports can stall (IMemStall holds fetch; DMemStall freezes the pipeline), so the caches sit where single-cycle RAM sits in",
-	"the plain SoC (soc/soc.sv). The core ends at AXI4 and AXI4-Lite (docs/integration.md); the protocol checkers watch both links (sim/axi4_check.sv, axil_check.sv).",
+	"the plain SoC (soc/soc.sv). The core ends at AXI4 and AXI4-Lite (docs/integration.md); the protocol checkers watch both links (sim/axi/axi4_check.sv, axil_check.sv).",
 	"Sizes, ways and policy are parameters: make coremark-cache takes ICACHE, DCACHE, LINE, IWAYS, DWAYS, WBACK, WB and MEMLAT.",
 ]
 

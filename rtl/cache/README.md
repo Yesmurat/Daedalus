@@ -24,8 +24,8 @@ And for simulation, outside `rtl/`:
 
 | File | |
 |---|---|
-| `sim/axi_mem.sv` | main memory: an AXI4 slave, a latency model |
-| `sim/axi4_check.sv` | checks the AXI4 link every cycle |
+| `sim/axi/axi_mem.sv` | main memory: an AXI4 slave, a latency model |
+| `sim/axi/axi4_check.sv` | checks the AXI4 link every cycle |
 | `sim/cache_top.sv` | the core, main memory and the peripherals: runs the test programs (`make cache-test`) |
 | `soc/cached_soc.sv` | the SoC with caches: runs the benchmarks (`make -C bench cached`) |
 | `sim/cache/memsys.sv` | `l1.sv`, the AXI4 master and main memory, for the randomized test |
@@ -137,7 +137,7 @@ takes next sees it. See [docs/integration.md](../../docs/integration.md).
 
 ## Main memory
 
-`sim/axi_mem.sv` answers a read's first word `latency` cycles after taking
+`sim/axi/axi_mem.sv` answers a read's first word `latency` cycles after taking
 its address, then streams the rest of the line a beat a cycle; a write's
 response comes `write_cycles` - 1 cycles after its last beat, so the
 master is free when the memory is. Both are run-time options (`+MEMLAT=`, `+MEMWRITE=`).

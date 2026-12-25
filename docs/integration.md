@@ -69,7 +69,7 @@ The SoC keeps `mtime` and `mtimecmp` and drives `irq_timer` when
 
 ## Checking an integration
 
-`sim/axi4_check.sv` and `sim/axil_check.sv` check both links in
+`sim/axi/axi4_check.sv` and `sim/axi/axil_check.sv` check both links in
 simulation (build with `--assert`), as in `soc/cached_soc.sv`; `make
 formal-axi` proves the masters keep those rules; `make cache-test` and the
 benchmarks run on such a system.

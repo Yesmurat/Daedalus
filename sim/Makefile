@@ -41,15 +41,15 @@ IWAYS  ?= $(or $(WAYS),4)
 DWAYS  ?= $(or $(WAYS),2)
 WBACK  ?= 1
 CACHE_BUILD_DIR := obj_dir_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWAYS)_$(DWAYS)
-CACHE_SOURCES   := $(filter-out $(RTL_DIR)/core/top.sv,$(RTL_SOURCES)) cache_top.sv axi_mem.sv \
-                   axi4_check.sv axil_check.sv ../soc/io_axil.sv $(SOC_IO)
+CACHE_SOURCES   := $(filter-out $(RTL_DIR)/core/top.sv,$(RTL_SOURCES)) cache_top.sv axi/axi_mem.sv \
+                   axi/axi4_check.sv axi/axil_check.sv ../soc/io_axil.sv $(SOC_IO)
 
 # The chip (`make chip-rtl-test`): soc/chip.sv with main memory off it, seen
 # from its pins only. NETLIST_CHIP=<file> builds the routed netlist in its
 # place (`make chip-test`, see asic/Makefile). Flip-flops start at random
 # (+verilator+rand+reset+2), so the chip must come up from its reset pin.
 include ../asic/chip/clock.mk
-CHIP_SOURCES   := chip_top.sv axi_mem.sv axi4_check.sv
+CHIP_SOURCES   := chip_top.sv axi/axi_mem.sv axi/axi4_check.sv
 CHIP_RTL       := $(filter-out $(RTL_DIR)/core/top.sv,$(RTL_SOURCES)) \
                   $(addprefix ../soc/,chip.sv io_axil.sv soc_io.sv uart_tx.sv)
 NETLIST_CHIP   ?=

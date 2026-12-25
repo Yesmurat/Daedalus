@@ -1,6 +1,6 @@
 /*
 The chip (soc/chip.sv) with main memory off it, on its AXI4 pins
-(axi_mem.sv), and the protocol checker; chip_main.cpp runs programs on it
+(axi/axi_mem.sv), and the protocol checker; chip_main.cpp runs programs on it
 (`make chip-rtl-test`, and on the routed netlist `make chip-test`). It
 sees the chip's pins only. A test program's result word is picked off the
 bus: its environment's fence.i writes it back from the data cache.

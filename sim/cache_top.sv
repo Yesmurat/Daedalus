@@ -1,6 +1,6 @@
 /*
 Test top with caches: the core (rtl/core/core.sv) - its L1 caches on an AXI4
-master - with main memory on that link (axi_mem.sv), and the SoC's
+master - with main memory on that link (axi/axi_mem.sv), and the SoC's
 peripherals as an AXI4-Lite slave (soc/io_axil.sv) for the timer and
 interrupts; both links watched by the protocol checkers. The same ports
 as rtl/core/top.sv, so sim_main.cpp runs the test programs on either (`make

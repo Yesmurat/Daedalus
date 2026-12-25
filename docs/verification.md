@@ -153,7 +153,7 @@ The random traffic also rewrites code just ahead of fetch and issues
 ## AXI
 
 The two bus masters ([integration.md](integration.md)) are checked twice.
-In simulation, `sim/axi4_check.sv` and `sim/axil_check.sv` watch both
+In simulation, `sim/axi/axi4_check.sv` and `sim/axi/axil_check.sv` watch both
 links in every cached run and stop at the first breach of the VALID/READY
 rules, burst lengths, LAST, responses or one transaction at a time; the
 memory model's jitter makes the masters wait.
