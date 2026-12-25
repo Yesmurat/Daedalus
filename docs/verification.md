@@ -1,8 +1,8 @@
 # Verification
 
 Independent checks, all open source; in CI all but Spike, riscv-arch-test
-(which compares against Spike) and the RAM macros' and routed chip's checks
-(which need the ASIC flow):
+and the RAM macros' and routed chip's checks (they need Spike or the ASIC
+flow):
 
 | | What it checks | Command |
 |---|---|---|
@@ -19,66 +19,30 @@ Independent checks, all open source; in CI all but Spike, riscv-arch-test
 | [RAM macros](#ram-macros) | each cache RAM macro's netlist against `cache_ram.sv`'s model; DRC and LVS on each macro and on the chip with them | `make -C sim/ram`, `make -C asic/ram check` |
 | [The chip](#the-chip) | the tests and FreeRTOS on `soc/chip.sv`, judged from its pins, main memory outside - RTL, and the routed netlist | `make chip-rtl-test`, `chip-test` |
 
-Plus gate-level simulation of synthesized netlists:
-[Gate-level netlists](#gate-level-netlists) (`make synth-test`) and
-[asic.md](asic.md#checks) (`make asic-test`).
+Plus gate-level simulation: [Gate-level netlists](#gate-level-netlists)
+(`make synth-test`) and [asic.md](asic.md#checks) (`make asic-test`).
 
-Every check was also shown to fail on a bug planted on purpose - otherwise
-a passing check could be checking nothing. The counts of tests a planted
-bug fails are from when each check was added, often on the 32-bit core
-(at the `rv32-final` tag), with fewer tests.
+Every check was shown to fail on a bug planted on purpose, so a pass means
+something. The counts below are from when each check was added, often on
+the 32-bit core with fewer tests.
 
 ## riscv-tests
 
-`make test` builds the Verilator simulator, assembles every vendored
-`rv64ui`, `rv64um` and `rv64mi` test and ours, and runs them - 91:
-
-```
-add          PASS (507 cycles)
-...
-returns      PASS (465 cycles)
-```
-
-`tests/riscv-tests/isa/` holds unmodified upstream files - see
-[tests/riscv-tests/README.md](../tests/riscv-tests/README.md) for what's
-vendored, what's left out and why. A test signals completion by storing to
-`SIGNATURE_ADDR` (`0x80002ffc`): `1` for pass, `(testnum << 1) | 1` for the
-failing check; `sim/sim_main.cpp` watches for that store and reports PASS,
-FAIL or TIMEOUT. Tests link at `0x80000000`, the reset vector.
-
-The environments are ours: `tests/env/riscv_test.h` (`rv64ui`, `rv64um`)
-is minimal; `tests/env/m/riscv_test.h` (`rv64mi`, the interrupt tests) is
-upstream's `env/p` one, reporting through `SIGNATURE_ADDR` instead of HTIF.
-Two `rv64mi` tests are left out, for extensions the core doesn't have:
-`breakpoint` (debug triggers) and `pmpaddr` (PMP). The other 15 cover CSR
-access, illegal instructions, `ecall`/`ebreak`, misaligned accesses and
-jump targets (emulated in a trap handler), `mret` and the counters.
-
-### fence.i
-
-Upstream's `fence_i` stores instructions into code it then runs.
-Ubuntu 24.04's assembler (GNU as 2.42) encodes the wrong register in a
-store to a numeric local label (`sh a0, 2f, t0` stores `a4`), so
-`tests/Makefile` builds it from a copy with those two labels named. It
-writes code not yet fetched, though, so a core that never fetches again
-after `fence.i` passes it; ours, `tests/fencei/fence_i_next.S`, overwrites
-the instruction right behind the `fence.i`, already fetched and cached.
-With caches, the randomized test below goes further.
+`make test` runs the vendored `rv64ui`, `rv64um` and `rv64mi` tests
+(unmodified, see [tests/riscv-tests/README.md](../tests/riscv-tests/README.md))
+and ours. A test stores its result to `SIGNATURE_ADDR` (`0x80002ffc`),
+which `sim/sim_main.cpp` watches. The test environments are ours; `rv64mi`
+leaves out `breakpoint` and `pmpaddr`, for extensions the core doesn't
+have. `fence_i` is built from a copy with two labels named, to dodge an
+assembler bug; it never overwrites fetched code, so ours,
+`tests/fencei/fence_i_next.S`, does.
 
 ### Interrupts
 
-`tests/irq/` are ours: riscv-tests has no interrupt tests. The test top
-has the SoC's timer and interrupt registers (`soc/soc_io.sv`). The tests
-check that each interrupt (timer, software, external) is held off while
-disabled and taken once enabled, with the right `mcause`, `mstatus` and
-`mepc`; that a timer set in the future doesn't come early; vectored
-`mtvec`; and that interrupts are precise: `irq_stress` runs a workload of
-divides, multiplies, loads, stores, load-use pairs and mispredicting
-branches undisturbed, then with the timer interrupting it every 100-163
-cycles, a hundred times or more, and must end with exactly the same
-registers and memory. They run in every configuration below too.
-
-Planted bugs in the trap logic:
+`tests/irq/` are ours: each interrupt held off while disabled and taken
+when enabled, with the right `mcause`, `mstatus` and `mepc`; vectored
+`mtvec`; and `irq_stress`, a workload interrupted every 100-163 cycles that
+must end with the same registers and memory as without.
 
 | Bug | Caught by |
 |---|---|
@@ -91,18 +55,11 @@ Planted bugs in the trap logic:
 | An interrupt taken in the cycle of a CSR write, which it then undoes | `irq_software` |
 | Vectored `mtvec` ignored | `irq_vectored` |
 | `minstret` not counting | `instret_overflow` |
-| Unimplemented CSRs not trapping | formal's `csr_ill` checks (no test noticed then; `csr_illegal` does now) |
+| Unimplemented CSRs not trapping | formal's `csr_ill` checks (and `csr_illegal` now) |
 
-The CSR-write one was a gap: no test caught it until `irq_software` gained
-a case that disables interrupts just as one arrives.
-
-**Illegal CSR accesses** are found in ID (`rtl/common/csr_check.sv`).
-`tests/decode/csr_illegal.S`, ours, tries 21 accesses: CSRs that don't
-exist, some next to ones that do, every form of write to a read-only one,
-and the legal reads of read-only ones. Spike agrees with it. The check was
-also compared with the logic it replaced over all 32,768 combinations of
-address, operation and zero source: no difference. 21 bugs planted in and
-around it, one at a time:
+**Illegal CSR accesses** are found in ID (`rtl/common/csr_check.sv`);
+`tests/decode/csr_illegal.S` tries 21 accesses, Spike agreeing, and the
+check matches the logic it replaced on all 32,768 inputs:
 
 | Bug | Caught by |
 |---|---|
@@ -113,99 +70,41 @@ around it, one at a time:
 | `mip`, `minstret` or `mtval` missing | `irq_timer`; `instret_overflow`; 4 tests |
 | Reads of read-only CSRs trapping; the wrong instruction bits | 23 tests |
 | Any instruction checked as if it were a CSR one | every test |
-| A trapping instruction still writing its CSR | nothing |
+| A trapping instruction still writing its CSR | nothing (harmless: no such trap writes a CSR) |
 
-The last is harmless: every trap raised before MEM is of an instruction
-that writes no CSR, or whose CSR doesn't exist or is read-only. All 26 of
-formal's CSR checks tried pass with it, and the gate stays as a guard.
-
-`io_fault`, ours too: a load and a store outside the peripherals' map must
-trap as access faults, `mtval` the address, the load writing nothing - from
-the peripherals' own decode without caches, from the AXI4-Lite slave's
-DECERR with them. The I/O port ignoring an error answer fails it in all
-fifteen cache configurations.
-
-The test list comes from the directories, so vendoring a test adds it. To
-debug one, dump a waveform:
-
-```
-SIM_VCD=/tmp/add.vcd sim/obj_dir/Vtop +TESTNAME=add +MEM=tests/build/add.hex
-```
+`io_fault`: loads and stores outside the peripherals' map trap as access
+faults; the I/O port ignoring an error answer fails it everywhere.
 
 ## Randomized initial state
 
-The register file and most pipeline data fields aren't reset, and
-Verilator starts everything at zero by default, which could hide a
-dependence on it. `make rand-test` builds a simulator where all of it
-starts random (`--x-initial unique`) and runs every test under seeds 1-3
-(`RAND_SEEDS`):
-
-```
-seed 1: 91/91 PASS
-seed 2: 91/91 PASS
-seed 3: 91/91 PASS
-```
-
-A register file relying on its RAM starting at zero to read x0 as zero
-passes every riscv-test, and fails every one here.
+`make rand-test` starts every unreset flop and RAM word random
+(`--x-initial unique`) and runs every test under three seeds. A register
+file relying on zeroed RAM for x0 passes every riscv-test and fails every
+one here.
 
 ## Slow memory
 
-`make stall-test` runs every test with each of the test memories
-(`rtl/top.sv`) stalling on a random 30% of cycles (`STALL_PCT`), under
-seeds 1-3:
-
-```
-seed 1: 91/91 PASS with 30% memory stalls
-seed 2: 91/91 PASS with 30% memory stalls
-seed 3: 91/91 PASS with 30% memory stalls
-```
-
-It also passes at 75%. Planted when the suite had 48 tests: EX/MEM not
-holding during a data stall fails 46 or 47 of them; decode not getting a
-bubble during an instruction stall fails 43 to 46.
+`make stall-test` runs every test with each memory stalling on a random
+30% of cycles (it also passes at 75%). EX/MEM not holding in a data stall
+fails nearly every test; decode not getting a bubble in an instruction
+stall nearly as many.
 
 ## Caches
 
-`make cache-test` checks the caches ([rtl/cache/README.md](../rtl/cache/README.md))
-three ways. First the riscv-tests, on the core behind them, and an
-access-fault test of their own (`tests/pma/`), in sixteen configurations of
-both data-cache policies, chosen to reach the corners - lines evicted all
-the time, a write buffer of one entry, memory from 1 to 20 cycles, random
-delays per request, direct-mapped to 4-way, and 2- and 4-way caches of only
-two sets, where replacement decides almost every miss:
+`make cache-test` checks the caches
+([rtl/cache/README.md](../rtl/cache/README.md)) three ways:
 
-```
-I$  4096 B, D$  4096 B write-back, 4/2-way, 16 B lines, 4-entry buffer, latency 10+0 : 92/92 PASS
-I$  4096 B, D$  4096 B write-back, 1/1-way, 16 B lines, 4-entry buffer, latency 10+0 : 92/92 PASS
-...
-I$   128 B, D$    64 B write-through, 2/2-way, 16 B lines, 1-entry buffer, latency  3+20: 92/92 PASS
-```
+- the riscv-tests through them in sixteen configurations - tiny caches, a
+  one-entry write buffer, 1- to 20-cycle memory, random delays,
+  direct-mapped to 4-way, caches of two sets;
+- the memory system alone under random traffic far harder than a program's
+  (`sim/cache/cache_main.cpp`), every word checked against a model - 64
+  runs, 16 million accesses;
+- the replacement policy against a least-recently-used model
+  (`sim/cache/lru_main.cpp`).
 
-Second, the memory system alone (`sim/cache/cache_main.cpp`), driven as
-the core drives it but far harder: fetches that jump and get redirected
-mid-miss, loads and stores of every width in a small wandering window, so
-lines conflict, get evicted dirty and read back, or refill while writes to
-them wait in the buffer. Every instruction and loaded word is checked
-against a model of memory; a 2000-cycle stall is a deadlock. A million
-cycles in each of sixteen configurations and four memory timings - 64 runs,
-16 million accesses, in seconds:
-
-```
-I$  4096 B, D$  4096 B write-back   , 4/2-way, 16 B lines, 4-entry buffer, latency  1+0 : PASS: 507926 fetches, 110453 loads, 83362 stores checked
-...
-I$   128 B, D$   128 B write-through, 4/4-way, 16 B lines, 2-entry buffer, latency 20+5 : PASS: 48026 fetches, 15220 loads, 11333 stores checked
-```
-
-A wrong replacement choice only misses more, so third, the replacement
-policy alone (`rtl/cache/cache_lru.sv`, `sim/cache/lru_main.cpp`): random
-hits, fills and invalid ways, the victim checked every cycle against a
-least-recently-used model - a million cycles each for 2 and 4 ways, 2 to
-64 sets.
-
-Planted bugs, from before the caches had ways - how many of the eight
-riscv-tests configurations of the time failed, and of the 36 random runs
-(16 write-back, 20 write-through):
+Planted before the caches had ways (of 8 riscv-tests configurations and 36
+random runs):
 
 | Bug | riscv-tests | Random traffic |
 |---|---|---|
@@ -223,16 +122,9 @@ riscv-tests configurations of the time failed, and of the 36 random runs
 | A store miss not written after its fill | 5 of 5 | 16 of 16 |
 | The store after a fill not forwarded | 5 of 5 | 16 of 16 |
 
-The riscv-tests never evict a dirty line and read it back, so four
-write-back bugs pass them all. Without the pause after an instruction fill
-the cache mostly refills a line twice, wrong only when a redirect lands
-mid-fill on another address in the same slot. The testbench's first
-version missed the lookup bug: while stalled, it showed the cache the
-access just taken, not the one behind it.
-
-Planted in the set-associative caches - against the fifteen riscv-tests
-configurations (seven with more than one way), the 64 random runs (28 with
-ways), and the replacement unit test:
+The riscv-tests never evict a dirty line and read it back, so the random
+traffic is what catches write-back bugs. In the set-associative caches (of
+15 configurations and 64 runs):
 
 | Bug | riscv-tests | Random traffic | Replacement test |
 |---|---|---|---|
@@ -244,19 +136,10 @@ ways), and the replacement unit test:
 | An invalid way not chosen before the least recently used | - | - | fails |
 | Ways more recent than the touched one not aged | - | - | fails |
 
-One bug passes everything: an instruction cache that never tells the
-replacement unit about its hits evicts by fill order - correct, only
-slower (CoreMark 2.717 instead of 2.721 with 2-way caches). The unit test
-checks the policy, not each cache's use of it.
-
 ### fence.i
 
-The random traffic also writes code: now and then a store goes to the
-instructions just ahead of fetch, and now and then the data side issues a
-`fence.i`. Until a `fence.i` completes, a fetch there may return any value
-the word has had since the last one; after it, only the newest - hundreds
-of them a run, over every set and way. Planted, against the 64 random runs
-and the riscv-tests' fifteen configurations:
+The random traffic also rewrites code just ahead of fetch and issues
+`fence.i`, after which a fetch must see the newest word:
 
 | Bug | Random traffic | riscv-tests (`fence_i`) |
 |---|---|---|
@@ -267,21 +150,13 @@ and the riscv-tests' fifteen configurations:
 | Write-through: not waiting for the write buffer to drain | 11 | 0 |
 | No fetch again after `fence.i` (in the pipeline) | - | 15 of 15 (`fence_i_next`; `fence_i` passes) |
 
-Upstream's test alone would have let two of the cache bugs and the
-pipeline one through.
-
 ## AXI
 
-The core's two bus masters (`rtl/bus/`, [integration.md](integration.md))
-are checked twice over.
-
+The two bus masters ([integration.md](integration.md)) are checked twice.
 In simulation, `sim/axi4_check.sv` and `sim/axil_check.sv` watch both
-links in every cached run - riscv-tests, random traffic, benchmarks,
-FreeRTOS - and stop at the first breach: a VALID dropped or its payload
-changed before READY; W beats against `AWLEN` and LAST; responses only
-when owed; one transaction at a time; OKAY on every line fill and
-write-back. With jitter, the memory also holds READYs low and pauses
-between read beats, so the masters must wait. Planted in the AXI4 master:
+links in every cached run and stop at the first breach of the VALID/READY
+rules, burst lengths, LAST, responses or one transaction at a time; the
+memory model's jitter makes the masters wait.
 
 | Bug | Random traffic (of 64) | riscv-tests (of 15) |
 |---|---|---|
@@ -290,156 +165,46 @@ between read beats, so the masters must wait. Planted in the AXI4 master:
 | `WLAST` a beat early | 32 | 9 |
 | No wait for a write's B response | 48 | 14 |
 
-The configurations that pass have no backpressure or no dirty lines:
-nothing to wait for, or no line writes.
-
-Formally, `make formal-axi` proves each master against its properties
-(`formal/axi/*_props.sv`) with SymbiYosys and ABC's `pdr`, for every input
-sequence and any number of cycles, the slave assumed to keep the protocol.
-The AXI4 master, at 2-, 4- and 8-word lines: the VALID rules, the fixed
-fields, one transaction at a time, no read before the last write's
-response, that it sends what the bus handed it (each address, length and
-word, a line write's words in order), and that no VALID is up in the cycle
-a request is taken - every output from a flip-flop. Three bugs planted in
-that registering each fail the proof: a VALID raised in the request's
-cycle, a line write's word sent before it's buffered, a word write's data
-taken from the bus rather than the register. The I/O port: the VALID
-rules; that each access taken into MEM becomes exactly one AXI4-Lite
-access - a store reaches a peripheral once, never twice, never unasked; and
-that MEM is held until the answer, then given its word and error. The
-master bugs above and the I/O port's original `DONE` (below) each fail
-them.
-
-Writing the I/O port's properties found a real gap: after an answer, the
-port went back to idle a cycle later whether or not MEM had moved on, and
-would have sent the same access again if it hadn't. In this core MEM always
-moves on then, so no test could see it; the port now waits for MEM, and the
-proof holds whatever the rest of the pipeline does.
-
-Not caught: the data cache ignoring the I/O port's stall (`hold`), and so
-taking the access behind an I/O one early. Only an interrupt taken right
-after the I/O instruction, whose handler reads that address, could tell.
+Formally, `make formal-axi` proves both with SymbiYosys (ABC `pdr`) for
+any input sequence and any number of cycles: the protocol rules, that each
+master sends exactly what it was handed, that every output comes from a
+flip-flop, and that each I/O access becomes exactly one AXI4-Lite access.
+The bugs above, three more in the output registers, and the I/O port's
+original state machine (which could send an access twice) each fail.
 
 ## Spike
 
-riscv-tests only check the values each test looks at. `make spike-check`
-also runs every test in [Spike](https://github.com/riscv-software-src/riscv-isa-sim),
-the RISC-V reference simulator, and compares the two retirement traces
-instruction by instruction (`scripts/spike_diff.py`; the simulator's trace
-is `SIM_TRACE=<path>`, a `<pc> <rd> <value>` line per writeback). A bug
-planted in `add` is flagged at the first instruction it affects.
-
-Spike is a submodule (`vendor/spike`), built the first time it's needed;
-that takes `device-tree-compiler`, `autoconf` and `automake`. It's not in
-CI: building it takes a couple of minutes on every push.
+`make spike-check` runs every test in
+[Spike](https://github.com/riscv-software-src/riscv-isa-sim) too and
+compares the retirement traces instruction by instruction
+(`scripts/spike_diff.py`); a bug planted in `add` is flagged at the first
+instruction it affects. Spike (`vendor/spike`) is built on first use,
+needing `device-tree-compiler`, `autoconf` and `automake`.
 
 ## riscv-arch-test
 
-[riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test) tests
-write their results to a signature region; `make arch-test-check` dumps it
-from the simulator and compares it word for word with Spike's
-(`scripts/arch_test_diff.py`), for the base integer and M suites:
-
-```
-add-01       MATCH (1362 words)
-...
-remu-01      MATCH (1764 words)
-```
-
-A bug planted in `xor` is flagged at the exact word it corrupts. See
-[tests/riscv-arch-test/README.md](../tests/riscv-arch-test/README.md) for
-scope and why it's pinned to the older, lighter framework.
+`make arch-test-check` compares each
+[riscv-arch-test](https://github.com/riscv-non-isa/riscv-arch-test)
+signature with Spike's, word for word (`scripts/arch_test_diff.py`); a bug
+planted in `xor` is flagged at the word it corrupts. See
+[tests/riscv-arch-test/README.md](../tests/riscv-arch-test/README.md).
 
 ## Formal verification
 
-`make formal` uses [riscv-formal](https://github.com/YosysHQ/riscv-formal)
-to prove the core correct for *every* program and memory content - about
-half an hour on 16 cores - in two runs of the same 109 checks:
+`make formal` (about half an hour on 16 cores) runs
+[riscv-formal](https://github.com/YosysHQ/riscv-formal)'s 109 checks
+twice: with single-cycle memory to 25 cycles (the register check to 15),
+and with [stalling memory](#stalling-memory) to 12 - 218 in all, every
+program and memory content, interrupts anywhere, unreset state arbitrary.
+The core reports each retiring instruction through RVFI (end of
+`rtl/datapath.sv`); the checks cover every RV64IM instruction, register
+reads, the PC sequence (branch prediction and recovery), ordering,
+liveness, and every CSR. Multiply and divide use riscv-formal's stand-ins
+(`RISCV_FORMAL_ALTOPS`, the divider 3 steps instead of 64); `make
+mdu-test` checks the real arithmetic.
 
-- **`checks`**: single-cycle memories, to 25 cycles from reset, the
-  register check to 15 (`formal/checks.cfg`);
-- **`stalls`**: either memory may also stall on any cycle, to 12 cycles
-  (`formal/stalls.cfg`, see [below](#stalling-memory)).
-
-```
-checks/causal_ch0              PASS      34s
-...
-checks/reg_ch0                 PASS     509s
-...
-stalls/pc_fwd_ch0              PASS    1668s
-stalls/reg_ch0                 PASS     750s
-stalls/unique_ch0              PASS      32s
-218 passed, 0 failed
-```
-
-Built with `RISCV_FORMAL`, the core reports each retiring instruction
-through riscv-formal's trace port (RVFI, end of `rtl/datapath.sv`): what it
-actually did - operands after forwarding, the next PC as it worked it out.
-The checks hold that against the spec:
-
-- **62 instruction checks**, one per RV64IM instruction except `fence`,
-  `ecall` and `ebreak`, including that a misaligned load, store or jump
-  target traps;
-- **`reg`**: every register read returns the last value written - forwarding,
-  stalls and the register file's bypass;
-- **`pc_fwd`, `pc_bwd`**: each instruction starts where the previous one
-  said execution goes next - branch prediction and recovery;
-- **`unique`, `causal`, `causal_mem`**: instructions retire once, in order,
-  and nothing is read before an earlier instruction writes it;
-- **`liveness`, `hang`**: no deadlock;
-- **`ill`**: the all-zero instruction traps (other reserved encodings:
-  `tests/decode/reserved.S`);
-- **`csrw`**, one per CSR (17): every CSR instruction on it - read, write,
-  set, clear, register or immediate operand - returns the old value and
-  writes what the spec says; **`csr_ill`** (10): CSRs the core doesn't have
-  trap; and **`csrc_*`**: the constant ones stay constant, `mscratch` holds
-  what's written, `mcycle` and `minstret` count up, and reserved bits of
-  `mstatus`, `mie` and `mip` read 0.
-
-Both memory buses carry arbitrary values every cycle, the three interrupt
-lines rise and fall whenever the solver likes, and unreset state (register
-file, branch predictor, pipeline data) starts arbitrary - so a predictor in
-any state is proven never to change results, and every check holds with
-interrupts landing anywhere. `formal/wrapper.sv` assumes nothing about the
-program. riscv-formal doesn't model `ecall`, `ebreak`, `mret` or interrupt
-entry, beyond the instructions around them staying consistent; the `rv64mi`
-and interrupt tests cover those.
-
-**Multiply and divide** can't be proven in practical time, so formal builds
-use riscv-formal's `RISCV_FORMAL_ALTOPS`: the units compute stand-in
-functions (rs1 +/- rs2, XORed with a constant), which proves everything
-around them - operands, stalls, the divider's start, hand-off and abort,
-writeback. The divider also counts 3 steps instead of 64 there, so a divide
-finishes inside the proofs. The real arithmetic is checked by
-[`make mdu-test`](#multiplier-and-divider) and the test suites.
-
-### Stalling memory
-
-In the `stalls` run, `formal/wrapper.sv` lets each memory stall on any
-cycle, one cycle at a time - either port, both, against any instruction
-mix. Longer stalls are only simulated (`make stall-test`). The `liveness`
-and `hang` checks never see two stalled cycles running: within their
-bounded depth, a memory that keeps stalling can slow the pipeline until
-nothing retires - slowness, not a deadlock.
-
-It's shallower because stalls multiply the timings to rule out: at depth
-25 the `reg` and `pc_fwd` checks hadn't finished after an hour, and at 15
-`pc_fwd` took over 7 minutes. Depth 12 leaves room for several
-instructions around the stalls. Planted bugs, all caught:
-
-| Bug | Caught by |
-|---|---|
-| EX/MEM not holding during a data stall | 45 instruction checks, `reg`, `pc_fwd`, `hang` |
-| MEM/WB not holding during a data stall | 45 instruction checks, `reg` |
-| No bubble into decode during an instruction stall | `pc_fwd` |
-| Multiplier not holding during a data stall | the 4 multiply checks |
-
-**It found a real bug:** `jalr` didn't clear bit 0 of its target. The right
-instruction was still fetched (memory ignores the low address bits), but
-the PC kept the odd value, so every later PC+4, branch target and return
-address was off by one. No test hit it.
-
-**Planted bugs**, each caught by the check you'd expect:
+It found a real bug: `jalr` didn't clear bit 0 of its target, so every
+later PC was off by one. Planted bugs, each caught by the expected check:
 
 | Bug | Caught by |
 |---|---|
@@ -455,53 +220,38 @@ address was off by one. No test hit it.
 | Multiply/divide result stall removed | all 8 M checks |
 | Multiplier result a cycle late | the 4 multiply checks |
 
-It's bounded model checking: proven to 25 cycles (12 with stalls), not
-forever. About 20 instructions can retire ahead of the one checked,
-against the 4 the pipeline can make interact. The cost roughly triples
-every 5 cycles of depth, mostly the `reg` check.
+### Stalling memory
+
+Each memory may stall on any cycle, one at a time; longer stalls are only
+simulated (`make stall-test`). Deeper than 12 cycles took too long.
+
+| Bug | Caught by |
+|---|---|
+| EX/MEM not holding during a data stall | 45 instruction checks, `reg`, `pc_fwd`, `hang` |
+| MEM/WB not holding during a data stall | 45 instruction checks, `reg` |
+| No bubble into decode during an instruction stall | `pc_fwd` |
+| Multiplier not holding during a data stall | the 4 multiply checks |
 
 Tooling: riscv-formal and [SymbiYosys](https://github.com/YosysHQ/sby) are
-submodules (`git submodule update --init vendor/riscv-formal vendor/sby`);
-sby is pinned to the release matching Ubuntu 24.04's Yosys 0.33 and needs
-`python3-click`. The engine is ABC's `bmc3`, part of Yosys (Ubuntu's
-Boolector is too old, Z3 far too slow). `make -C formal trace
+submodules, sby pinned to match Ubuntu 24.04's Yosys 0.33 (needs
+`python3-click`); the engine is ABC's `bmc3`. `make -C formal trace
 C=<run>/<check>` turns a counterexample into a waveform.
 
 ## Multiplier and divider
 
-`make mdu-test` (`sim/mdu/`) drives the multiplier and divider directly and
-compares every result with a C++ model of the ISA: every pairing of 19 edge
-values (0, +-1, `0x80000000`, `0x7fffffff`, ...) for every operation, then
-200,000 random operand pairs (`RANDOM=`, `SEED=`), and each operation's
-latency: 2 cycles for a multiply, 66 for a divide (34 for the W forms). A remainder with the divisor's sign, or `mulh` testing
-the wrong sign bit, fails it with the operands named.
+`make mdu-test` (`sim/mdu/`) checks every result against a C++ model:
+every pairing of 19 edge values for every operation, 200,000 random pairs,
+and each operation's latency (2 cycles for a multiply, 66 for a divide, 34
+for the W forms).
 
 ## FreeRTOS
 
-`make rtos-test` runs FreeRTOS V11.3.3 on the simulated SoC (`rtos/`), with
-single-cycle memory and through the caches. The kernel and its generic
-RISC-V port are unmodified (`vendor/freertos`); ours are the configuration,
-the startup code, a console and a minimal C library (`rtos/libc/`: the four
-string functions the kernel and GCC call - the toolchain has none).
-
-The demo checks itself and prints a line per test, then PASS or FAIL,
-which `bench/sim_main.cpp` stops on:
-
-| Test | What it exercises |
-|---|---|
-| queue | a producer and a consumer through a 4-deep queue, both blocking: 32 items, in order |
-| timer | an auto-reload software timer giving a semaphore every 10 ticks: period exact to the tick |
-| mutex | two priorities taking turns on a shared counter, holding the mutex across a delay (priority inheritance): no lost updates |
-| tick | `xTaskDelayUntil` for 50 ticks, against `mtime`'s clock cycles |
-| slicing | two equal-priority tasks that never block both progressing: preemption by the tick |
-
-All output goes through an interrupt-driven UART driver (the UART-ready
-interrupt, `FromISR` calls), so the external interrupt runs throughout;
-a failed assertion, an unexpected trap, a stack overflow or running out of
-heap print FAIL too. A run takes about 1.7 M cycles (80 ticks of 1 ms at
-the simulated 16.875 MHz), a few seconds.
-
-Planted bugs (each FAIL in the first configuration run):
+`make rtos-test` runs FreeRTOS V11.3.3 (`vendor/freertos`, unmodified) on
+the SoC, with single-cycle memory and through the caches. The demo
+(`rtos/`) checks queues, a software timer, a mutex with priority
+inheritance, `xTaskDelayUntil` and time slicing, all output through an
+interrupt-driven UART; any assertion, trap, stack overflow or heap
+exhaustion prints FAIL.
 
 | Bug | Result |
 |---|---|
@@ -515,21 +265,11 @@ Planted bugs (each FAIL in the first configuration run):
 
 ## The chip
 
-`make chip-rtl-test` runs the test programs and the FreeRTOS demo on
-`soc/chip.sv` (the core with 1 KB caches, the peripherals), main memory
-outside on the AXI4 pins (`sim/chip_top.sv`, the protocol checker watching
-them), seeing only the pins. The demo's verdict is on the UART; a test's is
-the word its environment stores, which the following `fence.i` writes back
-from the data cache onto the bus. Flip-flops start random, so the chip has
-to come up from its reset pin. The demo is built for the chip's clock, its
-8 kHz tick keeping its cycles per tick as on the SoC.
-
-`make chip-test` runs the same on the routed netlist, then compares every
-program's and the demo's cycle count with the RTL's: 93 of 93 must be
-equal. For that both start zeroed: the branch predictor's table isn't
-reset, and its starting contents change cycle counts, never results.
-
-Planted bugs in the chip top, each caught:
+`make chip-rtl-test` runs the tests and FreeRTOS on `soc/chip.sv`, main
+memory outside on its AXI4 pins (`sim/chip_top.sv`), seeing only the pins;
+flip-flops start random, so the chip must come up from its reset pin.
+`make chip-test` does the same on the routed netlist, and all 93 runs must
+take the RTL's cycle counts.
 
 | Bug | Caught by |
 |---|---|
@@ -540,43 +280,27 @@ Planted bugs in the chip top, each caught:
 
 ## RAM macros
 
-In the chip the cache arrays are RAM macros from OpenROAD's
-`generate_ram` ([asic.md](asic.md#the-chip)); everywhere else they are
-`rtl/cache/cache_ram.sv`'s model. Three things tie the two together:
-
-- `make -C sim/ram` runs each macro's gate netlist, with functional models
-  of its cells (`sim/ram/cells.v`), beside the model for 200,000 random
-  cycles of reads and masked writes, comparing every read.
-- `make -C sim/cache RAMS="<netlists>"` runs the random memory-system test
-  with the macros' netlists in place of the model.
-- The chip with the macros passes DRC, LVS and the gate-level tests, the
-  macros' netlists inside (`sim/ram/ram_models.sv` wraps them for the
-  testbench).
-
-Planted, each caught:
+The chip's cache arrays are RAM macros ([asic.md](asic.md#the-chip)),
+everywhere else `rtl/cache/cache_ram.sv`'s model. `make -C sim/ram` runs
+each macro's netlist beside the model for 200,000 random cycles; `make -C
+sim/cache RAMS="<netlists>"` runs the random cache test on the netlists;
+and the chip passes DRC, LVS and gate-level tests with them inside.
 
 | Bug | Caught by |
 |---|---|
 | The model returns the old word on a read of a word being written | `sim/ram` |
 | A store's byte mask loses a bit | the random memory-system test |
-| The data cache's tag read address not held during a miss | the random memory-system test (at cycle 1,184) |
+| The data cache's tag read address not held during a miss | the random memory-system test |
 | An instruction fill writes every way | the random memory-system test |
 | Two data nets swapped in a macro's netlist (CDL) | the macro's LVS |
 | Two read nets swapped on one macro in the chip's netlist | the chip's LVS |
 
 ## Return-address stack and early restart
 
-The return-address stack is covered by riscv-formal like any predictor -
-what it predicts must never change results - and by
-`tests/predict/returns.S`: returns the stack gets wrong (nested deeper than
-it, a changed or offset return address, `x5`, coroutines swapping with one
-`jalr`, calls on a mispredicted path), each matched against Spike. The
-instruction cache's early restart and the (off) prefetcher are covered by
-the cache tests, the AXI checkers and the random memory-system test, which
-also rewrites the line being prefetched, runs `fence.i`, then fetches it.
-Reads are wrapping bursts; `make formal-axi` proves the master's.
-
-Planted bugs, each from a clean build:
+`tests/predict/returns.S` exercises the returns the stack gets wrong,
+matched against Spike; riscv-formal proves the stack never changes
+results. Early restart and the (off) prefetcher are covered by the cache
+tests and the AXI checkers.
 
 | Bug | Caught by |
 |---|---|
@@ -586,33 +310,16 @@ Planted bugs, each from a clean build:
 | The word just arrived also read from the array | the random test |
 | The victim's old line left valid during the fill | the random test |
 | The memory asked for the line, not the missed word | the random test |
-| Prefetch buffer kept across `fence.i` | the random test's rewrite of the prefetched line (it passed before that was added) |
+| Prefetch buffer kept across `fence.i` | the random test's rewrite of the prefetched line |
 | Prefetch buffer words taken before they arrive | the random test |
 
 ## 64 bits
 
-The core went from RV32 to RV64 beside RV32 at first; RV32 was later
-dropped (the `rv32-final` tag). Everything above runs at 64 bits; what was
-added for it was checked as below. The bus masters' proofs became 64-bit
-when RV32 went: a write strobe bit dropped in the I/O port, or `WLAST` a
-beat early in the AXI4 master, each fails them.
-
-**Formal at 64 bits** differs in two ways. The register check goes to 15
-cycles rather than 25: it takes 6 minutes there, and gave no answer in over
-an hour at 25 (`formal/checks.cfg`). And riscv-formal's `csrc_any` check
-holds the value written in 32 bits, so it fails on any wider CSR: the build
-uses a copy with that one line widened (`formal/Makefile`).
-
-**It found nothing in the core** the tests hadn't. Its stand-in for the
-multiplier was ours to get wrong: it read the operands in the second EX
-cycle, where they're gone - caught by the five multiply checks.
-
-**A gap it showed:** riscv-formal's `ill` check tries only the all-zero
-word, so nothing checked that reserved encodings trap - a decoder accepting
-a 6-bit `slliw` shift passed everything. `tests/decode/reserved.S` does
-now, with Spike agreeing.
-
-**Planted bugs** in the new logic, each from a clean build:
+Everything above runs at 64 bits; the register check is proven to 15
+cycles there, and riscv-formal's `csrc_any` check is widened in a copy
+(`formal/Makefile`). Formal showed a gap: its `ill` check tries only the
+all-zero word, so `tests/decode/reserved.S` now checks that reserved
+encodings trap.
 
 | Bug | Caught by |
 |---|---|
@@ -627,18 +334,10 @@ now, with Spike agreeing.
 | A peripheral write reaching both registers of a pair | `irq_stress` |
 | `slliw` accepting 6 bits; `mcycleh` existing | `reserved` |
 
-One more was harmless: the multiplier capturing its partial products again
-in the second cycle, which the reduction samples at the same edge.
-
 ## Gate-level netlists
 
-`make synth-test` synthesizes the core (`riscv`, no memories) with Yosys,
-technology-independent (`synth/`; gate counts in `synth/build/generic.stat`),
-and runs all the tests on the gate-level netlist behind
-`sim/netlist_wrapper.sv` (built with `-fno-gate`: CI's Verilator 5.020
-miscompiles the multiplier's netlist without it). Cycle counts must match
-the RTL's exactly. The synthesis fails on combinational loops, multiple or
-missing drivers, or a latch. Breaking one XOR gate in the netlist by hand
-fails every test. It takes about five minutes, against the ASIC flow's
-routed-netlist run (`make asic-test`), which needs Docker and a full ORFS
-run.
+`make synth-test` (~5 min) synthesizes the core with Yosys
+(`synth/`, gate counts in `synth/build/generic.stat`) and runs all tests on
+the netlist, with the RTL's cycle counts exactly. Synthesis fails on
+combinational loops, multiple or missing drivers, or a latch; breaking one
+XOR gate in the netlist fails every test.
