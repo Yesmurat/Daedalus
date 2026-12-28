@@ -2,6 +2,7 @@
 sim/obj_dir/
 sim/obj_dir_synth*/
 sim/obj_dir_rand*/
+sim/obj_dir_rvfi/
 sim/obj_dir_cache*/
 sim/obj_dir_chip*/
 sim/mdu/obj_dir*/

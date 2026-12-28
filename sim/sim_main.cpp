@@ -23,6 +23,11 @@ RVMODEL_HALT's store to HALT_ADDR (tests/env/model_test.h) dumps
 [SIG_START, SIG_END) to SIM_SIG as one 32-bit hex word per line - the same
 format Spike's own `+signature=`/`+signature-granularity=4` produces, for
 scripts/arch_test_diff.py to compare against.
+
+In the trace build (make rvfi, -DRVFI_TRACE), +RTRACE=<file> writes a
+retire record per instruction from RVFI, and +RTRACE_CKPT=<file> only their
+checkpoints (rtrace.h), so two runs can be compared instruction by
+instruction.
 */
 #include <cstdio>
 #include <cstdlib>
@@ -32,6 +37,12 @@ scripts/arch_test_diff.py to compare against.
 #include <verilated.h>
 #include <verilated_vcd_c.h>
 #include "Vtop.h"
+
+#ifdef RVFI_TRACE
+#include "Vtop___024root.h"
+#include "rtrace.h"
+#define RVFI(x) top.rootp->top__DOT__riscv__DOT__rvfi_##x
+#endif
 
 #ifndef XLEN
 #define XLEN 64 // the netlist builds
@@ -140,6 +151,29 @@ int main(int argc, char** argv) {
 		trace_fp = std::fopen(trace_path, "w");
 	}
 
+#ifdef RVFI_TRACE
+	struct rtrace rtrace = {};
+
+	for (const char* arg : { "RTRACE=", "RTRACE_CKPT=" }) {
+
+		std::string plusarg = contextp.commandArgsPlusMatch(arg);
+
+		if (plusarg.size() > strlen(arg) + 1) {
+
+			const char* file = plusarg.c_str() + strlen(arg) + 1;
+
+			rtrace_close(&rtrace); // if both are given, the last one wins
+
+			if (!rtrace_open(&rtrace, file, std::strcmp(arg, "RTRACE=") == 0, RTRACE_EVERY)) {
+				std::fprintf(stderr, "can't write %s\n", file);
+				return 2;
+			}
+
+		}
+
+	}
+#endif
+
 	const char* sig_path = getenv("SIM_SIG");
 	std::vector<uint8_t> archtest_mem;
 	uint32_t sig_start = 0, sig_end = 0;
@@ -203,6 +237,15 @@ int main(int argc, char** argv) {
 			tfp->dump(vcd_time++);
 		}
 
+#ifdef RVFI_TRACE
+		if (rtrace.f && RVFI(valid)) {
+			const retire r = { cycles, RVFI(order), RVFI(pc_rdata), RVFI(insn), RVFI(rd_addr), RVFI(rd_wdata),
+				RVFI(mem_addr), RVFI(mem_rmask), RVFI(mem_wmask), RVFI(mem_rdata), RVFI(mem_wdata),
+				RVFI(trap) != 0, RVFI(intr) != 0 };
+			rtrace_add(&rtrace, &r);
+		}
+#endif
+
 		if (top.MemWriteM && top.ALUResultM == SIGNATURE_ADDR) {
 			signature_value = top.WriteDataM;
 			signature_seen = true;
@@ -247,6 +290,10 @@ int main(int argc, char** argv) {
 	}
 
 	top.final();
+
+#ifdef RVFI_TRACE
+	rtrace_close(&rtrace); // the last checkpoint written
+#endif
 
 	if (tfp) {
 		tfp->close();

@@ -20,6 +20,11 @@ stops after n. +DTRACE=<file> likewise each load and store, "<pc> <address>
 <is a load>", for bench/studies/dpref_study.cpp. +ITRACE=<file> writes every
 instruction on the right path, "<pc> <redirects>", for
 bench/studies/pipe_study.cpp.
+
+In the trace build (make rvfi, -DRVFI_TRACE), +RTRACE=<file> writes a
+retire record per instruction from RVFI, and +RTRACE_CKPT=<file> only their
+checkpoints (sim/rtrace.h), so two runs can be compared instruction by
+instruction.
 */
 #include <cstdio>
 #include <cstdlib>
@@ -27,6 +32,12 @@ bench/studies/pipe_study.cpp.
 #include <string>
 #include <verilated.h>
 #include "Vbench_top.h"
+
+#ifdef RVFI_TRACE
+#include "Vbench_top___024root.h"
+#include "../sim/rtrace.h"
+#define RVFI(x) top.rootp->bench_top__DOT__sys__DOT__u_soc__DOT__core__DOT__rvfi_##x
+#endif
 
 // From the Makefile (-D): the clock rate the SoC is built for, and its baud.
 #ifndef CLK_HZ
@@ -126,6 +137,29 @@ int main(int argc, char** argv) {
 		btrace_max = strtoull(trace_arg.c_str() + strlen("+BTRACE_MAX="), nullptr, 10);
 	}
 
+#ifdef RVFI_TRACE
+	struct rtrace rtrace = {};
+
+	for (const char* name : { "RTRACE=", "RTRACE_CKPT=" }) {
+
+		std::string plusarg = contextp.commandArgsPlusMatch(name);
+
+		if (plusarg.size() > strlen(name) + 1) {
+
+			const char* file = plusarg.c_str() + strlen(name) + 1;
+
+			rtrace_close(&rtrace); // if both are given, the last one wins
+
+			if (!rtrace_open(&rtrace, file, std::strcmp(name, "RTRACE=") == 0, RTRACE_EVERY)) {
+				std::printf("FAIL: can't write %s\n", file);
+				return 1;
+			}
+
+		}
+
+	}
+#endif
+
 	top.clk = 0;
 	top.rst = 1;
 	top.eval();
@@ -145,6 +179,16 @@ int main(int argc, char** argv) {
 
 		top.clk = 1;
 		top.eval();
+
+#ifdef RVFI_TRACE
+		if (rtrace.f && RVFI(valid)) {
+			const retire r = { cycle, RVFI(order), RVFI(pc_rdata), RVFI(insn), RVFI(rd_addr), RVFI(rd_wdata),
+				RVFI(mem_addr), RVFI(mem_rmask), RVFI(mem_wmask), RVFI(mem_rdata), RVFI(mem_wdata),
+				RVFI(trap) != 0, RVFI(intr) != 0 };
+			rtrace_add(&rtrace, &r);
+		}
+#endif
+
 		top.clk = 0;
 		top.eval();
 
@@ -210,6 +254,10 @@ int main(int argc, char** argv) {
 	}
 
 	top.final();
+
+#ifdef RVFI_TRACE
+	rtrace_close(&rtrace); // the last checkpoint written
+#endif
 
 	if (btrace) {
 		std::fclose(btrace);

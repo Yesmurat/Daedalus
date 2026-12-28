@@ -14,6 +14,9 @@
 #                 the score per MHz (scripts/embench.py)
 #   make run MEM=<hex>          any program (an absolute path), on either
 #   make run-cached MEM=<hex>   SoC; ARGS=<plusargs>
+#   make run-rvfi MEM=<hex>     on the SoC without caches, in the trace build:
+#                 ARGS=+RTRACE=<file> writes a retire record per instruction,
+#                 +RTRACE_CKPT=<file> only checkpoints (sim/rtrace.h)
 #
 # The simulators load programs at run time (+MEM), so one per
 # configuration serves them all; sim_main.cpp runs a program until it
@@ -53,6 +56,7 @@ EARLY    ?= 1
 PREFETCH ?= 0
 
 SIM       := $(BUILD)/sim/Vbench_top
+RVFI_SIM  := $(BUILD)/sim_rvfi/Vbench_top
 CACHE_SIM := $(BUILD)/sim_cache_$(ICACHE)_$(DCACHE)_$(LINE)_$(WB)_$(WBACK)_$(IWAYS)_$(DWAYS)_$(EARLY)$(PREFETCH)
 
 # CoreMark: upstream's sources (coremark/, unmodified) and our port (coremark-port/).
@@ -96,7 +100,7 @@ EMBENCH_FLAGS = $(LIBC_CFLAGS) -ffunction-sections -DCPU_MHZ=1 -DWARMUP_HEAT=1 -
 # the ELFs stay, for their sizes and disassembly
 .SECONDARY: $(EMBENCH_PROG:%=$(BUILD)/embench/%.elf)
 
-.PHONY: all cached sweep run run-cached sim cache-sim dhrystone dhrystone-cached embench embench-cached \
+.PHONY: all cached sweep run run-cached run-rvfi rvfi sim cache-sim dhrystone dhrystone-cached embench embench-cached \
 	embench-build clean
 
 all: $(SIM) $(CM_HEX)
@@ -113,6 +117,11 @@ run: $(SIM)
 
 run-cached: $(CACHE_SIM)/Vbench_top
 	@$(CACHE_SIM)/Vbench_top +MEM=$(MEM) +MEMLAT=$(MEMLAT) $(ARGS)
+
+run-rvfi: $(RVFI_SIM)
+	@$(RVFI_SIM) +MEM=$(MEM) $(ARGS)
+
+rvfi: $(RVFI_SIM)
 
 sim: $(SIM)
 
@@ -162,6 +171,15 @@ $(SIM): $(SOURCES) sim_main.cpp Makefile soc.mk | $(BUILD)
 		-CFLAGS "-O2 -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD)" -Mdir $(BUILD)/sim \
 		$(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vbench_top > $(BUILD)/sim.log 2>&1 \
 		|| { tail -n 20 $(BUILD)/sim.log; exit 1; }
+
+# The trace build: RISCV_FORMAL brings out the RVFI port (and drops the
+# branch predictor table's zeroing, hence --x-initial 0)
+$(RVFI_SIM): $(SOURCES) sim_main.cpp rvfi.vlt $(ROOT)/sim/rtrace.h Makefile soc.mk | $(BUILD)
+	@$(VERILATOR) --cc --exe --build -O3 -Wall --assert -Wno-UNUSEDSIGNAL -Wno-PINMISSING --top-module bench_top \
+		-DRISCV_FORMAL --x-initial 0 -GCLK_HZ=$(CLK_HZ) -GBAUD=$(BAUD) -GMEM_DEPTH=$(MEM_DEPTH) \
+		-CFLAGS "-O2 -DCLK_HZ=$(CLK_HZ) -DBAUD=$(BAUD) -DRVFI_TRACE" -Mdir $(BUILD)/sim_rvfi \
+		rvfi.vlt $(SOURCES) --exe $(CURDIR)/sim_main.cpp -o Vbench_top > $(BUILD)/sim_rvfi.log 2>&1 \
+		|| { tail -n 20 $(BUILD)/sim_rvfi.log; exit 1; }
 
 $(CACHE_SIM)/Vbench_top: $(SOURCES) sim_main.cpp Makefile soc.mk | $(BUILD)
 	@$(VERILATOR) --cc --exe --build -O3 -Wall --assert -Wno-UNUSEDSIGNAL --top-module bench_top \

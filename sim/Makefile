@@ -30,6 +30,12 @@ NETLIST_VFLAGS  ?=
 # most pipeline datapath fields deliberately aren't reset.
 RAND_BUILD_DIR := obj_dir_rand
 
+# Retire-record variant (`make -C sim rvfi`): RISCV_FORMAL brings out the
+# RVFI port, which +RTRACE=<file> writes one line per instruction
+# (+RTRACE_CKPT=<file>: checkpoints only), see rtrace.h. --x-initial 0 because RISCV_FORMAL also drops the
+# branch predictor table's zeroing initial block.
+RVFI_BUILD_DIR := obj_dir_rvfi
+
 # Cached variant (`make cache-test`): the core behind instruction and data
 # caches (rtl/core/core.sv) and a latency-model main memory, one build per cache
 # configuration - sizes are parameters; the memory's latency is a plusarg.
@@ -56,13 +62,15 @@ NETLIST_CHIP   ?=
 CHIP_BUILD_DIR ?= obj_dir_chip
 CHIP_VFLAGS    ?=
 
-.PHONY: all synth rand cache chip clean
+.PHONY: all synth rand rvfi cache chip clean
 
 all: $(BUILD_DIR)/Vtop
 
 synth: $(SYNTH_BUILD_DIR)/Vtop
 
 rand: $(RAND_BUILD_DIR)/Vtop
+
+rvfi: $(RVFI_BUILD_DIR)/Vtop
 
 cache: $(CACHE_BUILD_DIR)/Vtop
 
@@ -84,6 +92,16 @@ $(RAND_BUILD_DIR)/Vtop: $(RTL_SOURCES) $(SOC_IO) sim_main.cpp
 		--top-module $(TOP) \
 		-Mdir $(RAND_BUILD_DIR) \
 		$(addprefix -I,$(RTL_INCDIRS)) $(RTL_SOURCES) $(SOC_IO) \
+		--exe sim_main.cpp \
+		-o Vtop
+
+$(RVFI_BUILD_DIR)/Vtop: $(RTL_SOURCES) $(SOC_IO) sim_main.cpp rvfi.vlt rtrace.h
+	$(VERILATOR) --cc --exe --build --trace -Wall \
+		-Wno-UNUSEDSIGNAL -Wno-PINMISSING \
+		-DRISCV_FORMAL --x-initial 0 -CFLAGS -DRVFI_TRACE \
+		--top-module $(TOP) \
+		-Mdir $(RVFI_BUILD_DIR) \
+		$(addprefix -I,$(RTL_INCDIRS)) rvfi.vlt $(RTL_SOURCES) $(SOC_IO) \
 		--exe sim_main.cpp \
 		-o Vtop
 
@@ -123,4 +141,4 @@ $(SYNTH_BUILD_DIR)/Vtop: $(NETLIST_SOURCES) sim_main.cpp
 		-o Vtop
 
 clean:
-	rm -rf obj_dir obj_dir_synth obj_dir_rand obj_dir_cache_* obj_dir_chip* obj_dir_asic
+	rm -rf obj_dir obj_dir_synth obj_dir_rand obj_dir_rvfi obj_dir_cache_* obj_dir_chip* obj_dir_asic

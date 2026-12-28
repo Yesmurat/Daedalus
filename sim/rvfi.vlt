@@ -1,0 +1,4 @@
+`verilator_config
+// The trace build (make -C sim rvfi): riscv's RVFI outputs readable from
+// sim_main.cpp, though top.sv leaves them unconnected
+public_flat_rd -module "riscv" -var "rvfi_*"
