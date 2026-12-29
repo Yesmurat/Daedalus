@@ -1,499 +1,494 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="1060" viewBox="0 0 1720 1060" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="2600.15" height="1228.2" viewBox="0 0 2600.15 1228.2" font-family="Verdana, DejaVu Sans, Bitstream Vera Sans, sans-serif">
 <defs>
 <marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/></marker>
 <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1f5fbf"/></marker>
 <marker id="ae" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d9822b"/></marker>
 </defs>
-<rect width="1720" height="1060" fill="#ffffff"/>
-<rect x="122" y="396" width="14" height="48" fill="#e8eef7" stroke="#111111" stroke-width="1.5"/>
-<path d="M 125,396 L 129,403 L 133,396" fill="none" stroke="#111111" stroke-width="1.2"/>
-<rect x="430" y="100" width="14" height="750" fill="#e8eef7" stroke="#111111" stroke-width="1.5"/>
+<rect width="2600.15" height="1228.2" fill="#ffffff"/>
+<g transform="scale(1.15)">
+<rect x="122" y="428" width="14" height="48" fill="#e8eef7" stroke="#111111" stroke-width="1.5"/>
+<path d="M 125,428 L 129,435 L 133,428" fill="none" stroke="#111111" stroke-width="1.2"/>
+<rect x="430" y="100" width="14" height="782" fill="#e8eef7" stroke="#111111" stroke-width="1.5"/>
 <path d="M 433,100 L 437,107 L 441,100" fill="none" stroke="#111111" stroke-width="1.2"/>
-<rect x="800" y="100" width="14" height="750" fill="#e8eef7" stroke="#111111" stroke-width="1.5"/>
+<rect x="800" y="100" width="14" height="782" fill="#e8eef7" stroke="#111111" stroke-width="1.5"/>
 <path d="M 803,100 L 807,107 L 811,100" fill="none" stroke="#111111" stroke-width="1.2"/>
-<rect x="1250" y="100" width="14" height="750" fill="#e8eef7" stroke="#111111" stroke-width="1.5"/>
-<path d="M 1253,100 L 1257,107 L 1261,100" fill="none" stroke="#111111" stroke-width="1.2"/>
-<rect x="1500" y="100" width="14" height="750" fill="#e8eef7" stroke="#111111" stroke-width="1.5"/>
-<path d="M 1503,100 L 1507,107 L 1511,100" fill="none" stroke="#111111" stroke-width="1.2"/>
-<path d="M 36,398 L 54,407 L 54,433 L 36,442 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 45.0,446.5 L 45.0,437.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 86,398 L 104,407 L 104,433 L 86,442 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 95.0,393.5 L 95.0,402.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 54,420.0 L 68,420 L 68,410 L 86,410" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 104,420.0 L 122,420" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="112" cy="420" r="2.6" fill="#111111"/>
-<path d="M 136,420 L 156,420" fill="none" stroke="#111111" stroke-width="1.3"/>
-<path d="M 156,200 L 156,572" fill="none" stroke="#111111" stroke-width="1.3"/>
-<circle cx="156" cy="420" r="2.6" fill="#111111"/>
-<path d="M 176,456 L 194,465 L 194,491 L 176,500 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 185.0,504.5 L 185.0,495.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 112,420 L 112,468 L 176,468" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
-<path d="M 156,488 L 176,488" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="156" cy="488" r="2.6" fill="#111111"/>
-<rect x="244" y="440" width="100" height="80" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 194,478.0 L 244,478" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
-<path d="M 230,556 L 256,570 L 256,598 L 230,612 L 230,591.0 L 237,584.0 L 230,577.0 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 156,570 L 230,570" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 220,598 L 230,598" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 256,584 L 430,584" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="300" cy="584" r="2.6" fill="#111111"/>
-<path d="M 300,584 L 300,640 L 24,640 L 24,410 L 36,410" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 156,560 L 430,560" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="156" cy="560" r="2.6" fill="#111111"/>
+<rect x="1590" y="100" width="14" height="782" fill="#e8eef7" stroke="#111111" stroke-width="1.5"/>
+<path d="M 1593,100 L 1597,107 L 1601,100" fill="none" stroke="#111111" stroke-width="1.2"/>
+<rect x="1981" y="100" width="14" height="782" fill="#e8eef7" stroke="#111111" stroke-width="1.5"/>
+<path d="M 1984,100 L 1988,107 L 1992,100" fill="none" stroke="#111111" stroke-width="1.2"/>
+<path d="M 36,430 L 54,439 L 54,465 L 36,474 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 45,478.5 L 45,469.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<path d="M 86,430 L 104,439 L 104,465 L 86,474 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 95,425.5 L 95,434.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<path d="M 54,452 L 68,452 L 68,462 L 86,462" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 104,452 L 122,452" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="112" cy="452" r="2.6" fill="#111111"/>
+<path d="M 136,452 L 162,452" fill="none" stroke="#111111" stroke-width="1.3"/>
+<path d="M 162,200 L 162,604" fill="none" stroke="#111111" stroke-width="1.3"/>
+<circle cx="162" cy="452" r="2.6" fill="#111111"/>
+<path d="M 176,488 L 194,497 L 194,523 L 176,532 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 185,536.5 L 185,527.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<path d="M 112,452 L 112,500 L 176,500" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
+<path d="M 162,520 L 176,520" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="162" cy="520" r="2.6" fill="#111111"/>
+<rect x="256" y="472" width="100" height="80" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 194,510 L 256,510" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
+<path d="M 230,596 L 256,610 L 256,622 L 230,636 L 230,623 L 237,616 L 230,609 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 162,602 L 230,602" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 220,630 L 230,630" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 256,616 L 430,616" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="300" cy="616" r="2.6" fill="#111111"/>
+<path d="M 300,616 L 300,672 L 24,672 L 24,462 L 36,462" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 162,592 L 430,592" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="162" cy="592" r="2.6" fill="#111111"/>
 <rect x="236" y="140" width="120" height="150" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 156,200 L 236,200" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="214" cy="478" r="2.6" fill="#d9822b"/>
-<path d="M 214,478 L 214,232 L 236,232" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
-<path d="M 344,478 L 430,478" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="366" cy="478" r="2.6" fill="#111111"/>
-<path d="M 366,478 L 366,302 L 340,302 L 340,290" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 356,160 L 372,160 L 372,118 L 16,118 L 16,430 L 36,430" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 356,196 L 392,196 L 392,305 L 430,305" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="392" cy="305" r="2.6" fill="#111111"/>
-<path d="M 392,305 L 392,540 L 45,540 L 45,446" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 356,250 L 380,250 L 380,320 L 430,320" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 444,305 L 800,305" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 444,320 L 800,320" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 444,478 L 466,478" fill="none" stroke="#111111" stroke-width="1.3"/>
-<path d="M 444,560 L 800,560" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 444,584 L 800,584" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 466,215 L 466,920" fill="none" stroke="#111111" stroke-width="2"/>
-<circle cx="466" cy="478" r="2.6" fill="#111111"/>
-<path d="M 466,222 L 480,222" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 466,240 L 480,240" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 466,258 L 480,258" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<rect x="480" y="104" width="104" height="186" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 584,112 L 800,112" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 584,127 L 800,127" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 584,142 L 800,142" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 584,157 L 800,157" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 584,172 L 800,172" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 584,187 L 800,187" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 584,202 L 800,202" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 584,217 L 800,217" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 584,232 L 800,232" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 584,247 L 800,247" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 584,262 L 800,262" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 584,277 L 800,277" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 560,290 L 560,338 L 744,338 L 744,600 L 660,600 L 660,620" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<rect x="606" y="378" width="120" height="168" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 466,402 L 490,402 L 490,458 L 606,458" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 466,438 L 500,438 L 500,474 L 606,474" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 726,415 L 800,415" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 726,495 L 800,495" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<rect x="606" y="620" width="100" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 466,640 L 606,640" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 706,640 L 800,640" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 466,668 L 800,668" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<rect x="606" y="748" width="100" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 466,768 L 606,768" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 706,768 L 800,768" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 814,112 L 1250,112" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 814,127 L 1250,127" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 814,142 L 1250,142" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 814,247 L 1250,247" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 814,262 L 1250,262" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 814,277 L 1250,277" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 814,157 L 880,157" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 814,172 L 880,172" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 814,187 L 880,187" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 814,202 L 880,202" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 814,217 L 880,217" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 814,232 L 880,232" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 814,305 L 1180,305 L 1180,566" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 814,320 L 880,320" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 814,700 L 880,700" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 814,716 L 880,716" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 814,768 L 848,768" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 852,402 L 870,411 L 870,449 L 852,458 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 861.0,462.5 L 861.0,453.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 852,482 L 870,491 L 870,529 L 852,538 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 861.0,542.5 L 861.0,533.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 814,410 L 852,410" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 814,490 L 852,490" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 920,400 L 938,409 L 938,437 L 920,446 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 929.0,450.5 L 929.0,441.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 920,494 L 938,503 L 938,531 L 920,540 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 929.0,489.5 L 929.0,498.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 870,430.0 L 896,430 L 896,436 L 920,436" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 870,510.0 L 900,510 L 900,504 L 920,504" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="880" cy="430" r="2.6" fill="#111111"/>
-<circle cx="892" cy="510" r="2.6" fill="#111111"/>
-<path d="M 814,560 L 834,560 L 834,392 L 910,392 L 910,410 L 920,410" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="834" cy="560" r="2.6" fill="#111111"/>
-<path d="M 814,640 L 1250,640" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="906" cy="640" r="2.6" fill="#111111"/>
-<path d="M 906,640 L 906,530 L 920,530" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 976,398 L 1030,428 L 1030,512 L 976,542 L 976,482 L 988,470 L 976,458 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 938,423.0 L 976,423" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 938,517.0 L 976,517" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1003,386 L 1003,413" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1030,470 L 1250,470" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<rect x="972" y="574" width="76" height="38" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<circle cx="950" cy="423" r="2.6" fill="#111111"/>
-<path d="M 950,423 L 950,584 L 972,584" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="958" cy="517" r="2.6" fill="#111111"/>
-<path d="M 958,517 L 958,602 L 972,602" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1048,593 L 1120,593" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<rect x="1120" y="566" width="102" height="54" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 1222,600 L 1250,600" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<circle cx="1112" cy="593" r="2.6" fill="#111111"/>
-<path d="M 1112,593 L 1112,52 L 296,52 L 296,140" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 930,650 L 948,659 L 948,681 L 930,690 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 939.0,694.5 L 939.0,685.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<circle cx="826" cy="560" r="2.6" fill="#111111"/>
-<path d="M 826,560 L 826,660 L 930,660" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 880,430 L 880,836" fill="none" stroke="#111111" stroke-width="1.3"/>
-<path d="M 880,680 L 930,680" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="880" cy="680" r="2.6" fill="#111111"/>
-<path d="M 990,650 L 1016,664 L 1016,696 L 990,710 L 990,687.0 L 997,680.0 L 990,673.0 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 948,670.0 L 990,664" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 906,640 L 906,696 L 990,696" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1016,680 L 1150,680 L 1150,672 L 1166,672" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1166,660 L 1184,669 L 1184,695 L 1166,704 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 1175.0,708.5 L 1175.0,699.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 1184,682.0 L 1250,682" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 814,584 L 830,584 L 830,726 L 1236,726 L 1236,584 L 1250,584" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="830" cy="584" r="2.6" fill="#111111"/>
-<circle cx="1158" cy="726" r="2.6" fill="#111111"/>
-<path d="M 1158,726 L 1158,692 L 1166,692" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 814,668 L 822,668 L 822,744 L 1250,744" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="862" cy="744" r="2.6" fill="#111111"/>
-<path d="M 862,744 L 862,920" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<rect x="1030" y="760" width="120" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<rect x="1030" y="808" width="120" height="38" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 892,510 L 892,836" fill="none" stroke="#111111" stroke-width="1.3"/>
-<path d="M 880,774 L 1030,774" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 892,788 L 1030,788" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 880,820 L 1030,820" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 892,836 L 1030,836" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="880" cy="774" r="2.6" fill="#111111"/>
-<circle cx="892" cy="788" r="2.6" fill="#111111"/>
-<path d="M 1150,780 L 1250,780" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1150,827 L 1250,827" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1090,846 L 1090,920" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<rect x="1320" y="372" width="90" height="84" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 1060,376 L 1086,390 L 1086,418 L 1060,432 L 1060,411.0 L 1067,404.0 L 1060,397.0 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<circle cx="886" cy="430" r="2.6" fill="#111111"/>
-<path d="M 886,430 L 886,386 L 1060,386" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="1054" cy="640" r="2.6" fill="#111111"/>
-<path d="M 1054,640 L 1054,422 L 1060,422" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1086,404 L 1304,404 L 1304,392 L 1320,392" fill="none" stroke="#ffffff" stroke-width="5.3"/>
-<path d="M 1086,404 L 1304,404 L 1304,392 L 1320,392" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
-<path d="M 892,548 L 1296,548 L 1296,436 L 1320,436" fill="none" stroke="#ffffff" stroke-width="5.3"/>
-<path d="M 892,548 L 1296,548 L 1296,436 L 1320,436" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
-<circle cx="892" cy="548" r="2.6" fill="#111111"/>
-<path d="M 1365,330 L 1365,372" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
-<path d="M 1264,112 L 1500,112" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1264,127 L 1500,127" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1264,142 L 1326,142" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 1264,247 L 1482,247 L 1482,402.5" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1264,262 L 1482,262" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<circle cx="1482" cy="262" r="2.6" fill="#1f5fbf"/>
-<path d="M 1264,277 L 1436,277 L 1436,400" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1264,470 L 1474,470" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="1467" cy="470" r="2.6" fill="#111111"/>
-<path d="M 1467,470 L 1467,344 L 846,344 L 846,526 L 852,526" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 846,446 L 852,446" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="846" cy="446" r="2.6" fill="#111111"/>
-<rect x="1420" y="400" width="42" height="28" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<circle cx="1428" cy="470" r="2.6" fill="#111111"/>
-<path d="M 1428,470 L 1428,428" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1410,414 L 1420,414" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1474,398 L 1490,407 L 1490,449 L 1474,458 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 1482.0,393.5 L 1482.0,402.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 1462,414 L 1474,414" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<rect x="1320" y="760" width="90" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 1264,780 L 1320,780" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1410,780 L 1440,780 L 1440,432 L 1474,432" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1264,827 L 1452,827 L 1452,450 L 1474,450" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1490,428.0 L 1500,432" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<rect x="1338" y="150" width="130" height="54" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 1264,600 L 1272,600 L 1272,192 L 1338,192" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1264,682 L 1280,682 L 1280,170 L 1338,170" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1370,150 L 1370,78 L 95,78 L 95,402" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1392,150 L 1392,66 L 76,66 L 76,430 L 86,430" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1350,204 L 1350,231 L 1290,231 L 1290,920" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1264,584 L 1474,584" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1264,640 L 1474,640" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1264,744 L 1500,744" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1474,464 L 1490,473 L 1490,643 L 1474,652 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 1482.0,656.5 L 1482.0,647.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 1494,127 L 1494,664 L 1482,664 L 1482,656.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<circle cx="1494" cy="127" r="2.6" fill="#111111"/>
-<path d="M 1490,558.0 L 1500,558.0" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="1312" cy="744" r="2.6" fill="#111111"/>
-<path d="M 1312,744 L 1312,920" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1514,127 L 1579,127 L 1579,424" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1570,420 L 1588,429 L 1588,563 L 1570,572 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
-<path d="M 1579.0,415.5 L 1579.0,424.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<path d="M 1514,432 L 1570,432" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1514,558.0 L 1570,558.0" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1588,496.0 L 1622,496.0 L 1622,868 L 590,868 L 590,524 L 606,524" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="1530" cy="432" r="2.6" fill="#111111"/>
-<path d="M 1530,432 L 1530,356 L 842,356 L 842,514 L 852,514" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="842" cy="434" r="2.6" fill="#111111"/>
-<path d="M 842,434 L 852,434" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="1538" cy="558.0" r="2.6" fill="#111111"/>
-<path d="M 1538,558.0 L 1538,368 L 838,368 L 838,502 L 852,502" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<circle cx="838" cy="422" r="2.6" fill="#111111"/>
-<path d="M 838,422 L 852,422" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1514,744 L 1530,744 L 1530,880 L 580,880 L 580,500 L 606,500" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 1514,112 L 1546,112 L 1546,892 L 716,892 L 716,546" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<rect x="40" y="920" width="1440" height="40" rx="8" fill="#f4f7fc" stroke="#1f5fbf" stroke-width="1.5"/>
-<path d="M 125,920 L 125,444" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 125,526 L 185,526 L 185,509" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
-<circle cx="125" cy="526" r="2.6" fill="#1f5fbf"/>
-<path d="M 433,920 L 433,850" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 441,920 L 441,850" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 784,920 L 784,700 L 800,700" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 792,920 L 792,716 L 800,716" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 803,920 L 803,850" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 811,920 L 811,850" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1257,920 L 1257,850" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1262,920 L 1262,850" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1474,920 L 1474,860 L 1507,860 L 1507,850" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 250,986 L 250,960" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 1330,986 L 1330,960" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 40,1018 L 80,1018" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
-<path d="M 140,1018 L 180,1018" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
-<path d="M 260,1018 L 300,1018" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
-<text x="260" y="26" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Fetch</text>
-<text x="620" y="26" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Decode</text>
-<text x="1030" y="26" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Execute</text>
-<text x="1385" y="26" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Memory</text>
-<text x="1610" y="26" font-size="15" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Writeback</text>
-<text x="129" y="390" font-size="10" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PC</text>
-<text x="437" y="94" font-size="10" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">IF/ID</text>
-<text x="807" y="94" font-size="10" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ID/EX</text>
-<text x="1257" y="94" font-size="10" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">EX/MEM</text>
-<text x="1507" y="94" font-size="10" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MEM/WB</text>
-<text x="39" y="413" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
-<text x="39" y="433" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
-<text x="49.0" y="449.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predTakenF</text>
-<text x="89" y="413" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
-<text x="89" y="433" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
-<text x="99.0" y="398.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
-<text x="139" y="415" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCF</text>
-<text x="179" y="471" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
-<text x="179" y="491" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
-<text x="189.0" y="507.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">StallF</text>
-<text x="116" y="464" font-size="8.5" fill="#d9822b" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCF_new</text>
-<text x="294.0" y="477.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Instruction</text>
-<text x="294.0" y="490.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">cache</text>
-<text x="197" y="474" font-size="8.5" fill="#d9822b" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">IMemAddr</text>
-<text x="246" y="588.0" font-size="13" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">+</text>
-<text x="214" y="602" font-size="10" fill="#111111" text-anchor="middle" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">4</text>
-<text x="262" y="579" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCPlus4F</text>
-<text x="370" y="555" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCF</text>
-<text x="296.0" y="207.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Branch</text>
-<text x="296.0" y="220.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predictor</text>
-<text x="296.0" y="233.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">static rule +</text>
-<text x="296.0" y="244.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">128 2-bit counters</text>
-<text x="230" y="196" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">pc</text>
-<text x="230" y="228" font-size="8" fill="#d9822b" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">fetch_addr</text>
-<text x="378" y="473" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD_instr</text>
-<text x="344" y="299" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">instr</text>
-<text x="20" y="112" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predTargetF</text>
-<text x="352" y="199" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">taken</text>
-<text x="352" y="163" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">target</text>
-<text x="352" y="253" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">counter</text>
-<text x="448" y="301" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predTakenD</text>
-<text x="448" y="316" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predCtrD</text>
-<text x="446" y="474" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">InstrD</text>
-<text x="448" y="556" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCD</text>
-<text x="448" y="580" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCPlus4D</text>
-<text x="469" y="219" font-size="6.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">6:0</text>
-<text x="469" y="237" font-size="6.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">14:12</text>
-<text x="469" y="255" font-size="6.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">31:25</text>
-<text x="532.0" y="189.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Control</text>
-<text x="532.0" y="202.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Unit</text>
-<text x="532.0" y="215.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">decoder</text>
-<text x="486" y="225" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">op</text>
-<text x="486" y="243" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">funct3</text>
-<text x="486" y="261" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">funct7</text>
-<text x="590" y="109" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RegWriteD</text>
-<text x="590" y="124" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultSrcD</text>
-<text x="590" y="139" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MemWriteD</text>
-<text x="590" y="154" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">JumpD</text>
-<text x="590" y="169" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">BranchD</text>
-<text x="590" y="184" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUControlD</text>
-<text x="590" y="199" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUSrcD</text>
-<text x="590" y="214" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SrcAsrcD</text>
-<text x="590" y="229" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">jumpRegD</text>
-<text x="590" y="244" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MulD</text>
-<text x="590" y="259" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DivD</text>
-<text x="590" y="274" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">funct3D</text>
-<text x="564" y="335" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ImmSrcD</text>
-<text x="666.0" y="454.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Register</text>
-<text x="666.0" y="467.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">File</text>
-<text x="666.0" y="480.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">read in ID,</text>
-<text x="666.0" y="491.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">write-first bypass</text>
-<text x="610" y="461" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A1</text>
-<text x="610" y="477" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A2</text>
-<text x="610" y="503" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A3</text>
-<text x="610" y="527" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WD3</text>
-<text x="722" y="541" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WE3</text>
-<text x="471" y="399" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Rs1D [19:15]</text>
-<text x="471" y="435" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Rs2D [24:20]</text>
-<text x="730" y="411" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD1</text>
-<text x="730" y="491" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD2</text>
-<text x="656.0" y="644.0" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Extend</text>
-<text x="471" y="637" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">[31:7]</text>
-<text x="752" y="636" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ImmExtD</text>
-<text x="471" y="665" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdD [11:7]</text>
-<text x="656.0" y="767.0" font-size="10" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">CSR check</text>
-<text x="656.0" y="780.0" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">csr_check.sv</text>
-<text x="471" y="765" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">[31:12]</text>
-<text x="781" y="765" font-size="8.5" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ExcD</text>
-<text x="818" y="109" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RegWriteE</text>
-<text x="818" y="124" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultSrcE</text>
-<text x="818" y="139" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MemWriteE</text>
-<text x="818" y="154" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">JumpE</text>
-<text x="818" y="169" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">BranchE</text>
-<text x="818" y="184" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUControlE</text>
-<text x="818" y="199" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUSrcE</text>
-<text x="818" y="214" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SrcAsrcE</text>
-<text x="818" y="229" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">jumpRegE</text>
-<text x="818" y="244" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MulE</text>
-<text x="818" y="259" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DivE</text>
-<text x="818" y="274" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">funct3E</text>
-<text x="818" y="301" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predTakenE</text>
-<text x="818" y="316" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predCtrE</text>
-<text x="818" y="697" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ForwardAE (one-hot)</text>
-<text x="818" y="713" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ForwardBE (one-hot)</text>
-<text x="818" y="765" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ExcE</text>
-<text x="855" y="413" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
-<text x="855" y="425" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
-<text x="855" y="437" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
-<text x="855" y="449" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
-<text x="865.0" y="465.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ForwardAE</text>
-<text x="855" y="493" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
-<text x="855" y="505" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
-<text x="855" y="517" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
-<text x="855" y="529" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
-<text x="865.0" y="545.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ForwardBE</text>
-<text x="818" y="405" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD1E</text>
-<text x="818" y="485" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD2E</text>
-<text x="923" y="413" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
-<text x="923" y="439" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
-<text x="933.0" y="453.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SrcAsrcE</text>
-<text x="923" y="507" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
-<text x="923" y="533" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
-<text x="933.0" y="494.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUSrcE</text>
-<text x="884" y="482" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SrcAE_input1</text>
-<text x="896" y="574" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WriteDataE</text>
-<text x="818" y="556" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCE</text>
-<text x="818" y="636" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ImmExtE</text>
-<text x="1008" y="474" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALU</text>
-<text x="944" y="419" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SrcAE</text>
-<text x="944" y="513" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SrcBE</text>
-<text x="1003" y="382" font-size="8.5" fill="#1f5fbf" text-anchor="middle" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUControlE</text>
-<text x="1062" y="466" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUResultE</text>
-<text x="1010.0" y="590.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Branch</text>
-<text x="1010.0" y="603.5" font-size="9" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">unit</text>
-<text x="1060" y="606" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">branchTakenE</text>
-<text x="1171.0" y="592.0" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Redirect?</text>
-<text x="1171.0" y="605.0" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">mispredict or jalr</text>
-<text x="1171" y="634" font-size="8" fill="#1f5fbf" text-anchor="middle" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">JumpE, BranchE, jumpRegE</text>
-<text x="1226" y="611" font-size="7.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCSrcE</text>
-<text x="690" y="48" font-size="8.5" fill="#1f5fbf" text-anchor="middle" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predictor update: BranchE, PCE, ImmExtE[31], branchTakenE, predCtrE</text>
-<text x="933" y="663" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
-<text x="933" y="683" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
-<text x="943.0" y="697.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">jumpRegE</text>
-<text x="1006" y="684.0" font-size="13" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">+</text>
-<text x="1020" y="676" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCTargetE</text>
-<text x="1020" y="704" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">bit 0 cleared for jalr</text>
-<text x="1169" y="675" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
-<text x="1169" y="695" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
-<text x="1179.0" y="711.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">BranchE·!branchTakenE</text>
-<text x="818" y="580" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCPlus4E</text>
-<text x="818" y="664" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdE</text>
-<text x="1090.0" y="779.0" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Multiplier</text>
-<text x="1090.0" y="792.0" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">4 × 16×16</text>
-<text x="1090.0" y="826.0" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Divider</text>
-<text x="1090.0" y="839.0" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1 bit/cycle, 66 cycles</text>
-<text x="900" y="771" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">rs1</text>
-<text x="900" y="785" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">rs2</text>
-<text x="1156" y="777" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">partial products</text>
-<text x="1156" y="824" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">result (held)</text>
-<text x="1094" y="862" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DivBusyE</text>
-<text x="1154" y="845" font-size="8" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">start: DivE·!RedirectM</text>
-<text x="1365.0" y="411.5" font-size="10" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Data</text>
-<text x="1365.0" y="424.5" font-size="10" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">cache</text>
-<text x="1076" y="408.0" font-size="13" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">+</text>
-<text x="1094" y="399" font-size="8.5" fill="#d9822b" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DMemAddrE</text>
-<text x="1180" y="543" font-size="8.5" fill="#d9822b" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DMemWDataE</text>
-<text x="1324" y="395" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A</text>
-<text x="1324" y="439" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WD</text>
-<text x="1365" y="326" font-size="8.5" fill="#d9822b" text-anchor="middle" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DMemWriteE, DMemBEE</text>
-<text x="1268" y="109" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RegWriteM</text>
-<text x="1268" y="124" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultSrcM</text>
-<text x="1268" y="139" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MemWriteM</text>
-<text x="1268" y="244" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MulM</text>
-<text x="1268" y="259" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DivM</text>
-<text x="1268" y="274" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">funct3M</text>
-<text x="1414" y="466" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUResultM</text>
-<text x="1120" y="341" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUResultM (forwarded)</text>
-<text x="1441.0" y="418.0" font-size="8" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">loadext</text>
-<text x="1431" y="452" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">[1:0]</text>
-<text x="1407" y="411" font-size="8" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD</text>
-<text x="1477" y="417" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
-<text x="1477" y="435" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
-<text x="1477" y="453" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">2</text>
-<text x="1486.0" y="398.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
-<text x="1365.0" y="779.0" font-size="11" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Multiplier</text>
-<text x="1365.0" y="792.0" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">sum</text>
-<text x="1414" y="776" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MulResultM</text>
-<text x="1336" y="824" font-size="8" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DivResult</text>
-<text x="1403.0" y="176.0" font-size="10" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">CSRs, traps</text>
-<text x="1403.0" y="189.0" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">csr.sv: exceptions,</text>
-<text x="1403.0" y="200.0" font-size="9" fill="#111111" text-anchor="middle" font-weight="normal" font-style="italic" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">interrupts, mret</text>
-<text x="1278" y="189" font-size="7.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCSrcM</text>
-<text x="1284" y="167" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCTargetM</text>
-<text x="1412" y="220" font-size="7.5" fill="#1f5fbf" text-anchor="middle" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ExcM, CsrM, MretM, irq_*</text>
-<text x="640" y="75" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RedirectM: mispredict, jalr, trap, mret</text>
-<text x="640" y="63" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RedirectTargetM</text>
-<text x="1294" y="712" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RedirectM</text>
-<text x="1326" y="580" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCPlus4M</text>
-<text x="1326" y="636" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ImmExtM</text>
-<text x="1326" y="740" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdM</text>
-<text x="1477" y="473" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">00</text>
-<text x="1477" y="587" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">10</text>
-<text x="1477" y="643" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">11</text>
-<text x="1486.0" y="659.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultSrcM</text>
-<text x="1518" y="109" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RegWriteW</text>
-<text x="1518" y="124" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultSrcW</text>
-<text x="1573" y="435" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
-<text x="1573" y="561.0" font-size="7.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
-<text x="1583.0" y="420.5" font-size="9" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultSrcW = 01</text>
-<text x="1518" y="428" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MemResultW</text>
-<text x="1518" y="554.0" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ExecResultW</text>
-<text x="1628" y="500.0" font-size="10" fill="#111111" text-anchor="start" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultW</text>
-<text x="1160" y="353" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MemResultW (forwarded)</text>
-<text x="1160" y="365" font-size="8.5" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ExecResultW (forwarded)</text>
-<text x="1518" y="740" font-size="9" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdW</text>
-<text x="1550" y="150" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RegWriteW</text>
-<text x="760" y="938" font-size="12" fill="#1f5fbf" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Hazard Unit</text>
-<text x="760" y="952" font-size="8.5" fill="#1f5fbf" text-anchor="middle" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">forwarding selects (a stage early) · result-use stalls · divide stalls · memory stalls · redirect flushes</text>
-<text x="129" y="914" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">StallF</text>
-<text x="429" y="914" font-size="8.5" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">StallD</text>
-<text x="445" y="862" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">FlushD</text>
-<text x="778" y="697" font-size="8.5" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ForwardAD</text>
-<text x="778" y="713" font-size="8.5" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ForwardBD</text>
-<text x="799" y="862" font-size="8.5" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">StallE</text>
-<text x="815" y="862" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">FlushE</text>
-<text x="1253" y="862" font-size="8.5" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">FlushM</text>
-<text x="1253" y="877" font-size="8.5" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">StallM</text>
-<text x="1478" y="908" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">StallW</text>
-<text x="255" y="984" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">IMemStall (instruction-cache miss)</text>
-<text x="1335" y="984" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DMemStall (data-cache miss)</text>
-<text x="470" y="914" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Rs1D, Rs2D</text>
-<text x="866" y="914" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdE, RegWriteE, ResultNotALUE</text>
-<text x="1094" y="914" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
-<text x="1316" y="914" font-size="8.5" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdM, RegWriteM</text>
-<text x="86" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">data</text>
-<text x="186" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">control</text>
-<text x="306" y="1022" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">addressed a cycle ahead: skips a pipeline register, latched by the cache itself</text>
-<text x="40" y="1044" font-size="9.5" fill="#555555" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Signal names are the RTL's (rtl/core/datapath.sv, rtl/control/hazard.sv). Reset, validD and the RVFI trace port are left out.</text>
+<path d="M 162,200 L 236,200" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="214" cy="510" r="2.6" fill="#d9822b"/>
+<path d="M 214,510 L 214,232 L 236,232" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
+<path d="M 356,510 L 430,510" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="366" cy="510" r="2.6" fill="#111111"/>
+<path d="M 366,510 L 366,302 L 340,302 L 340,290" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 356,160 L 372,160 L 372,118 L 16,118 L 16,442 L 36,442" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 356,196 L 392,196 L 392,302 L 430,302" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="420" cy="302" r="2.6" fill="#111111"/>
+<path d="M 420,302 L 420,572 L 45,572 L 45,478" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 356,250 L 380,250 L 380,326 L 430,326" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 444,302 L 800,302" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 444,326 L 800,326" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 444,510 L 466,510" fill="none" stroke="#111111" stroke-width="1.3"/>
+<path d="M 444,592 L 800,592" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 444,616 L 800,616" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 466,215 L 466,952" fill="none" stroke="#111111" stroke-width="2"/>
+<circle cx="466" cy="510" r="2.6" fill="#111111"/>
+<path d="M 466,222 L 500,222" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 466,240 L 500,240" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 466,258 L 500,258" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<rect x="500" y="104" width="104" height="180" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 604,112 L 800,112" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 604,127 L 800,127" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 604,142 L 800,142" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 604,157 L 800,157" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 604,172 L 800,172" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 604,187 L 800,187" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 604,202 L 800,202" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 604,217 L 800,217" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 604,232 L 800,232" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 604,247 L 800,247" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 604,262 L 800,262" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 604,277 L 800,277" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 580,284 L 580,357.5 L 770,357.5 L 770,632 L 660,632 L 660,652" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<rect x="606" y="410" width="120" height="168" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 466,434 L 540,434 L 540,490 L 606,490" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 466,470 L 550,470 L 550,506 L 606,506" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 726,447 L 800,447" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 726,527 L 800,527" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<rect x="606" y="652" width="100" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 466,672 L 606,672" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 706,672 L 800,672" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 466,700 L 800,700" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<rect x="606" y="780" width="100" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 466,800 L 606,800" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 706,800 L 800,800" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,112 L 1590,112" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,127 L 1590,127" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,142 L 1590,142" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,247 L 1590,247" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,262 L 1590,262" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,277 L 1590,277" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,187 L 1113,187 L 1113,445" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,217 L 989,217 L 989,436.5" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,202 L 1158.5,202 L 1158.5,588 L 989,588 L 989,567.5" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,232 L 1216,232 L 1216,748 L 989,748 L 989,711.5" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<circle cx="1216" cy="607" r="2.6" fill="#1f5fbf"/>
+<path d="M 1216,607 L 1380,607" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,157 L 1410,157 L 1410,598" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,172 L 1430,172 L 1430,598" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,302 L 1390,302 L 1390,598" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,326 L 1372,326" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<circle cx="1372" cy="326" r="2.6" fill="#1f5fbf"/>
+<path d="M 814,800 L 910,800 L 910,784 L 1590,784" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 912,434 L 930,443 L 930,481 L 912,490 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 926,494.5 L 926,485.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<path d="M 912,514 L 930,523 L 930,561 L 912,570 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 921,574.5 L 921,565.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<path d="M 814,748 L 921,748 L 921,565.5" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,732 L 934,732 L 934,500 L 926,500 L 926,483" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 814,442 L 912,442" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 814,522 L 912,522" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 980,432 L 998,441 L 998,469 L 980,478 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 989,427.5 L 989,436.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<path d="M 980,526 L 998,535 L 998,563 L 980,572 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 989,576.5 L 989,567.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<path d="M 930,462 L 956,462 L 956,468 L 980,468" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 930,542 L 960,542 L 960,536 L 980,536" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="940" cy="462" r="2.6" fill="#111111"/>
+<circle cx="952" cy="542" r="2.6" fill="#111111"/>
+<path d="M 814,592 L 894,592 L 894,424 L 970,424 L 970,442 L 980,442" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="894" cy="592" r="2.6" fill="#111111"/>
+<path d="M 814,672 L 1590,672" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="966" cy="672" r="2.6" fill="#111111"/>
+<path d="M 966,672 L 966,562 L 980,562" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1086,430 L 1140,460 L 1140,544 L 1086,574 L 1086,514 L 1098,502 L 1086,490 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 998,455 L 1086,455" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 998,549 L 1086,549" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1140,502 L 1590,502" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<rect x="1082" y="606" width="116" height="38" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<circle cx="1060" cy="455" r="2.6" fill="#111111"/>
+<path d="M 1060,455 L 1060,616 L 1082,616" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="1068" cy="549" r="2.6" fill="#111111"/>
+<path d="M 1068,549 L 1068,634 L 1082,634" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1198,625 L 1380,625" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<rect x="1380" y="598" width="102" height="54" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 1482,632 L 1590,632" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<circle cx="1372" cy="625" r="2.6" fill="#111111"/>
+<path d="M 1372,625 L 1372,48 L 296,48 L 296,140" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 980,676 L 998,685 L 998,707 L 980,716 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 989,720.5 L 989,711.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<circle cx="886" cy="592" r="2.6" fill="#111111"/>
+<path d="M 886,592 L 886,686 L 980,686" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 940,462 L 940,852" fill="none" stroke="#111111" stroke-width="1.3"/>
+<path d="M 940,706 L 980,706" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="940" cy="706" r="2.6" fill="#111111"/>
+<path d="M 1100,682 L 1126,696 L 1126,728 L 1100,742 L 1100,719 L 1107,712 L 1100,705 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 998,696 L 1100,696" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 966,672 L 966,736 L 1100,736" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1126,712 L 1410,712 L 1410,704 L 1426,704" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1426,692 L 1444,701 L 1444,727 L 1426,736 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 1435,740.5 L 1435,731.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<path d="M 1444,714 L 1590,714" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 814,616 L 890,616 L 890,758 L 1576,758 L 1576,616 L 1590,616" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="890" cy="616" r="2.6" fill="#111111"/>
+<circle cx="1418" cy="758" r="2.6" fill="#111111"/>
+<path d="M 1418,758 L 1418,724 L 1426,724" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 814,700 L 882,700 L 882,776 L 1590,776" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="922" cy="776" r="2.6" fill="#111111"/>
+<path d="M 922,776 L 922,952" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<rect x="1052" y="792" width="88" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<rect x="1052" y="840" width="88" height="38" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 952,542 L 952,868" fill="none" stroke="#111111" stroke-width="1.3"/>
+<path d="M 940,806 L 1052,806" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 952,820 L 1052,820" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 940,852 L 1052,852" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 952,868 L 1052,868" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="940" cy="806" r="2.6" fill="#111111"/>
+<circle cx="952" cy="820" r="2.6" fill="#111111"/>
+<path d="M 1140,812 L 1590,812" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1140,859 L 1590,859" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1096,878 L 1096,952" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<rect x="1705" y="404" width="90" height="84" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 1240,408 L 1266,422 L 1266,450 L 1240,464 L 1240,443 L 1247,436 L 1240,429 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<circle cx="946" cy="462" r="2.6" fill="#111111"/>
+<path d="M 946,462 L 946,418 L 1240,418" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="1234" cy="672" r="2.6" fill="#111111"/>
+<path d="M 1234,672 L 1234,454 L 1240,454" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1266,436 L 1689,436 L 1689,424 L 1705,424" fill="none" stroke="#ffffff" stroke-width="5.3"/>
+<path d="M 1266,436 L 1689,436 L 1689,424 L 1705,424" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
+<path d="M 952,580 L 1681,580 L 1681,468 L 1705,468" fill="none" stroke="#ffffff" stroke-width="5.3"/>
+<path d="M 952,580 L 1681,580 L 1681,468 L 1705,468" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
+<circle cx="952" cy="580" r="2.6" fill="#111111"/>
+<path d="M 1750,368 L 1750,404" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
+<path d="M 1604,112 L 1981,112" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 1604,127 L 1981,127" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 1604,142 L 1845,142 L 1845,154" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 1604,247 L 1711,247 L 1711,326 L 1933,326 L 1933,408.5" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 1604,262 L 1719,262 L 1719,338.25 L 1933,338.25" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<circle cx="1933" cy="338.25" r="2.6" fill="#1f5fbf"/>
+<path d="M 1604,277 L 1727,277 L 1727,350.5 L 1851,350.5 L 1851,422" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 1604,502 L 1925,502" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="1906" cy="502" r="2.6" fill="#111111"/>
+<path d="M 1906,502 L 1906,368 L 906,368 L 906,558 L 912,558" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 906,478 L 912,478" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="906" cy="478" r="2.6" fill="#111111"/>
+<rect x="1835" y="422" width="42" height="28" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<circle cx="1843" cy="502" r="2.6" fill="#111111"/>
+<path d="M 1843,502 L 1843,450" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1795,436 L 1835,436" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1925,404 L 1941,413 L 1941,463 L 1925,472 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 1933,399.5 L 1933,408.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<path d="M 1877,436 L 1925,436" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<rect x="1705" y="792" width="90" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 1604,812 L 1705,812" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1795,812 L 1892,812 L 1892,450 L 1925,450" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1604,859 L 1906,859 L 1906,464 L 1925,464" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1941,438 L 1981,438" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<rect x="1735" y="154" width="140" height="161.5" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 1604,166 L 1735,166" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1604,182 L 1735,182" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1604,714 L 1665,714 L 1665,198 L 1735,198" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1604,632 L 1657,632 L 1657,214 L 1735,214" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 1875,182 L 1921,182 L 1921,420 L 1925,420" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1755,154 L 1755,80 L 95,80 L 95,434" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 1777,154 L 1777,64 L 76,64 L 76,442 L 86,442" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1735,300 L 1675,300 L 1675,952" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 1604,616 L 1925,616" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1604,672 L 1925,672" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1604,776 L 1981,776" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1925,488 L 1941,497 L 1941,679 L 1925,688 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 1933,692.5 L 1933,683.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<path d="M 1945,127 L 1945,700 L 1933,700 L 1933,692.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<circle cx="1945" cy="127" r="2.6" fill="#111111"/>
+<path d="M 1941,588 L 1981,588" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="1697" cy="776" r="2.6" fill="#111111"/>
+<path d="M 1697,776 L 1697,952" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 1995,127 L 2120,127 L 2120,426.5" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 2111,422 L 2129,431 L 2129,595 L 2111,604 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<path d="M 2120,417.5 L 2120,426.5" fill="none" stroke="#1f5fbf" stroke-width="1.3"/>
+<path d="M 1995,438 L 2111,438" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1995,588 L 2111,588" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 2129,513 L 2163,513 L 2163,898 L 590,898 L 590,556 L 606,556" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="2071" cy="438" r="2.6" fill="#111111"/>
+<path d="M 2071,438 L 2071,384 L 902,384 L 902,546 L 912,546" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="902" cy="466" r="2.6" fill="#111111"/>
+<path d="M 902,466 L 912,466" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="2079" cy="588" r="2.6" fill="#111111"/>
+<path d="M 2079,588 L 2079,400 L 898,400 L 898,534 L 912,534" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<circle cx="898" cy="454" r="2.6" fill="#111111"/>
+<path d="M 898,454 L 912,454" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1995,776 L 2071,776 L 2071,916 L 580,916 L 580,532 L 606,532" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 1995,112 L 2087,112 L 2087,934 L 716,934 L 716,578" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<rect x="40" y="952" width="1891" height="40" rx="8" fill="#f4f7fc" stroke="#1f5fbf" stroke-width="1.5"/>
+<path d="M 125,952 L 125,476" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 125,558 L 185,558 L 185,527.5" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<circle cx="125" cy="558" r="2.6" fill="#1f5fbf"/>
+<path d="M 433,952 L 433,882" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 441,952 L 441,882" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 784,952 L 784,732 L 800,732" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 792,952 L 792,748 L 800,748" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 803,952 L 803,882" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 811,952 L 811,882" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 1597,952 L 1597,882" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 1602,952 L 1602,882" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 1925,952 L 1925,892 L 1988,892 L 1988,882" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 250,1018 L 250,992" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 1715,1018 L 1715,992" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 40,1050 L 80,1050" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#ad)"/>
+<path d="M 140,1050 L 180,1050" fill="none" stroke="#1f5fbf" stroke-width="1.3" marker-end="url(#ac)"/>
+<path d="M 260,1050 L 300,1050" fill="none" stroke="#d9822b" stroke-width="1.3" marker-end="url(#ae)"/>
+</g>
+<text x="299" y="27.4" font-size="19.5" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Fetch</text>
+<text x="713" y="27.4" font-size="19.5" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Decode</text>
+<text x="1311" y="27.4" font-size="19.5" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Execute</text>
+<text x="2035.5" y="27.4" font-size="19.5" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Memory</text>
+<text x="2473.65" y="27.4" font-size="19.5" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Writeback</text>
+<text x="148.35" y="482.8" font-size="13.0" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PC</text>
+<text x="502.55" y="105.6" font-size="13.0" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">IF/ID</text>
+<text x="928.05" y="105.6" font-size="13.0" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ID/EX</text>
+<text x="1836.55" y="105.6" font-size="13.0" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">EX/MEM</text>
+<text x="2286.2" y="105.6" font-size="13.0" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MEM/WB</text>
+<text x="44.85" y="511.55" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
+<text x="44.85" y="534.55" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
+<text x="56.35" y="551.225" font-size="11.7" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="56.35" y="579.4" font-size="11.7" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predTakenF</text>
+<text x="102.35" y="511.55" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
+<text x="102.35" y="534.55" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
+<text x="113.85" y="492.575" font-size="11.7" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="159.85" y="511.55" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCF</text>
+<text x="205.85" y="578.25" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
+<text x="205.85" y="601.25" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
+<text x="217.35" y="617.925" font-size="11.7" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">StallF</text>
+<text x="124.2" y="563.3" font-size="11.1" fill="#d9822b" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCF_new</text>
+<text x="351.9" y="590.9" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">I$</text>
+<text x="226.55" y="597.8" font-size="11.1" fill="#d9822b" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">IMemAddr</text>
+<text x="282.9" y="710.5" font-size="13.0" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">+</text>
+<text x="246.1" y="726.6" font-size="13.0" fill="#111111" text-anchor="middle" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">4</text>
+<text x="301.3" y="700.15" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCPlus4F</text>
+<text x="425.5" y="672.55" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCF</text>
+<text x="340.4" y="241.875" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Branch</text>
+<text x="340.4" y="256.825" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Predictor</text>
+<text x="264.5" y="222.9" font-size="10.4" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">pc</text>
+<text x="264.5" y="259.7" font-size="10.4" fill="#d9822b" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">fetch_addr</text>
+<text x="414" y="602.4" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD_instr</text>
+<text x="425.5" y="421.85" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">instr</text>
+<text x="117.3" y="126.3" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predTargetF</text>
+<text x="404.8" y="226.35" font-size="10.4" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">taken</text>
+<text x="404.8" y="184.95" font-size="10.4" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">target</text>
+<text x="404.8" y="288.45" font-size="10.4" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">counter</text>
+<text x="540.5" y="340.2" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predTakenD</text>
+<text x="540.5" y="364.35" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predCtrD</text>
+<text x="540.5" y="600.1" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">InstrD</text>
+<text x="540.5" y="673.7" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCD</text>
+<text x="540.5" y="701.3" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCPlus4D</text>
+<text x="539.35" y="249.35" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">6:0</text>
+<text x="539.35" y="270.05" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">14:12</text>
+<text x="539.35" y="290.75" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">31:25</text>
+<text x="634.8" y="217.725" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Control</text>
+<text x="634.8" y="232.675" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Unit</text>
+<text x="581.9" y="256.25" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">op</text>
+<text x="581.9" y="276.95" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">funct3</text>
+<text x="581.9" y="297.65" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">funct7</text>
+<text x="701.5" y="122.85" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RegWriteD</text>
+<text x="701.5" y="140.1" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultSrcD</text>
+<text x="701.5" y="157.35" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MemWriteD</text>
+<text x="701.5" y="174.6" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">JumpD</text>
+<text x="701.5" y="191.85" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">BranchD</text>
+<text x="701.5" y="209.1" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUControlD</text>
+<text x="701.5" y="226.35" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUSrcD</text>
+<text x="701.5" y="243.6" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SrcAsrcD</text>
+<text x="701.5" y="260.85" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">jumpRegD</text>
+<text x="701.5" y="278.1" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MulD</text>
+<text x="701.5" y="295.35" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DivD</text>
+<text x="701.5" y="312.6" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">funct3D</text>
+<text x="671.6" y="402.587" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ImmSrcD</text>
+<text x="765.9" y="562.725" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Register</text>
+<text x="765.9" y="577.675" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">File</text>
+<text x="701.5" y="564.45" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A1</text>
+<text x="701.5" y="582.85" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A2</text>
+<text x="701.5" y="612.75" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A3</text>
+<text x="701.5" y="640.35" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WD3</text>
+<text x="830.3" y="656.45" font-size="10.4" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WE3</text>
+<text x="541.65" y="493.15" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Rs1D [19:15]</text>
+<text x="541.65" y="534.55" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Rs2D [24:20]</text>
+<text x="839.5" y="506.95" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD1</text>
+<text x="839.5" y="598.95" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD2</text>
+<text x="754.4" y="774.9" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Extend</text>
+<text x="541.65" y="766.85" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">[31:7]</text>
+<text x="830.3" y="765.7" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ImmExtD</text>
+<text x="541.65" y="799.05" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdD [11:7]</text>
+<text x="754.4" y="922.1" font-size="13.0" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">CSR Check</text>
+<text x="541.65" y="914.05" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">[31:12]</text>
+<text x="898.15" y="914.05" font-size="11.1" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ExcD</text>
+<text x="940.7" y="122.85" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RegWriteE</text>
+<text x="940.7" y="140.1" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultSrcE</text>
+<text x="940.7" y="157.35" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MemWriteE</text>
+<text x="940.7" y="174.6" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">JumpE</text>
+<text x="940.7" y="191.85" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">BranchE</text>
+<text x="940.7" y="209.1" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUControlE</text>
+<text x="940.7" y="226.35" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUSrcE</text>
+<text x="940.7" y="243.6" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SrcAsrcE</text>
+<text x="940.7" y="260.85" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">jumpRegE</text>
+<text x="940.7" y="278.1" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MulE</text>
+<text x="940.7" y="295.35" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DivE</text>
+<text x="940.7" y="312.6" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">funct3E</text>
+<text x="940.7" y="340.2" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predTakenE</text>
+<text x="940.7" y="364.35" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predCtrE</text>
+<text x="940.7" y="835.85" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ForwardAE</text>
+<text x="940.7" y="854.25" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ForwardBE</text>
+<text x="940.7" y="914.05" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ExcE</text>
+<text x="1052.25" y="511.55" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="1052.25" y="525.35" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="1052.25" y="539.15" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="1052.25" y="552.95" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="1069.5" y="569.625" font-size="11.7" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="1052.25" y="603.55" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="1052.25" y="617.35" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="1052.25" y="631.15" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="1052.25" y="644.95" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="1063.75" y="661.625" font-size="11.7" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="940.7" y="500.05" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD1E</text>
+<text x="940.7" y="592.05" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD2E</text>
+<text x="1130.45" y="511.55" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
+<text x="1130.45" y="541.45" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
+<text x="1141.95" y="494.875" font-size="11.7" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="1130.45" y="619.65" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
+<text x="1130.45" y="649.55" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
+<text x="1141.95" y="663.925" font-size="11.7" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="1085.6" y="588.6" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SrcAE_input1</text>
+<text x="1115.5" y="694.4" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WriteDataE</text>
+<text x="940.7" y="673.7" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCE</text>
+<text x="940.7" y="765.7" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ImmExtE</text>
+<text x="1285.7" y="579.4" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALU</text>
+<text x="1150" y="516.15" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SrcAE</text>
+<text x="1150" y="624.25" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SrcBE</text>
+<text x="1662.9" y="570.2" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUResultE</text>
+<text x="1288" y="713.375" font-size="11.7" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Branch</text>
+<text x="1288" y="728.325" font-size="11.7" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">unit</text>
+<text x="1380" y="753.05" font-size="10.4" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">branchTakenE</text>
+<text x="1645.65" y="720.85" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Redirect?</text>
+<text x="1826.2" y="680.6" font-size="10" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCSrcE</text>
+<text x="793.5" y="49.25" font-size="11.1" fill="#1f5fbf" text-anchor="middle" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">predictor update: BranchE, PCE, ImmExtE[31], branchTakenE, predCtrE</text>
+<text x="1130.45" y="792.15" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
+<text x="1130.45" y="815.15" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
+<text x="1141.95" y="829.525" font-size="11.7" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="1283.4" y="820.9" font-size="16.9" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">+</text>
+<text x="1299.5" y="811.7" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCTargetE</text>
+<text x="1643.35" y="812.85" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
+<text x="1643.35" y="835.85" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
+<text x="1654.85" y="852.525" font-size="11.7" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">BranchE·!branchTakenE</text>
+<text x="940.7" y="701.3" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCPlus4E</text>
+<text x="940.7" y="797.9" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdE</text>
+<text x="1260.4" y="935.9" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Multiplier</text>
+<text x="1260.4" y="989.95" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Divider</text>
+<text x="1104" y="920.95" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">rs1</text>
+<text x="1104" y="937.05" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">rs2</text>
+<text x="1368.5" y="927.85" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">partial products</text>
+<text x="1368.5" y="981.9" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">result (held)</text>
+<text x="1265" y="1025.6" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DivBusyE</text>
+<text x="1368.5" y="1001.45" font-size="10.4" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">start:</text>
+<text x="1368.5" y="1015.25" font-size="10.4" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DivE·!RedirectM</text>
+<text x="2012.5" y="515" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">D$</text>
+<text x="1444.4" y="503.5" font-size="16.9" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">+</text>
+<text x="1662.9" y="493.15" font-size="11.1" fill="#d9822b" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DMemAddrE</text>
+<text x="1423.7" y="678.3" font-size="11.1" fill="#d9822b" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DMemWDataE</text>
+<text x="1965.35" y="488.55" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A</text>
+<text x="1965.35" y="539.15" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WD</text>
+<text x="2012.5" y="416.675" font-size="11.1" fill="#d9822b" text-anchor="middle" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DMemWriteE, DMemBEE</text>
+<text x="1849.2" y="122.85" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RegWriteM</text>
+<text x="1849.2" y="140.1" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultSrcM</text>
+<text x="1849.2" y="157.35" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MemWriteM</text>
+<text x="1849.2" y="278.1" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MulM</text>
+<text x="1849.2" y="295.35" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DivM</text>
+<text x="1849.2" y="312.6" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">funct3M</text>
+<text x="1937.75" y="590.9" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUResultM</text>
+<text x="1421.4" y="414.662" font-size="11.1" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ALUResultM (forwarded)</text>
+<text x="2134.4" y="503.5" font-size="10.4" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">loadext</text>
+<text x="2116" y="593.2" font-size="10" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">[1:0]</text>
+<text x="2060.8" y="495.45" font-size="10.4" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD</text>
+<text x="2227.55" y="462.675" font-size="11.7" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="2012.5" y="935.9" font-size="14.3" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Multiplier</text>
+<text x="2012.5" y="904.85" font-size="10" fill="#111111" text-anchor="middle" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MulResultM</text>
+<text x="1979.15" y="981.9" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DivResult</text>
+<text x="2058.5" y="263.725" font-size="13.0" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">CSR Register</text>
+<text x="2058.5" y="278.675" font-size="13.0" fill="#111111" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">File</text>
+<text x="1849.2" y="184.95" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ImmExtM[11:0]</text>
+<text x="1849.2" y="203.35" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WriteDataM</text>
+<text x="1919.35" y="221.75" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCTargetM</text>
+<text x="1919.35" y="240.15" font-size="10" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCSrcM</text>
+<text x="1999.85" y="191.85" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A</text>
+<text x="1999.85" y="210.25" font-size="10.4" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WD</text>
+<text x="2151.65" y="210.25" font-size="10.4" fill="#111111" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RD</text>
+<text x="1999.85" y="339.05" font-size="10" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">CsrM, MretM,</text>
+<text x="1999.85" y="351.7" font-size="10" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ExcM, irq_*</text>
+<text x="736" y="86.05" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RedirectM: mispredict, jalr, trap, mret</text>
+<text x="736" y="67.65" font-size="11.1" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RedirectTargetM</text>
+<text x="1930.85" y="853.1" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RedirectM</text>
+<text x="1967.65" y="701.3" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PCPlus4M</text>
+<text x="1967.65" y="765.7" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ImmExtM</text>
+<text x="1967.65" y="885.3" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdM</text>
+<text x="2217.2" y="580.55" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">00</text>
+<text x="2217.2" y="711.65" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">10</text>
+<text x="2217.2" y="776.05" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">11</text>
+<text x="2227.55" y="797.325" font-size="11.7" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="2298.85" y="122.85" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RegWriteW</text>
+<text x="2298.85" y="140.1" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultSrcW</text>
+<text x="2431.1" y="506.95" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">1</text>
+<text x="2431.1" y="679.45" font-size="10" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">0</text>
+<text x="2442.6" y="483.375" font-size="11.7" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="2448.92" y="345" font-size="11.7" fill="#1f5fbf" text-anchor="middle" font-weight="normal" transform="rotate(-90 2448.92 345)" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultSrcW = 01</text>
+<text x="2298.85" y="496.6" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MemResultW</text>
+<text x="2298.85" y="669.1" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ExecResultW</text>
+<text x="2494.35" y="592.05" font-size="13.0" fill="#111111" text-anchor="start" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ResultW</text>
+<text x="1421.4" y="435.65" font-size="11.1" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MemResultW (forwarded)</text>
+<text x="1421.4" y="454.05" font-size="11.1" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ExecResultW (forwarded)</text>
+<text x="2298.85" y="885.3" font-size="11.7" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdW</text>
+<text x="874" y="1113" font-size="15.6" fill="#1f5fbf" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Hazard Unit</text>
+<text x="874" y="1129.1" font-size="11.1" fill="#1f5fbf" text-anchor="middle" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">forwarding selects (one-hot, a stage early) · result-use stalls · divide stalls · memory stalls · redirect flushes</text>
+<text x="148.35" y="1085.4" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">StallF</text>
+<text x="493.35" y="1085.4" font-size="11.1" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">StallD</text>
+<text x="540.5" y="1025.6" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">FlushD</text>
+<text x="894.7" y="835.85" font-size="11.1" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ForwardAD</text>
+<text x="894.7" y="854.25" font-size="11.1" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">ForwardBD</text>
+<text x="897" y="1025.6" font-size="11.1" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">StallE</text>
+<text x="937.25" y="1025.6" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">FlushE</text>
+<text x="1831.95" y="1025.6" font-size="11.1" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">FlushM</text>
+<text x="1831.95" y="1042.85" font-size="11.1" fill="#1f5fbf" text-anchor="end" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">StallM</text>
+<text x="2218.35" y="1085.4" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">StallW</text>
+<text x="293.25" y="1165.9" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">IMemStall (instruction-cache miss)</text>
+<text x="1978" y="1165.9" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">DMemStall (data-cache miss)</text>
+<text x="540.5" y="1085.4" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Rs1D, Rs2D</text>
+<text x="1064.9" y="1085.4" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdE, RegWriteE, ResultNotALUE</text>
+<text x="1465.1" y="1085.4" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="1956.15" y="1085.4" font-size="11.1" fill="#1f5fbf" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">RdM, RegWriteM</text>
+<text x="98.9" y="1209.6" font-size="13.0" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">data</text>
+<text x="213.9" y="1209.6" font-size="13.0" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">control</text>
+<text x="351.9" y="1209.6" font-size="13.0" fill="#111111" text-anchor="start" font-weight="normal" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">addressed a cycle ahead: skips a pipeline register, latched by the cache itself</text>
 </svg>
