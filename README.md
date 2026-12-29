@@ -41,12 +41,12 @@ share one bus to a slow main memory. Details in
 ## Quick start
 
 ```bash
-git clone https://github.com/Yesmurat/Daedalus.git
-cd Daedalus
-git submodule update --init --depth 1
-sudo apt install verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf \
+$ git clone https://github.com/Yesmurat/Daedalus.git
+$ cd Daedalus
+$ git submodule update --init --depth 1
+$ sudo apt install verilator gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf \
     picolibc-riscv64-unknown-elf python3 python3-click yosys
-make test
+$ make test
 ```
 
 Tested on Ubuntu 24.04, as in CI. Every other target is in
