@@ -9,12 +9,13 @@ module chip #(
     parameter int XLEN          = 64,
     parameter bit EARLY_RESTART = 1'b1, // the instruction cache's
     parameter bit PREFETCH      = 1'b0,
-    parameter int CLK_HZ        = 117_647_059,
+    parameter int CLK_HZ        = 107_526_882,
     parameter int BAUD          = 115_200,
     parameter int LED_BITS      = 8,
-    parameter int ICACHE_BYTES  = 1024,
-    parameter int DCACHE_BYTES  = 1024,
-    parameter int ICACHE_WAYS   = 4
+    parameter int ICACHE_BYTES  = 2048,
+    parameter int DCACHE_BYTES  = 2048,
+    parameter int ICACHE_WAYS   = 4,
+    parameter int DCACHE_WAYS   = 4
 
 ) (
 
@@ -99,7 +100,7 @@ module chip #(
 
     /* verilator lint_off PINCONNECTEMPTY */
     core #(.XLEN(XLEN), .ICACHE_BYTES(ICACHE_BYTES), .DCACHE_BYTES(DCACHE_BYTES), .ICACHE_WAYS(ICACHE_WAYS),
-           .EARLY_RESTART(EARLY_RESTART), .PREFETCH(PREFETCH)) core (
+           .DCACHE_WAYS(DCACHE_WAYS), .EARLY_RESTART(EARLY_RESTART), .PREFETCH(PREFETCH)) core (
 
         .clk        ( clk ),
         .rst        ( rst ),

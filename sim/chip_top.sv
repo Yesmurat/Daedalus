@@ -7,9 +7,12 @@ bus: its environment's fence.i writes it back from the data cache.
 */
 module chip_top #(
 
-    parameter int XLEN      = 64,
-    parameter int CLK_HZ    = 117_647_059,
-    parameter int MEM_DEPTH = 32768 // words: 128 KB
+    parameter int XLEN         = 64,
+    parameter int CLK_HZ       = 107_526_882,
+    parameter int ICACHE_BYTES = 2048,
+    parameter int DCACHE_BYTES = 2048,
+    parameter int DCACHE_WAYS  = 4,
+    parameter int MEM_DEPTH    = 32768 // words: 128 KB
 
 ) (
 
@@ -39,7 +42,8 @@ module chip_top #(
 `ifdef NETLIST
     chip dut ( .* ); // the netlist's parameters are fixed at synthesis
 `else
-    chip #(.XLEN(XLEN), .CLK_HZ(CLK_HZ)) dut ( .* );
+    chip #(.XLEN(XLEN), .CLK_HZ(CLK_HZ), .ICACHE_BYTES(ICACHE_BYTES), .DCACHE_BYTES(DCACHE_BYTES),
+          .DCACHE_WAYS(DCACHE_WAYS)) dut ( .* );
 `endif
 
     axi_mem #(.XLEN(XLEN), .DEPTH(MEM_DEPTH)) mm (

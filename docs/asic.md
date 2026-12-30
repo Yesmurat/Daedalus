@@ -51,7 +51,7 @@ Each shown to fail on a planted fault:
 
 ## The chip
 
-`soc/chip.sv`: the core with 1 KB caches, the peripherals and a reset
+`soc/chip.sv`: the core with 2 KB caches (both 4-way), the peripherals and a reset
 synchronizer; main memory is off chip. Pins: clock, asynchronous reset,
 the AXI4 master, the UART and 8 LEDs.
 
@@ -70,39 +70,49 @@ the model does over 200,000 random cycles (`make -C asic/ram check`,
 
 | Macro | Array (one way) | Size | Read, clock to Q |
 |---|---|---|---|
-| `ram_32x64m64` | instruction data | 759 x 90 µm | 2.90 ns |
-| `ram_16x24m24` | instruction tags | 301 x 46 µm | 1.95 ns |
-| `ram_64x64m8` | data, byte writes | 809 x 177 µm | 3.52 ns |
-| `ram_32x23m23` | data tags | 306 x 90 µm | 2.63 ns |
+| `ram_64x64m64` | instruction data | 735 x 177 µm | 3.49 ns |
+| `ram_64x64m8` | data, byte writes | 809 x 177 µm | 3.46 ns |
+| `ram_32x23m23` | instruction and data tags | 306 x 90 µm | 2.55 ns |
 
 `asic/ram/gen.tcl` adds what the generator lacks: an and-or read with
 stronger cells (its tristate read took 5.9 ns), a clock buffer per 64
 clock gates, a buffer on every read bit, reachable side pins, and LVS
-labels and via fixes (`label_nets.py`, `fix_vias.py`).
+labels and via fixes (`label_nets.py`, `fix_vias.py`). `asic/ram/route.tcl`
+routes each macro again in a fresh process, on met1 to met3 only: the
+chip's met4 power stripes run over the macros, and the Makefile rejects a
+macro with a met4 wire.
 
 ```
 ==================================================================
 =  SKY130 (sky130hd), OpenROAD-flow-scripts                      =
 =                                                                =
-=  Clock target:   8.5 ns (117.6 MHz)                            =
-=  Timing:         setup slack +0.06 ns, hold slack +0.30 ns     =
-=  Fmax:           118.5 MHz                                     =
-=  Cells:          85420 standard cells, 6856 flip-flops         =
-=  Cell area:      637,655 um^2 in 3,527,560 um^2 of core (37%)  =
-=  Power:          89.0 mW (default activity)                    =
+=  Clock target:   9.3 ns (107.5 MHz)                            =
+=  Timing:         setup slack +0.58 ns, hold slack +0.16 ns     =
+=  Fmax:           114.7 MHz                                     =
+=  Cells:          93747 standard cells, 7371 flip-flops         =
+=  Cell area:      661,727 um^2 in 4,466,000 um^2 of core (44%)  =
+=  Power:          89.1 mW (default activity)                    =
 =  DRC:            clean                                         =
 =  LVS:            netlists match                                =
 ==================================================================
 ```
 
-With the 12 macros, 1.306 mm²; the macros add about 14 mW, not in the
-report. Caches in flip-flops, the chip's first form, took 11% more area
-and 68% more power at 9 ns, and missed 8.5 ns. The die is 1.90 x 1.90 mm,
-the macros in pairs along its left edge (`asic/chip/rams_place.tcl`).
-DRC and LVS are clean, and the routed netlist passes all 92 tests and
-FreeRTOS, every run with the RTL's cycle counts.
+With the 16 macros, 1.973 mm²; the macros add about 24 mW, not in the
+report. The die is 2.40 x 1.90 mm, the data cache's macros in a column
+along its left edge and the instruction cache's, mirrored, along its right
+(`asic/chip/rams_place.tcl`). DRC and LVS are clean, and the routed
+netlist passes all 92 tests and FreeRTOS, every run with the RTL's cycle
+counts.
 
-What closed timing, mostly on paths from the data cache's tag RAMs:
+The clock is 9.3 ns (`asic/chip/clock.mk`, which also sets the rate the
+UART's bit time is worked out from). At 8.5 ns the 2 KB chip misses by
+0.66 ns, on the fetch loop: the instruction RAM's read (64 words now) into
+the next fetch address. The 1 KB chip met 8.5 ns (117.6 MHz) in 1.306 mm²;
+`make chip KB=1 CLOCK_PERIOD=8.5` builds it, though its UART then assumes
+9.3 ns. Caches in flip-flops, the chip's first form, took 11% more area
+and 68% more power at 9 ns, and missed 8.5 ns.
+
+What closed timing at 1 KB, mostly on paths from the data cache's tag RAMs:
 registered AXI4 outputs; a 1.2 ns setup margin, for wires detouring
 around the macros; 32-bit physical tags; illegal CSR accesses decided in
 ID; placement density 0.40; more antenna repair (`asic/chip/antenna.tcl`);
@@ -118,17 +128,18 @@ those rates (`asic/chip/power.tcl`):
 
 | The chip, standard cells | Default activity | CoreMark |
 |---|---:|---:|
-| Clock tree | 40.4 mW | 40.4 mW |
-| Flip-flops | 37.8 mW | 38.2 mW |
-| Logic | 10.9 mW | 25.9 mW |
-| Total | 89.0 mW | 104 mW |
+| Clock tree | 39.3 mW | 39.3 mW |
+| Flip-flops | 37.7 mW | 37.4 mW |
+| Logic | 12.1 mW | 24.3 mW |
+| Total | 89.1 mW | 101 mW |
 
 Three quarters is clocking flip-flops, most of which keep their value: the
 register file alone is about 10 mW. Leakage is under a microwatt.
 
 ## Not covered yet
 
-The typical corner only (25 °C, 1.8 V); the macros' power at measured
-activity; full SKY130 sign-off (Magic, Netgen); pads, an off-chip memory
+Sign-off at the typical corner only (25 °C, 1.8 V): at the slow corner
+(100 °C, 1.6 V) the chip needs about 17.3 ns, at the fast one it passes;
+the macros' power at measured activity; full SKY130 sign-off (Magic, Netgen); pads, an off-chip memory
 controller, a programmable UART divider. Not in CI: the image is 7 GB and
 the chip takes hours.

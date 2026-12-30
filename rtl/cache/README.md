@@ -37,7 +37,7 @@ Both are set-associative, sized by parameters: `BYTES` (a power of two),
 in lines of `LINE_BYTES` (8 or more), in `WAYS` ways (1, 2 or 4; 1 is
 direct-mapped). The SoC's are 4 KB, the instruction cache 4-way and the
 data cache 2-way (`ICACHE_WAYS`, `DCACHE_WAYS`); the chip's in SKY130
-(`soc/chip.sv`) are 1 KB each. They keep the memories' timing: every way's
+(`soc/chip.sv`) are 2 KB each, both 4-way. They keep the memories' timing: every way's
 data, tag and valid arrays are read with the address the core gives a cycle
 ahead, synchronously, and the tags are compared the next cycle, the hits
 selecting their way's word (one-hot) - so the arrays can be RAM. Each way's
@@ -47,8 +47,8 @@ data and tags are a `cache_ram.sv`: a model with that timing, or with
 flip-flops.
 
 Memory is below 2^`PABITS` (32 bits, 4 GB, from `rtl/core/core.sv`), so the tags
-hold the address bits below that alone: 24 and 23 bits in the chip's 1 KB
-caches, where full 64-bit addresses took 56 and 55. An access above is
+hold the address bits below that alone: 23 bits in the chip's 2 KB
+caches, where full 64-bit addresses took 55. An access above is
 refused, in the cycle it's looked up: the data cache answers a load or
 store with `DMemFault` and no miss, fill or write; the instruction cache
 answers a fetch with `IMemFault` as if it hit, and fetches nothing. The

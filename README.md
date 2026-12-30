@@ -14,7 +14,7 @@ and taken from RTL to GDSII in SkyWater SKY130.
 | **Memory** | split L1: 4 KB instruction (4-way) and data (2-way) caches, LRU, write-back or write-through with a write buffer; one address space; the core ends at AXI4 (memory) and AXI4-Lite (peripherals); or single-cycle RAM |
 | **Performance** | 2.408 CoreMark/MHz with the caches over 10-cycle memory (CPI 1.16), 2.422 with single-cycle memory; 1.53 DMIPS/MHz (Dhrystone 2.1); Embench-IoT 1.0: 1.06 per MHz (0.86 with the caches) |
 | **Software** | FreeRTOS V11.3.3 (its generic RISC-V port, unmodified): a self-checking demo of tasks, queues, semaphores, mutexes, software timers, the tick and an interrupt-driven UART |
-| **ASIC** | SKY130: the RV64 chip (core, 1 KB caches in RAM macros from `generate_ram`, peripherals) at 117.6 MHz, DRC/LVS clean, 1.31 mm² and about 103 mW (default activity, RAM macros included); the pipeline alone also at 117.6 MHz |
+| **ASIC** | SKY130: the RV64 chip (core, 2 KB caches in RAM macros from `generate_ram`, peripherals) at 107.5 MHz, DRC/LVS clean, 1.97 mm² and about 113 mW (default activity, RAM macros included); the pipeline alone at 117.6 MHz |
 | **Verification** | 81 riscv-tests and 10 of mine (interrupts, an access fault, `fence.i`, reserved encodings, illegal CSR accesses, returns), 56 riscv-arch-tests, Spike trace comparison, 218 riscv-formal checks (with single-cycle and with stalling memories), randomized cache tests, AXI protocol checkers and proofs of both bus masters, gate-level simulation of every netlist |
 
 ## Architecture

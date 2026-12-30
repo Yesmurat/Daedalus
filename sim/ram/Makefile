@@ -1,13 +1,13 @@
 # Each generated RAM's netlist (asic/build/ram/) against cache_ram's model
 # (ramcheck_main.cpp), with functional models of its cells (cells.v).
 #
-#   make KB=4                         the 4 KB caches' macros (default KB=1)
+#   make KB=4                         the 4 KB caches' macros (default KB=2)
 #   make MACROS="ram_32x64m64 ..."    any others
 #   make MODEL=<file>                 another model, as for a planted bug
 
 VERILATOR ?= verilator
 RAM_DIR   := ../../asic/build/ram
-KB        ?= 1
+KB        ?= 2
 include ../../asic/ram/shapes.mk
 MACROS    ?= $(RAM_MACROS)
 CYCLES    ?= 200000

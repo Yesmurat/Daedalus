@@ -3,7 +3,7 @@
 # parasitics and writes its model, KLayout writes its GDS; then DRC and LVS
 # on it alone, before the chip uses it. In Docker, as the rest of asic/.
 #
-#   make KB=1      the chip's macros, 1 KB caches (or KB=4)
+#   make KB=2      the chip's macros, 2 KB caches (or KB=1, KB=4)
 #   make check ...         and DRC and LVS on each
 #
 # Results in asic/build/ram/<macro>.{v,lef,lib,gds,cdl,...}; a macro is
@@ -14,7 +14,7 @@ IMAGE := daedalus-orfs
 OUT   := $(ROOT)/asic/build/ram
 WORK  := /work/asic/build/ram
 
-KB ?= 1
+KB ?= 2
 
 # seconds, for each macro's LVS: KLayout's compare can run for hours on a
 # symmetric array that doesn't match
@@ -49,16 +49,20 @@ $(OUT)/sky130hd_rams_$(KB)k.cdl: $(foreach m,$(MACROS),$(OUT)/$(m).def) | $(OUT)
 $(OUT):
 	@mkdir -p $(OUT)
 
-# generate, place and route; the netlist, layout, abstract, LVS netlist and
-# parasitics; then the pin vias the router leaves too close (fix_vias.py)
+# generate, place and route (gen.tcl, then route.tcl in a fresh process);
+# the netlist, layout, abstract, LVS netlist and parasitics; then the pin
+# vias the router leaves too close (fix_vias.py), and no signal on met4
 define macro
-$(OUT)/$(call name,$(1)).def: gen.tcl fix_vias.py $(OUT)/cells/cells.lef | $(OUT)
+$(OUT)/$(call name,$(1)).def: gen.tcl route.tcl fix_vias.py $(OUT)/cells/cells.lef | $(OUT)
 	@echo "generating $(call name,$(1))"
-	@$(DOCKER) '$(ENV); NAME=$(call name,$(1)) WORDS=$(word 1,$(subst :, ,$(1))) BITS=$(word 2,$(subst :, ,$(1))) \
-		MASK=$(word 3,$(subst :, ,$(1))) FOLDS=1 OUT=$(WORK) openroad -no_splash -exit /work/asic/ram/gen.tcl' \
+	@$(DOCKER) '$(ENV); export NAME=$(call name,$(1)) WORDS=$(word 1,$(subst :, ,$(1))) BITS=$(word 2,$(subst :, ,$(1))) \
+		MASK=$(word 3,$(subst :, ,$(1))) FOLDS=1 OUT=$(WORK); openroad -no_splash -exit /work/asic/ram/gen.tcl && \
+		openroad -no_splash -exit /work/asic/ram/route.tcl' \
 		> $(OUT)/$(call name,$(1)).log 2>&1 || { tail -n 20 $(OUT)/$(call name,$(1)).log; exit 1; }
 	@python3 fix_vias.py $(OUT)/cells/cells.lef $$@ $$@.fixed >> $(OUT)/$(call name,$(1)).log || { rm -f $$@; tail -n 5 $(OUT)/$(call name,$(1)).log; exit 1; }
 	@mv $$@.fixed $$@
+	@if awk '/^NETS/{n=1} /^END NETS/{n=0} n && / met4 /' $$@ | grep -q .; then \
+		echo "$(call name,$(1)): a signal wire on met4, under the chip's stripes"; rm -f $$@; exit 1; fi
 endef
 
 $(foreach s,$(SHAPES),$(eval $(call macro,$(s))))

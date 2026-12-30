@@ -180,8 +180,8 @@ for x in (IX + IW * 0.25, IX + IW * 0.75):
 	arrow(x, 314, x, CY + 16)
 
 cw = row(CY + 124, 84, [
-	("Instruction cache", "1 KB, 4-way, 16-byte lines\nearly restart"),
-	("Data cache", "1 KB, 2-way, 16-byte lines\nwrite-back"),
+	("Instruction cache", "2 KB, 4-way, 16-byte lines\nearly restart"),
+	("Data cache", "2 KB, 4-way, 16-byte lines\nwrite-back"),
 ])
 
 for x in (IX + cw / 2, IX + cw + 14 + cw / 2):
@@ -220,8 +220,8 @@ text(1000, 1062, "interrupts (timer, software, external) and mtime", 16, SOFT, w
 rect(230, 1100, 1340, 170, PANEL)
 text(900, 1130, "Signed off in SKY130, sky130_fd_sc_hd cells", 20)
 rect(260, 1160, 1280, 84, TEAL)
-text(900, 1188, "Caches built from RAM macros (12)", 19)
-text(900, 1218, "8.5 ns (117.6 MHz), 0.06 ns to spare, 1.306 mm² with the macros", 16, weight="normal")
+text(900, 1188, "Caches built from RAM macros (16)", 19)
+text(900, 1218, "9.3 ns (107.5 MHz), 0.58 ns to spare, 1.973 mm² with the macros", 16, weight="normal")
 
 emit("</svg>")
 

@@ -39,7 +39,7 @@ PREFETCH ?= 0
 # The chip's caches: KB kilobytes each, every array a RAM macro (asic/ram,
 # chip/config.mk); RAMS marks a build with them
 override RAMS := $(if $(filter chip,$(DESIGN)),1,0)
-KB   ?= 1
+KB   ?= 2
 include ram/shapes.mk
 # TAG=<name>: a variant of that name, for a trial
 TAG  ?=
@@ -127,7 +127,7 @@ test: $(NETLIST)
 	@$(MAKE) --no-print-directory -s -C $(ROOT)/sim chip NETLIST_CHIP=$(abspath $(NETLIST)) \
 		CHIP_BUILD_DIR=obj_dir_chip_gate >$(BUILD)/chip_gls_build.log 2>&1 \
 		|| { tail -n 20 $(BUILD)/chip_gls_build.log; exit 1; }
-	@$(MAKE) --no-print-directory -C $(ROOT) chip-run chip-compare CHIP_SIM=sim/obj_dir_chip_gate/Vchip_top
+	@$(MAKE) --no-print-directory -C $(ROOT) chip-run chip-compare CHIP_SIM=sim/obj_dir_chip_gate/Vchip_top CHIP_KB=$(KB)
 
 else
 

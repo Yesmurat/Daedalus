@@ -117,16 +117,17 @@ stall-test: sim tests
 # configuration is <icache bytes>:<dcache bytes>:<line bytes>:<write-buffer
 # entries>:<memory latency>:<random extra latency per request>:<wb|wt, the
 # data cache's write-back or write-through>:<instruction-cache ways>:<data-
-# cache ways>. Besides the default (4 KB, 4-way and 2-way), tiny caches
-# (lines evicted all the time, a one-entry buffer), a jittery memory, long
-# lines, memory as fast as a cycle, direct-mapped caches, and 2- and 4-way
-# caches of two sets, where replacement decides almost every miss.
+# cache ways>. Besides the default (4 KB, 4-way and 2-way) and the chip's
+# (2 KB, both 4-way), tiny caches (lines evicted all the time, a one-entry
+# buffer), a jittery memory, long lines, memory as fast as a cycle,
+# direct-mapped caches, and 2- and 4-way caches of two sets, where
+# replacement decides almost every miss.
 # Lines are at least 16 bytes: the bus words are 8.
 CACHE_CONFIGS ?= 4096:4096:16:4:10:0:wb:4:2 4096:4096:16:4:10:0:wt:4:2 1024:1024:16:4:10:0:wb:4:2 \
                  4096:4096:16:4:10:0:wb:1:1 64:64:16:1:3:20:wb:1:1 128:64:32:2:1:0:wb:1:1 32:32:16:1:20:10:wb:1:1 \
                  1024:256:16:8:1:5:wb:1:1 4096:4096:16:4:10:0:wt:1:1 64:64:16:1:3:20:wt:1:1 32:32:16:1:20:10:wt:1:1 \
                  64:64:16:1:3:20:wb:2:2 128:128:16:2:1:5:wb:4:4 128:128:16:1:20:10:wb:4:4 \
-                 4096:4096:16:4:10:0:wt:4:4 128:64:16:1:3:20:wt:2:2
+                 4096:4096:16:4:10:0:wt:4:4 128:64:16:1:3:20:wt:2:2 2048:2048:16:4:10:0:wb:4:4
 
 cache-test: tests
 	@fail=0;     \
@@ -155,12 +156,15 @@ cache-test: tests
 # cycles per tick, and so its run, as on the SoC). CHIP_SIM picks another
 # simulator of it: the routed netlist's (asic/Makefile).
 include asic/chip/clock.mk
-CHIP_SIM      ?= sim/obj_dir_chip/Vchip_top
+# CHIP_KB=<n>: the chip with n KB caches (sim/Makefile)
+CHIP_KB       ?= 2
+CHIP_RTL_SIM  := sim/obj_dir_chip$(if $(filter-out 2,$(CHIP_KB)),_$(CHIP_KB)k)/Vchip_top
+CHIP_SIM      ?= $(CHIP_RTL_SIM)
 # One build per clock rate: make wouldn't rebuild for a new one by itself
 CHIP_RTOS_DIR := $(CURDIR)/rtos/build/chip_$(CHIP_CLK_HZ)
 
 chip-rtl-test: tests
-	@$(MAKE) -s --no-print-directory -C sim chip >/dev/null
+	@$(MAKE) -s --no-print-directory -C sim chip CHIP_KB=$(CHIP_KB) >/dev/null
 	@$(MAKE) --no-print-directory chip-run
 
 .PHONY: chip-run chip-rtos
@@ -188,13 +192,13 @@ chip-run: tests chip-rtos
 # isn't reset, and what it holds changes cycle counts (never results).
 .PHONY: chip-compare
 chip-compare: tests chip-rtos
-	@$(MAKE) -s --no-print-directory -C sim chip >/dev/null
+	@$(MAKE) -s --no-print-directory -C sim chip CHIP_KB=$(CHIP_KB) >/dev/null
 	@fail=0; n=0; \
 	for t in $(CACHED_TESTS) freertos; do \
 		args="+MEM=tests/build/$$t.hex +MAX_CYCLES=5000000"; \
 		if [ $$t = freertos ]; then args="+MEM=$(CHIP_RTOS_DIR)/rtos.hex +UART +MAX_CYCLES=40000000"; fi; \
 		a=$$($(CHIP_SIM) +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
-		b=$$(sim/obj_dir_chip/Vchip_top +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
+		b=$$($(CHIP_RTL_SIM) +verilator+rand+reset+0 +TESTNAME=$$t $$args | tail -n 1); \
 		if [ "$$a" = "$$b" ]; then n=$$((n + 1)); else fail=1; echo "netlist: $$a  RTL: $$b"; fi; \
 	done; \
 	echo "cycle counts as the RTL's: $$n/$(words $(CACHED_TESTS) freertos)"; \

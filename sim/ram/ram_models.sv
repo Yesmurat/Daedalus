@@ -64,6 +64,21 @@ module ram_32x23m23 (
 
 endmodule // ram_32x23m23
 
+module ram_64x64m64 (
+    input  logic        clk,
+    input  logic [63:0] D,
+    output logic [63:0] Q,
+    input  logic [5:0]  addr_w,
+    input  logic [5:0]  addr_r0,
+    input  logic [0:0]  we
+);
+
+    cache_ram #(.WORDS(64), .BITS(64), .MASK(64)) model (
+        .clk, .we, .addr_w, .wdata(D), .addr_r(addr_r0), .rdata(Q)
+    );
+
+endmodule // ram_64x64m64
+
 module ram_128x64m64 (
     input  logic        clk,
     input  logic [63:0] D,

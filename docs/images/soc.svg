@@ -79,11 +79,11 @@
 <path d="M 1433.5,326.0 L 1433.5,334.0" fill="none" stroke="#00809d" stroke-width="2.5"/>
 <rect x="976.0" y="454" width="298.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
 <text x="1125.0" y="474.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Instruction cache</text>
-<text x="1125.0" y="498.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">1 KB, 4-way, 16-byte lines</text>
+<text x="1125.0" y="498.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">2 KB, 4-way, 16-byte lines</text>
 <text x="1125.0" y="518.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">early restart</text>
 <rect x="1288.0" y="454" width="298.0" height="84" fill="#27282c" stroke="#45464b" stroke-width="1.5"/>
 <text x="1437.0" y="474.0" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Data cache</text>
-<text x="1437.0" y="498.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">1 KB, 2-way, 16-byte lines</text>
+<text x="1437.0" y="498.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">2 KB, 4-way, 16-byte lines</text>
 <text x="1437.0" y="518.0" font-size="14" fill="#c4c6cc" text-anchor="middle" font-weight="normal" dominant-baseline="middle">write-back</text>
 <polygon points="1125.0,450.0 1119.0,438.0 1131.0,438.0" fill="#00809d"/>
 <polygon points="1125.0,418.0 1131.0,430.0 1119.0,430.0" fill="#00809d"/>
@@ -146,6 +146,6 @@
 <rect x="230" y="1100" width="1340" height="170" fill="#3a3b3f"/>
 <text x="900" y="1130" font-size="20" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Signed off in SKY130, sky130_fd_sc_hd cells</text>
 <rect x="260" y="1160" width="1280" height="84" fill="#00809d"/>
-<text x="900" y="1188" font-size="19" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Caches built from RAM macros (12)</text>
-<text x="900" y="1218" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="normal" dominant-baseline="middle">8.5 ns (117.6 MHz), 0.06 ns to spare, 1.306 mm² with the macros</text>
+<text x="900" y="1188" font-size="19" fill="#ffffff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">Caches built from RAM macros (16)</text>
+<text x="900" y="1218" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="normal" dominant-baseline="middle">9.3 ns (107.5 MHz), 0.58 ns to spare, 1.973 mm² with the macros</text>
 </svg>

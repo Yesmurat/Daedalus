@@ -59,7 +59,11 @@ CHIP_SOURCES   := chip_top.sv axi/axi_mem.sv axi/axi4_check.sv
 CHIP_RTL       := $(filter-out $(RTL_DIR)/core/top.sv,$(RTL_SOURCES)) \
                   $(addprefix ../soc/,chip.sv io_axil.sv soc_io.sv uart_tx.sv)
 NETLIST_CHIP   ?=
-CHIP_BUILD_DIR ?= obj_dir_chip
+# CHIP_KB=<n>: the RTL with n KB caches, as the chip built with KB=n (asic/chip/config.mk)
+CHIP_KB        ?= 2
+CHIP_BUILD_DIR ?= obj_dir_chip$(if $(filter-out 2,$(CHIP_KB)),_$(CHIP_KB)k)
+CHIP_CACHES    := $(if $(filter-out 2,$(CHIP_KB)),$(foreach c,ICACHE DCACHE,-G$(c)_BYTES=$(word $(CHIP_KB),1024 2048 3072 4096)) \
+                  -GDCACHE_WAYS=$(word $(CHIP_KB),2 4 2 2))
 CHIP_VFLAGS    ?=
 
 .PHONY: all synth rand rvfi cache chip clean
@@ -119,7 +123,7 @@ $(CACHE_BUILD_DIR)/Vtop: $(CACHE_SOURCES) sim_main.cpp
 $(CHIP_BUILD_DIR)/Vchip_top: $(CHIP_SOURCES) $(if $(NETLIST_CHIP),$(NETLIST_CHIP),$(CHIP_RTL)) \
 		chip_main.cpp ../asic/chip/clock.mk
 	$(VERILATOR) --cc --exe --build -j 0 --assert --x-assign unique --x-initial unique $(CHIP_VFLAGS) \
-		$(if $(NETLIST_CHIP),-DNETLIST -Wno-UNOPTFLAT -Wno-PINMISSING,-Wall -Wno-UNUSEDSIGNAL -GCLK_HZ=$(CHIP_CLK_HZ)) \
+		$(if $(NETLIST_CHIP),-DNETLIST -Wno-UNOPTFLAT -Wno-PINMISSING,-Wall -Wno-UNUSEDSIGNAL -GCLK_HZ=$(CHIP_CLK_HZ) $(CHIP_CACHES)) \
 		--top-module chip_top -Mdir $(CHIP_BUILD_DIR) \
 		$(if $(NETLIST_CHIP),$(CHIP_SOURCES) $(NETLIST_CHIP),$(addprefix -I,$(RTL_INCDIRS)) $(CHIP_SOURCES) $(CHIP_RTL)) \
 		--exe chip_main.cpp -CFLAGS -DCLK_HZ=$(CHIP_CLK_HZ) \
