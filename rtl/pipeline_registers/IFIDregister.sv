@@ -13,7 +13,7 @@ module IFIDregister #(
     input  logic            IMemFault,   // the fetch was refused
     input  logic [XLEN-1:0] PCF,
     input  logic [XLEN-1:0] PCPlus4F,
-    input  logic            predTakenF,  // IF predicted it taken (branch_predict.sv)
+    input  logic            predTakenF,  // IF predicted it taken (branch_predictor.sv)
     input  logic [1:0]      predCtrF,    // ... using this counter
     input  logic [XLEN-1:0] predTargetF, // its predicted target
     input  logic [RW-1:0]   rasPtrF,

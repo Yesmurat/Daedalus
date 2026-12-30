@@ -63,7 +63,7 @@ module IDEXregister #(
     input  logic [4:0]      RdD,
     input  logic [XLEN-1:0] ImmExtD,
     input  logic [XLEN-1:0] PCPlus4D,
-    input  logic            predTakenD, // IF predicted it taken (branch_predict.sv)
+    input  logic            predTakenD, // IF predicted it taken (branch_predictor.sv)
     input  logic [1:0]      predCtrD,   // ... using this counter
     input  logic [XLEN-1:0] predTargetD,
     input  logic [RW-1:0]   rasPtrD,

@@ -136,7 +136,7 @@ module datapath #(
 );
 
     localparam int BOFF      = $clog2(XLEN / 8); // byte-in-word address bits
-    localparam int RAS_DEPTH = 4;                // return addresses (branch_predict.sv)
+    localparam int RAS_DEPTH = 4;                // return addresses (branch_predictor.sv)
     localparam int RW        = $clog2(RAS_DEPTH);
 
     // A store's byte lanes, from its width (funct3) and address
@@ -193,7 +193,7 @@ module datapath #(
     logic [RW-1:0]   rasPtrF, rasPtrD, rasPtrE, rasPtrM;
     logic            FlushedF; // fetch's instruction doesn't go on to ID
 
-    branch_predict #(.XLEN(XLEN), .RAS_DEPTH(RAS_DEPTH), .RESET_VECTOR(RESET_VECTOR)) bp (
+    branch_predictor #(.XLEN(XLEN), .RAS_DEPTH(RAS_DEPTH), .RESET_VECTOR(RESET_VECTOR)) bp (
 
         .clk             ( clk                  ),
         .rst             ( clr                  ),

@@ -10,7 +10,7 @@ Usage: bpred_study <hex> <trace>, a program's memory image and its +BTRACE
 			return-address stack (all wrong), and with one of each depth
 	indirect	the other jalr: all wrong now; with a BTB of each size
 
-Today's predictor (rtl/common/branch_predict.sv) is "bimodal-128": backward
+Today's predictor (rtl/common/branch_predictor.sv) is "bimodal-128": backward
 taken, forward not, and a 2-bit counter per PC saying to do the opposite.
 gshare-N-H indexes N such counters with the PC XOR the last H outcomes.
 */
